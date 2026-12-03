@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Лукбуки | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<section class="section section--tight">
+  <div class="wrap">
+    <h1 class="h1">Лукбуки</h1>
+    <nav class="chips" aria-label="Фильтр">
+      <a class="chip{% if not season and not access_filter %} is-active{% endif %}" href="{% url 'lookbooks:list' %}">Все</a>
+      {% for value, label in seasons %}
+        <a class="chip{% if season == value %} is-active{% endif %}" href="?season={{ value }}">{{ label }}</a>
+      {% endfor %}
+      <a class="chip{% if access_filter == 'free' %} is-active{% endif %}" href="?access=free">Бесплатные</a>
+    </nav>
+
+    {% if page.object_list %}
+      <div class="grid">
+        {% for lookbook in page.object_list %}{% include "partials/lookbook_card.html" %}{% endfor %}
+      </div>
+      {% if page.has_other_pages %}
+        <nav class="pager" aria-label="Страницы">
+          {% if page.has_previous %}<a class="btn btn--outline btn--sm" href="?{% if season %}season={{ season }}&amp;{% endif %}{% if access_filter %}access={{ access_filter }}&amp;{% endif %}page={{ page.previous_page_number }}">Назад</a>{% endif %}
+          <span class="muted">{{ page.number }} из {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a class="btn btn--outline btn--sm" href="?{% if season %}season={{ season }}&amp;{% endif %}{% if access_filter %}access={{ access_filter }}&amp;{% endif %}page={{ page.next_page_number }}">Дальше</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty">
+        <p>В этом разделе пока нет лукбуков.</p>
+        <a class="btn btn--outline" href="{% url 'lookbooks:list' %}">Показать все</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

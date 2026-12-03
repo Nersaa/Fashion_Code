@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load site_tags %}
+{% block title %}{{ SITE_NAME }}: лукбуки стилиста{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <h1 class="hero__title"><span>Готовые образы.</span> <span>Ссылка на&nbsp;каждую вещь.</span></h1>
+    <div class="hero__row">
+      <p class="hero__lead">{{ SITE_AUTHOR }} собирает образы из Zara, COS, Mango и десятков других магазинов, примеряет и прикладывает ссылки. Все лукбуки сезона в одном месте: открываете, выбираете, покупаете.</p>
+      <div class="hero__actions">
+        {% if user_has_access %}
+          <a class="btn" href="{% url 'lookbooks:list' %}">Смотреть лукбуки</a>
+        {% else %}
+          <a class="btn" href="#tariffs">Открыть доступ</a>
+          {% if free_lookbook %}<a class="btn btn--ghost" href="{{ free_lookbook.get_absolute_url }}">Бесплатный лукбук</a>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if rail %}
+  <div class="rail" aria-label="Свежие лукбуки">
+    <div class="rail__bar" aria-hidden="true"></div>
+    <div class="rail__track">
+      {% for lookbook in rail %}
+        <a class="hanger" href="{{ lookbook.get_absolute_url }}">
+          <span class="hanger__hook" aria-hidden="true"></span>
+          <span class="hanger__media">
+            <img src="{{ lookbook.cover.url }}" alt="" width="900" height="1200">
+            {% if lookbook.is_premium and not user_has_access %}<span class="hangtag hangtag--locked">Закрыто</span>{% elif not lookbook.is_premium %}<span class="hangtag">Бесплатно</span>{% endif %}
+          </span>
+          <span class="hanger__title">{{ lookbook.title }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="wrap split">
+    <h2 class="h2">Что внутри</h2>
+    <dl class="perks">
+      <div><dt>Образы целиком</dt><dd>Не отдельные вещи, а готовые комплекты: что с чем носить и кому это подойдёт.</dd></div>
+      <div><dt>Ссылки на магазины</dt><dd>Каждая вещь ведёт прямо на страницу товара. Цена указана рядом.</dd></div>
+      <div><dt>Любой бюджет</dt><dd>От масс-маркета до мидл-брендов, с недорогими альтернативами.</dd></div>
+      <div><dt>Новое каждую неделю</dt><dd>Лукбуки пополняются весь сезон. Архив открыт, пока действует доступ.</dd></div>
+    </dl>
+  </div>
+</section>
+
+{% if latest %}
+<section class="section section--stone">
+  <div class="wrap">
+    <div class="section__head">
+      <h2 class="h2">Свежие лукбуки</h2>
+      <a class="textlink" href="{% url 'lookbooks:list' %}">Все лукбуки</a>
+    </div>
+    <div class="grid">
+      {% for lookbook in latest %}{% include "partials/lookbook_card.html" %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="tariffs">
+  <div class="wrap">
+    <h2 class="h2">Доступ</h2>
+    {% include "partials/tariffs.html" %}
+  </div>
+</section>
+
+<section class="section section--ink">
+  <div class="wrap">
+    <h2 class="h2">Как это работает</h2>
+    <ol class="steps">
+      <li><strong>Выберите тариф.</strong> Сезон оплачивается один раз, без автопродления.</li>
+      <li><strong>Оплатите картой, Apple Pay или Google Pay.</strong> Платёж проходит на защищённой странице Stripe.</li>
+      <li><strong>Открывайте лукбуки.</strong> Доступ появляется сразу после оплаты, с телефона и компьютера.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap faq">
+    <h2 class="h2">Вопросы</h2>
+    <div class="faq__list">
+      <details>
+        <summary>Деньги будут списываться каждый месяц?</summary>
+        <p>Тариф «Сезон» оплачивается один раз и открывает доступ на три месяца. Помесячный тариф продлевается сам, отменить его можно в кабинете в любой момент.</p>
+      </details>
+      <details>
+        <summary>Как оплатить?</summary>
+        <p>Картой, Apple Pay или Google Pay. Данные карты вводятся на странице Stripe, сайт их не видит и не хранит.</p>
+      </details>
+      <details>
+        <summary>Что если вещь закончилась в магазине?</summary>
+        <p>Масс-маркет быстро раскупают, поэтому в лукбуках часто есть похожие вещи на замену. Если ссылка не открывается, напишите нам.</p>
+      </details>
+      <details>
+        <summary>Удобно ли смотреть с телефона?</summary>
+        <p>Да, сайт сделан в первую очередь под телефон. Войдите под своим email на любом устройстве.</p>
+      </details>
+      <details>
+        <summary>Можно вернуть деньги?</summary>
+        <p>Напишите нам, и мы разберёмся. Условия возврата описаны в <a href="{% url 'pages:offer' %}">договоре оферты</a>.</p>
+      </details>
+    </div>
+  </div>
+</section>
+{% endblock %}

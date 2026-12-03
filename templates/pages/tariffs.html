@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Тарифы | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<section class="section section--tight">
+  <div class="wrap">
+    <h1 class="h1">Тарифы</h1>
+    <p class="lead">Все тарифы открывают одни и те же лукбуки. Разница только в том, как вы платите.</p>
+    {% include "partials/tariffs.html" %}
+  </div>
+</section>
+{% endblock %}

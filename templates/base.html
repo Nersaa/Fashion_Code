@@ -1,0 +1,83 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}Закрытые лукбуки стилиста: готовые образы и ссылки на каждую вещь.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#main">К содержанию</a>
+
+  <header class="site-header">
+    <div class="wrap site-header__row">
+      <a class="logo" href="{% url 'pages:home' %}">{{ SITE_NAME }}</a>
+
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Меню</button>
+      <nav id="site-nav" class="site-nav" aria-label="Основное меню">
+          <a href="{% url 'lookbooks:list' %}">Лукбуки</a>
+          <a href="{% url 'pages:tariffs' %}">Тарифы</a>
+          <a href="{% url 'pages:home' %}#faq">Вопросы</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'accounts:account' %}">Кабинет</a>
+            {% if user.is_staff %}<a href="{% url 'admin:index' %}">Админка</a>{% endif %}
+            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="linklike">Выйти</button></form>
+          {% else %}
+            <a href="{% url 'accounts:login' %}">Войти</a>
+          {% endif %}
+          {% if not user_has_access %}
+            <a class="btn btn--sm" href="{% url 'pages:tariffs' %}">Открыть доступ</a>
+          {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="wrap messages" role="status">
+      {% for message in messages %}
+        <p class="message message--{{ message.tags }}">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__grid">
+      <div>
+        <p class="logo logo--footer">{{ SITE_NAME }}</p>
+        <p class="muted">Готовые образы и ссылки на каждую вещь.</p>
+      </div>
+      <nav aria-label="Разделы">
+        <a href="{% url 'lookbooks:list' %}">Лукбуки</a>
+        <a href="{% url 'pages:tariffs' %}">Тарифы</a>
+        <a href="{% url 'pages:home' %}#faq">Вопросы</a>
+      </nav>
+      <nav aria-label="Документы и связь">
+        <a href="{% url 'pages:offer' %}">Договор оферты</a>
+        <a href="{% url 'pages:privacy' %}">Политика конфиденциальности</a>
+        {% if TELEGRAM_URL %}<a href="{{ TELEGRAM_URL }}" rel="noopener" target="_blank">Telegram</a>{% endif %}
+        {% if INSTAGRAM_URL %}<a href="{{ INSTAGRAM_URL }}" rel="noopener" target="_blank">Instagram</a>{% endif %}
+      </nav>
+    </div>
+    <div class="wrap site-footer__base muted">© {% now "Y" %} {{ SITE_NAME }}. Оплата через Stripe.</div>
+  </footer>
+  <script>
+    (function () {
+      var btn = document.querySelector(".menu-toggle"), nav = document.getElementById("site-nav");
+      btn.addEventListener("click", function () {
+        var open = nav.classList.toggle("is-open");
+        btn.setAttribute("aria-expanded", open);
+        btn.textContent = open ? "Закрыть" : "Меню";
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{% load site_tags %}
+<div class="tariffs">
+  {% for product in products %}
+    <article class="tariff{% if product.is_featured %} tariff--featured{% endif %}">
+      <h3 class="tariff__name">{{ product.name }}</h3>
+      <p class="tariff__price"><span class="tariff__amount">{{ product.price|money }} {% if product.currency == "EUR" %}€{% else %}{{ product.currency }}{% endif %}</span> <span class="tariff__note">{{ product.price_note }}</span></p>
+      {% if product.tagline %}<p class="tariff__tagline">{{ product.tagline }}</p>{% endif %}
+      <ul class="tariff__features">
+        {% for feature in product.features_list %}<li>{{ feature }}</li>{% endfor %}
+      </ul>
+      <a class="btn{% if product.is_featured %} btn--light{% else %} btn--outline{% endif %}" href="{{ product.get_absolute_url }}">
+        {% if product.kind == "service" %}Записаться{% else %}Открыть доступ{% endif %}
+      </a>
+    </article>
+  {% empty %}
+    <p class="muted">Тарифы появятся совсем скоро.</p>
+  {% endfor %}
+</div>

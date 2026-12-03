@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Регистрация | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap narrow">
+    <h1 class="h1">Создать аккаунт</h1>
+    <p class="muted">Доступ к лукбукам привязывается к email. Входите с него на любом устройстве.</p>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "partials/form_fields.html" %}
+      <button type="submit" class="btn btn--block">Создать аккаунт</button>
+    </form>
+    <p class="small">Уже есть аккаунт? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Войти</a></p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Вход | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap narrow">
+    <h1 class="h1">Вход</h1>
+    <form method="post" class="form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "partials/form_fields.html" %}
+      <button type="submit" class="btn btn--block">Войти</button>
+    </form>
+    <p class="small"><a href="{% url 'accounts:password_reset' %}">Забыли пароль?</a></p>
+    <p class="small">Нет аккаунта? <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Создать</a></p>
+  </div>
+</section>
+{% endblock %}

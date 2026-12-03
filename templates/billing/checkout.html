@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load site_tags %}
+{% block title %}{{ product.name }} | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap narrow">
+    <a class="textlink textlink--back" href="{% url 'pages:tariffs' %}">Все тарифы</a>
+    <h1 class="h1">{{ product.name }}</h1>
+    <p class="checkout__price">{{ product.price|money }} {% if product.currency == "EUR" %}€{% else %}{{ product.currency }}{% endif %} <span class="muted">{{ product.price_note }}</span></p>
+    {% if product.tagline %}<p>{{ product.tagline }}</p>{% endif %}
+    <ul class="ticks">
+      {% for feature in product.features_list %}<li>{{ feature }}</li>{% endfor %}
+    </ul>
+
+    {% if not product.is_purchasable or not stripe_ready %}
+      <p class="notice">Оплата этого тарифа ещё не подключена. Загляните чуть позже.</p>
+    {% elif user.is_authenticated %}
+      <form method="post" class="form">
+        {% csrf_token %}
+        {% include "partials/form_fields.html" %}
+        <button type="submit" class="btn btn--block">Перейти к оплате</button>
+        <p class="muted small">Вы перейдёте на защищённую страницу Stripe. Оплата картой, Apple Pay или Google Pay.</p>
+      </form>
+    {% else %}
+      <div class="notice">
+        <p>Чтобы оплатить, создайте аккаунт или войдите: доступ привяжется к вашему email.</p>
+        <div class="paywall__actions">
+          <a class="btn" href="{% url 'accounts:signup' %}?next={{ request.path|urlencode }}">Создать аккаунт</a>
+          <a class="btn btn--outline" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Войти</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
