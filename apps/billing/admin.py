@@ -5,14 +5,23 @@ from .models import Order, Product, StripeEvent, Subscription
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "kind", "price", "price_note", "access_days", "stripe_price_id", "is_active", "is_featured", "position")
-    list_editable = ("is_active", "is_featured", "position")
+    list_display = ("__str__", "kind", "club_tier", "price", "stripe_price_id", "is_active", "coming_soon", "position")
+    list_editable = ("is_active", "coming_soon", "position")
     list_filter = ("kind", "is_active")
-    prepopulated_fields = {"slug": ("name",)}
+    prepopulated_fields = {"slug": ("name_en",)}
     fieldsets = (
-        (None, {"fields": ("name", "slug", "kind", "tagline", "features")}),
-        ("Цена", {"fields": ("price", "currency", "price_note", "access_days", "stripe_price_id")}),
-        ("Витрина", {"fields": ("is_active", "is_featured", "position")}),
+        (None, {
+            "fields": (("name_en", "name_ru", "name_uk"), "slug", ("kind", "club_tier")),
+            "description": "Club subscriptions (Smart, Premium) open the closed Telegram groups. "
+                           "Personal styling, one-off services and digital products are bought once.",
+        }),
+        ("Price", {"fields": (
+            ("price", "currency", "price_from"), ("price_note_en", "price_note_ru", "price_note_uk"),
+            "access_days", "stripe_price_id",
+        )}),
+        ("Short description", {"fields": ("tagline_en", "tagline_ru", "tagline_uk")}),
+        ("What's included", {"fields": (("features_en", "features_ru", "features_uk"),)}),
+        ("Display", {"fields": (("is_active", "coming_soon", "is_featured"), "position")}),
     )
 
 
@@ -22,7 +31,10 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = ("status", "product")
     search_fields = ("user__email", "stripe_checkout_session_id", "stripe_payment_intent_id")
     date_hierarchy = "created_at"
-    readonly_fields = ("user", "product", "amount", "currency", "stripe_checkout_session_id", "stripe_payment_intent_id", "paid_at", "created_at")
+    readonly_fields = (
+        "user", "product", "amount", "currency", "stripe_checkout_session_id",
+        "stripe_payment_intent_id", "paid_at", "created_at",
+    )
     list_select_related = ("user", "product")
 
 

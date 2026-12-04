@@ -1,12 +1,12 @@
 """
-Вся работа со Stripe и выдача доступа.
+Everything that talks to Stripe, plus granting access.
 
-Схема:
-  1. Пользователь жмёт «Оплатить» → create_checkout_session() → редирект на страницу Stripe.
-  2. Stripe списывает деньги (и каждый месяц для подписки) и шлёт вебхуки.
-  3. Вебхук → handle_checkout_session() / sync_subscription() → заказ «оплачен», доступ открыт.
-  4. Страница успеха дополнительно сама спрашивает Stripe о сессии, чтобы доступ открылся сразу,
-     даже если вебхук ещё в пути. Обработка идемпотентна, двойной вызов ничего не ломает.
+Flow:
+  1. The member clicks "Pay" -> create_checkout_session() -> redirect to the Stripe page.
+  2. Stripe charges the card (every month for subscriptions) and sends webhooks.
+  3. Webhook -> handle_checkout_session() / sync_subscription() -> order paid, access open.
+  4. The success page also asks Stripe about the session itself, so access opens at once
+     even if the webhook is still on its way. Handling is idempotent: running twice is harmless.
 """
 import logging
 from datetime import UTC, datetime
@@ -35,14 +35,14 @@ def stripe_configured() -> bool:
 
 def get_client() -> stripe.StripeClient:
     if not stripe_configured():
-        raise StripeNotConfigured("STRIPE_SECRET_KEY не задан в .env")
+        raise StripeNotConfigured("STRIPE_SECRET_KEY is not set in .env")
     return stripe.StripeClient(settings.STRIPE_SECRET_KEY)
 
 
-# --- мелкие помощники --------------------------------------------------------
+# --- small helpers -----------------------------------------------------------
 
 def _id(value) -> str:
-    """Поле Stripe бывает строкой-ID или развёрнутым объектом."""
+    """A Stripe field can be an ID string or an expanded object."""
     if isinstance(value, dict):
         return value.get("id", "")
     return value or ""
@@ -70,7 +70,7 @@ def _user_for(obj: dict):
     return None
 
 
-# --- создание оплаты ---------------------------------------------------------
+# --- starting a payment ------------------------------------------------------
 
 def ensure_customer(client: stripe.StripeClient, user) -> str:
     if user.stripe_customer_id:
@@ -114,7 +114,7 @@ def create_checkout_session(request, product: Product) -> str:
 
 
 def create_portal_session(request) -> str:
-    """Страница Stripe, где подписчица сама меняет карту, отменяет подписку, качает чеки."""
+    """Stripe page where members change their card, cancel the subscription and download receipts."""
     client = get_client()
     session = client.v1.billing_portal.sessions.create(
         params={
@@ -131,7 +131,7 @@ def retrieve_checkout_session(session_id: str) -> dict:
     return session.to_dict()
 
 
-# --- обработка событий -------------------------------------------------------
+# --- handling events ---------------------------------------------------------
 
 @transaction.atomic
 def handle_checkout_session(session: dict):
@@ -142,8 +142,8 @@ def handle_checkout_session(session: dict):
         user.save(update_fields=["stripe_customer_id"])
 
     if session.get("mode") == "subscription":
-        # Сама подписка приходит событиями customer.subscription.*; если она уже
-        # развёрнута (страница успеха), синхронизируем сразу.
+        # The subscription itself arrives with customer.subscription.* events; if it is
+        # already expanded (success page), sync it right away.
         sub = session.get("subscription")
         if isinstance(sub, dict):
             sync_subscription(sub)
@@ -164,7 +164,7 @@ def fulfill_order(session: dict, user):
     if order is None:
         product = _by_pk(Product, (session.get("metadata") or {}).get("product_id"))
         if not (user and product):
-            log.warning("Оплаченная сессия %s без пользователя или тарифа", session.get("id"))
+            log.warning("Paid session %s has no user or plan", session.get("id"))
             return None
         order = Order.objects.create(user=user, product=product, stripe_checkout_session_id=session["id"])
 
@@ -176,11 +176,11 @@ def fulfill_order(session: dict, user):
         amount_total=session.get("amount_total"),
         currency=session.get("currency") or "",
     )
-    log.info("Заказ #%s оплачен (%s)", order.pk, order.product)
-    if order.product.kind == Product.Kind.SERVICE:
+    log.info("Order #%s paid (%s)", order.pk, order.product)
+    if order.product.is_service:
         mail_admins(
-            f"Оплачена услуга: {order.product}",
-            f"{order.user.email} оплатила «{order.product}» (заказ #{order.pk}). Нужно связаться и назначить время.",
+            f"Service paid: {order.product}",
+            f"{order.user.email} paid for “{order.product}” (order #{order.pk}). Get in touch to book a time.",
             fail_silently=True,
         )
     return order
@@ -193,19 +193,19 @@ def mark_session(session: dict, status: str):
 def sync_subscription(sub: dict):
     user = _user_for(sub)
     if user is None:
-        log.warning("Подписка %s: не нашли пользователя", sub.get("id"))
+        log.warning("Subscription %s: user not found", sub.get("id"))
         return None
 
     items = (sub.get("items") or {}).get("data") or []
     first = items[0] if items else {}
-    # С API 2025-03-31 дата конца периода живёт в items, раньше была на самой подписке.
+    # Since API 2025-03-31 the period end lives on the items; before that it was on the subscription.
     period_end = first.get("current_period_end") or sub.get("current_period_end")
 
     product = _by_pk(Product, (sub.get("metadata") or {}).get("product_id"))
     if product is None and first:
         product = Product.objects.filter(stripe_price_id=_id(first.get("price"))).first()
 
-    obj, _ = Subscription.objects.update_or_create(
+    obj, _created = Subscription.objects.update_or_create(
         stripe_subscription_id=sub["id"],
         defaults={
             "user": user,
@@ -221,7 +221,7 @@ def sync_subscription(sub: dict):
 
 def handle_charge_refunded(charge: dict):
     if not charge.get("refunded"):
-        return  # частичный возврат: доступ не трогаем
+        return  # partial refund: access stays
     now = timezone.now()
     for order in Order.objects.filter(
         stripe_payment_intent_id=_id(charge.get("payment_intent")), status=Order.Status.PAID

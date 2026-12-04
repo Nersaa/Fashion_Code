@@ -1,12 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Тарифы | {{ SITE_NAME }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Plans" %} | {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
-<section class="section section--tight">
+<section class="section section--tint">
   <div class="wrap">
-    <h1 class="h1">Тарифы</h1>
-    <p class="lead">Все тарифы открывают одни и те же лукбуки. Разница только в том, как вы платите.</p>
-    {% include "partials/tariffs.html" %}
+    <div class="section__head">
+      <p class="eyebrow">{% translate "Plans" %}</p>
+      <h1 class="h1">{% translate "From a subscription to personal work" %}</h1>
+      <p class="lead">{% translate "Two subscriptions open the closed groups. Personal styling and one-off services are bought separately." %}</p>
+    </div>
+    {% include "partials/plans.html" %}
   </div>
 </section>
+
+{% if services or digital %}
+<section class="section" id="services">
+  <div class="wrap">
+    <div class="section__head">
+      <p class="eyebrow">{% translate "Without a subscription" %}</p>
+      <h2 class="h2">{% translate "What you can buy without a subscription" %}</h2>
+    </div>
+    {% include "partials/services.html" %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

@@ -1,6 +1,6 @@
-# Локальный запуск как на сервере: Postgres + Django под gunicorn.
+# Run locally the way it runs on a server: Postgres + Django under gunicorn.
 #   docker compose up --build
-# Для продакшена позже добавятся nginx (HTTPS, X-Accel для приватных фото) и бэкапы БД.
+# Production will add nginx (HTTPS, X-Accel for private photos) and database backups.
 services:
   db:
     image: postgres:17

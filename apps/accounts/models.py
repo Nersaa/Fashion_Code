@@ -1,7 +1,7 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
-EDITOR_GROUP = "Редактор"
+EDITOR_GROUP = "Editor"
 
 
 class UserManager(BaseUserManager):
@@ -9,7 +9,7 @@ class UserManager(BaseUserManager):
 
     def _create_user(self, email, password, **extra):
         if not email:
-            raise ValueError("Нужен email")
+            raise ValueError("Email is required")
         user = self.model(email=self.normalize_email(email).lower(), **extra)
         user.set_password(password)
         user.save(using=self._db)
@@ -27,7 +27,7 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """Подписчица (или редактор/админ). Логин по email, без username."""
+    """Member, editor or admin. Signs in with email, there is no username."""
 
     username = None
     email = models.EmailField("email", unique=True)
@@ -39,8 +39,8 @@ class User(AbstractUser):
     objects = UserManager()
 
     class Meta:
-        verbose_name = "пользователь"
-        verbose_name_plural = "пользователи"
+        verbose_name = "user"
+        verbose_name_plural = "users"
 
     def __str__(self):
         return self.email

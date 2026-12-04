@@ -1,0 +1,1011 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Style & Identity Lab\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: apps/accounts/forms.py:14
+msgid "You need to accept the terms to sign up."
+msgstr "Щоб зареєструватися, потрібно прийняти умови."
+
+#: apps/accounts/forms.py:25
+#, python-format
+msgid "I accept the <a href=\"%(terms)s\" target=\"_blank\">terms of service</a> and the <a href=\"%(privacy)s\" target=\"_blank\">privacy policy</a>"
+msgstr "Я приймаю <a href=\"%(terms)s\" target=\"_blank\">умови оферти</a> та <a href=\"%(privacy)s\" target=\"_blank\">політику конфіденційності</a>"
+
+#: apps/accounts/forms.py:35
+msgid "This email is already registered. Sign in or reset your password."
+msgstr "Цей email уже зареєстровано. Увійдіть або відновіть пароль."
+
+#: apps/billing/models.py:150
+msgid "Awaiting payment"
+msgstr "Очікує на оплату"
+
+#: apps/billing/models.py:151
+msgid "Paid"
+msgstr "Оплачено"
+
+#: apps/billing/models.py:152
+msgid "Payment failed"
+msgstr "Помилка оплати"
+
+#: apps/billing/models.py:153
+msgid "Cancelled"
+msgstr "Скасовано"
+
+#: apps/billing/models.py:154
+msgid "Refunded"
+msgstr "Повернено"
+
+#: apps/billing/views.py:32
+msgid "I want access right after payment and understand that once digital content is opened, the 14-day right of withdrawal no longer applies."
+msgstr "Хочу отримати доступ одразу після оплати й розумію, що після відкриття цифрового контенту право на відмову протягом 14 днів більше не діє."
+
+#: apps/billing/views.py:36
+msgid "I accept the terms of service for this service."
+msgstr "Я приймаю умови оферти на цю послугу."
+
+#: apps/billing/views.py:116
+msgid "There are no payments yet, so there is nothing to manage."
+msgstr "Оплат поки немає, тож керувати нічим."
+
+#: apps/billing/views.py:41
+msgid "Tick the box to continue to payment."
+msgstr "Позначте пункт, щоб перейти до оплати."
+
+#: apps/billing/views.py:68
+msgid "Your subscription is already active. You can manage it in your account."
+msgstr "Підписка вже активна. Керувати нею можна в кабінеті."
+
+#: apps/billing/views.py:71
+msgid "Payments for this plan aren't available yet."
+msgstr "Оплата цього тарифу поки недоступна."
+
+#: apps/billing/views.py:122
+msgid "Couldn't open payment management. Please try again later."
+msgstr "Не вдалося відкрити керування оплатою. Спробуйте пізніше."
+
+#: apps/billing/views.py:76
+msgid "Payments aren't available yet. Please try again later."
+msgstr "Оплата поки недоступна. Спробуйте пізніше."
+
+#: apps/billing/views.py:79
+msgid "The payment provider didn't accept the request. Please try again later."
+msgstr "Платіжний сервіс не прийняв запит. Спробуйте пізніше."
+
+#: apps/lookbooks/models.py:35
+msgid "Draft"
+msgstr "Чернетка"
+
+#: apps/lookbooks/models.py:36
+msgid "In review"
+msgstr "На модерації"
+
+#: apps/lookbooks/models.py:37
+msgid "Published"
+msgstr "Опубліковано"
+
+#: apps/lookbooks/models.py:38
+msgid "Rejected"
+msgstr "Відхилено"
+
+#: apps/lookbooks/models.py:41 templates/lookbooks/detail.html:21 templates/lookbooks/list.html:14
+msgid "Free"
+msgstr "Безкоштовно"
+
+#: apps/lookbooks/models.py:46
+msgid "All-season"
+msgstr "Всесезонний"
+
+#: apps/lookbooks/models.py:47
+msgid "Winter"
+msgstr "Зима"
+
+#: apps/lookbooks/models.py:48
+msgid "Spring"
+msgstr "Весна"
+
+#: apps/lookbooks/models.py:49
+msgid "Summer"
+msgstr "Літо"
+
+#: apps/lookbooks/models.py:50
+msgid "Autumn"
+msgstr "Осінь"
+
+#: templates/accounts/account.html:3 templates/accounts/account.html:8 templates/base.html:92
+msgid "Account"
+msgstr "Кабінет"
+
+#: templates/accounts/account.html:13
+#, python-format
+msgid "Access is open until %(date)s"
+msgstr "Доступ відкрито до %(date)s"
+
+#: templates/accounts/account.html:13
+msgid "Access is open"
+msgstr "Доступ відкрито"
+
+#: templates/accounts/account.html:15
+msgid "No active subscription"
+msgstr "Немає активної підписки"
+
+#: templates/accounts/account.html:16
+msgid "Choose a plan"
+msgstr "Обрати тариф"
+
+#: templates/accounts/account.html:21 templates/accounts/account.html:25
+msgid "Subscription"
+msgstr "Підписка"
+
+#: templates/accounts/account.html:29
+#, python-format
+msgid "cancelled, active until %(date)s"
+msgstr "скасована, діє до %(date)s"
+
+#: templates/accounts/account.html:29
+#, python-format
+msgid "renews on %(date)s"
+msgstr "продовжиться %(date)s"
+
+#: templates/accounts/account.html:31
+msgid "inactive"
+msgstr "неактивна"
+
+#: templates/accounts/account.html:39
+msgid "Purchases"
+msgstr "Покупки"
+
+#: templates/accounts/account.html:53
+msgid "Manage payments and receipts"
+msgstr "Керувати оплатою та чеками"
+
+#: templates/accounts/account.html:55
+msgid "Changing your card, cancelling the subscription and receipts open on a Stripe page."
+msgstr "Зміна картки, скасування підписки та чеки відкриваються на сторінці Stripe."
+
+#: templates/accounts/signup.html:3 templates/accounts/signup.html:8 templates/accounts/signup.html:14
+msgid "Create account"
+msgstr "Створити акаунт"
+
+#: templates/accounts/signup.html:9
+msgid "Your purchases are linked to your email. Sign in with it on any device."
+msgstr "Покупки прив'язані до вашого email. Входьте з ним на будь-якому пристрої."
+
+#: templates/accounts/signup.html:16
+msgid "Already have an account?"
+msgstr "Вже маєте акаунт?"
+
+#: templates/accounts/signup.html:16 templates/base.html:95 templates/billing/checkout.html:33
+msgid "Sign in"
+msgstr "Увійти"
+
+#: templates/base.html:7
+msgid "Not just about fashion. About you. Looks with a link to every piece, closed Telegram groups and personal work with a stylist."
+msgstr "Не просто про моду. Про тебе. Луки з посиланням на кожну річ, закриті Telegram-групи та особиста робота зі стилістом."
+
+#: templates/base.html:15
+msgid "Skip to content"
+msgstr "Перейти до вмісту"
+
+#: templates/base.html:22
+msgid "Main menu"
+msgstr "Головне меню"
+
+#: templates/base.html:23 templates/base.html:63
+msgid "About"
+msgstr "Про мене"
+
+#: templates/base.html:24 templates/base.html:64 templates/lookbooks/list.html:3
+msgid "Looks"
+msgstr "Луки"
+
+#: templates/base.html:25 templates/base.html:65
+msgid "The club"
+msgstr "Клуб"
+
+#: templates/base.html:26 templates/base.html:66 templates/pages/home.html:120
+msgid "Plans"
+msgstr "Тарифи"
+
+#: templates/base.html:27 templates/base.html:67
+msgid "Services"
+msgstr "Послуги"
+
+#: templates/base.html:28 templates/base.html:68 templates/pages/home.html:163
+msgid "Questions"
+msgstr "Питання"
+
+#: templates/base.html:29 templates/lookbooks/detail.html:42 templates/pages/home.html:16
+msgid "Join the club"
+msgstr "Вступити до клубу"
+
+#: templates/base.html:32
+msgid "Language"
+msgstr "Мова"
+
+#: templates/base.html:41 templates/base.html:41
+msgid "Menu"
+msgstr "Меню"
+
+#: templates/base.html:41
+msgid "Close"
+msgstr "Закрити"
+
+#: templates/base.html:62
+msgid "Sections"
+msgstr "Розділи"
+
+#: templates/base.html:72
+msgid "Contacts"
+msgstr "Контакти"
+
+#: templates/base.html:80
+msgid "Documents"
+msgstr "Документи"
+
+#: templates/base.html:81 templates/pages/legal_privacy.html:3 templates/pages/legal_privacy.html:8
+msgid "Privacy policy"
+msgstr "Політика конфіденційності"
+
+#: templates/base.html:82 templates/pages/legal_offer.html:3 templates/pages/legal_offer.html:8
+msgid "Terms of service"
+msgstr "Публічна оферта"
+
+#: templates/base.html:83 templates/pages/legal_refunds.html:3 templates/pages/legal_refunds.html:8
+msgid "Refund policy"
+msgstr "Правила повернення"
+
+#: templates/base.html:84 templates/pages/legal_cookies.html:3 templates/pages/legal_cookies.html:8
+msgid "Cookies"
+msgstr "Файли cookie"
+
+#: templates/base.html:91
+msgid "Admin"
+msgstr "Адмінка"
+
+#: templates/base.html:93
+msgid "Sign out"
+msgstr "Вийти"
+
+#: templates/billing/checkout.html:8
+msgid "All plans"
+msgstr "Усі тарифи"
+
+#: templates/billing/checkout.html:18
+msgid "Payments open soon"
+msgstr "Оплата скоро відкриється"
+
+#: templates/billing/checkout.html:19
+msgid "Online payment for this plan isn't switched on yet. Check back a little later."
+msgstr "Онлайн-оплату цього тарифу ще не ввімкнено. Зазирніть трохи пізніше."
+
+#: templates/billing/checkout.html:25
+msgid "Continue to payment"
+msgstr "Перейти до оплати"
+
+#: templates/billing/checkout.html:26
+msgid "You'll go to a secure Stripe page. Pay by card, Apple Pay or Google Pay."
+msgstr "Відкриється захищена сторінка Stripe. Оплата карткою, Apple Pay або Google Pay."
+
+#: templates/billing/checkout.html:30
+msgid "To pay, create an account or sign in: access is linked to your email."
+msgstr "Щоб оплатити, створіть акаунт або увійдіть: доступ прив'язується до email."
+
+#: templates/billing/success.html:3
+msgid "Payment"
+msgstr "Оплата"
+
+#: templates/billing/success.html:9
+msgid "Payment received"
+msgstr "Оплату отримано"
+
+#: templates/billing/success.html:11
+#, python-format
+msgid "Thank you! We've received your payment for “%(product)s”."
+msgstr "Дякуємо! Оплату за «%(product)s» отримано."
+
+#: templates/billing/success.html:13
+msgid "Pick a convenient time for the session:"
+msgstr "Оберіть зручний час консультації:"
+
+#: templates/billing/success.html:14
+msgid "Pick a time"
+msgstr "Обрати час"
+
+#: templates/billing/success.html:16
+#, python-format
+msgid "We'll write to %(email)s within a day to arrange a time."
+msgstr "Протягом дня напишемо на %(email)s, щоб домовитися про час."
+
+#: templates/billing/success.html:20
+#, python-format
+msgid "Access is open until %(date)s."
+msgstr "Доступ відкрито до %(date)s."
+
+#: templates/billing/success.html:20
+msgid "Access is open."
+msgstr "Доступ відкрито."
+
+#: templates/billing/success.html:21
+#, python-format
+msgid "The receipt will arrive at %(email)s."
+msgstr "Чек надійде на %(email)s."
+
+#: templates/billing/success.html:23
+msgid "Back to the home page"
+msgstr "На головну"
+
+#: templates/billing/success.html:26
+msgid "Payment is processing"
+msgstr "Оплата обробляється"
+
+#: templates/billing/success.html:27
+msgid "It usually takes a few seconds. Refresh the page or check your account."
+msgstr "Зазвичай це триває кілька секунд. Оновіть сторінку або зазирніть у кабінет."
+
+#: templates/billing/success.html:29
+msgid "Refresh"
+msgstr "Оновити"
+
+#: templates/billing/success.html:30
+msgid "Go to account"
+msgstr "До кабінету"
+
+#: templates/lookbooks/detail.html:9 templates/pages/home.html:67
+msgid "All looks"
+msgstr "Усі луки"
+
+#: templates/lookbooks/detail.html:12
+#, python-format
+msgid "Status: %(status)s. Only you can see this look."
+msgstr "Статус: %(status)s. Цей лук бачите лише ви."
+
+#: templates/lookbooks/detail.html:29
+#, python-format
+msgid "%(counter)s piece, with a link to the shop."
+msgid_plural "%(counter)s pieces, each with a link to the shop."
+msgstr[0] "%(counter)s річ із посиланням на магазин."
+msgstr[1] "%(counter)s речі, у кожної посилання на магазин."
+msgstr[2] "%(counter)s речей, у кожної посилання на магазин."
+
+#: templates/lookbooks/detail.html:30
+msgid "See the pieces"
+msgstr "Дивитися речі"
+
+#: templates/lookbooks/detail.html:32
+msgid "Pieces are still being added to this look."
+msgstr "Речі до цього луку ще додаються."
+
+#: templates/lookbooks/detail.html:36
+#, python-format
+msgid "This look is in the %(tier)s group"
+msgstr "Цей лук у групі %(tier)s"
+
+#: templates/lookbooks/detail.html:38
+#, python-format
+msgid "Inside: %(counter)s piece with the price and a link to the shop."
+msgid_plural "Inside: %(counter)s pieces with prices and links to the shops."
+msgstr[0] "Усередині %(counter)s річ із ціною та посиланням на магазин."
+msgstr[1] "Усередині %(counter)s речі з цінами та посиланнями на магазини."
+msgstr[2] "Усередині %(counter)s речей з цінами та посиланнями на магазини."
+
+#: templates/lookbooks/detail.html:39
+msgid "New looks arrive in the closed groups every week."
+msgstr "Нові луки з'являються в закритих групах щотижня."
+
+#: templates/lookbooks/detail.html:43 templates/pages/home.html:17
+msgid "See free looks"
+msgstr "Дивитися безкоштовні луки"
+
+#: templates/lookbooks/detail.html:55
+msgid "Pieces in this look"
+msgstr "Речі в цьому луці"
+
+#: templates/lookbooks/detail.html:63
+msgid "Open in shop"
+msgstr "Відкрити в магазині"
+
+#: templates/lookbooks/detail.html:74
+msgid "More free looks"
+msgstr "Ще безкоштовні луки"
+
+#: templates/lookbooks/list.html:10
+msgid "Free looks are open with every link. Smart and Premium looks live in the closed groups."
+msgstr "Безкоштовні луки відкриті з усіма посиланнями. Луки Smart і Premium живуть у закритих групах."
+
+#: templates/lookbooks/list.html:12
+msgid "Filter"
+msgstr "Фільтр"
+
+#: templates/lookbooks/list.html:13
+msgid "All"
+msgstr "Усі"
+
+#: templates/lookbooks/list.html:25
+msgid "Pages"
+msgstr "Сторінки"
+
+#: templates/lookbooks/list.html:26
+msgid "Previous"
+msgstr "Назад"
+
+#: templates/lookbooks/list.html:27
+#, python-format
+msgid "Page %(number)s of %(total)s"
+msgstr "Сторінка %(number)s з %(total)s"
+
+#: templates/lookbooks/list.html:28
+msgid "Next"
+msgstr "Далі"
+
+#: templates/lookbooks/list.html:33
+msgid "No looks here yet."
+msgstr "Тут поки немає луків."
+
+#: templates/lookbooks/list.html:34
+msgid "Show all"
+msgstr "Показати всі"
+
+#: templates/pages/home.html:12
+msgid "Not just about fashion. About you."
+msgstr "Не просто про моду. Про тебе."
+
+#: templates/pages/home.html:13
+msgid "Looks with a link to every piece, closed Telegram groups and personal work with a stylist."
+msgstr "Луки з посиланням на кожну річ, закриті Telegram-групи та особиста робота зі стилістом."
+
+#: templates/pages/home.html:22
+#, python-format
+msgid "%(name)s, stylist"
+msgstr "%(name)s, стиліст"
+
+#: templates/pages/home.html:43
+msgid "About me"
+msgstr "Про мене"
+
+#: templates/pages/home.html:44
+#, python-format
+msgid "Hi, I'm %(name)s"
+msgstr "Привіт, я %(name)s"
+
+#: templates/pages/home.html:44
+msgid "About the stylist"
+msgstr "Про стиліста"
+
+#: templates/pages/home.html:58
+msgid "Free looks"
+msgstr "Безкоштовні луки"
+
+#: templates/pages/home.html:59
+msgid "Try it for free"
+msgstr "Спробуйте безкоштовно"
+
+#: templates/pages/home.html:60
+msgid "Open looks with a link to every piece. Even more is waiting in the closed groups."
+msgstr "Відкриті луки з посиланням на кожну річ. Ще більше чекає в закритих групах."
+
+#: templates/pages/home.html:69
+msgid "The first looks are on their way."
+msgstr "Перші луки вже в дорозі."
+
+#: templates/pages/home.html:77
+msgid "Inside the club"
+msgstr "Усередині клубу"
+
+#: templates/pages/home.html:78
+msgid "What's in the closed groups"
+msgstr "Що в закритих групах"
+
+#: templates/pages/home.html:79
+msgid "Everything lives in Telegram: looks, edits and conversation. Rubrics with hashtags and a pinned guide make it easy to find what you need."
+msgstr "Усе живе в Telegram: луки, добірки та спілкування. Рубрики з хештегами й закріплений гід допомагають швидко знайти потрібне."
+
+#: templates/pages/home.html:82
+msgid "Looks of the week"
+msgstr "Луки тижня"
+
+#: templates/pages/home.html:82
+msgid "An outfit and a link to every piece"
+msgstr "Образ і посилання на кожну річ"
+
+#: templates/pages/home.html:83
+msgid "Outfit for the occasion"
+msgstr "Образ на привід"
+
+#: templates/pages/home.html:83
+msgid "Office, a date, a holiday, celebrations"
+msgstr "Офіс, побачення, відпустка, свята"
+
+#: templates/pages/home.html:84
+msgid "Finds and sales"
+msgstr "Знахідки та розпродажі"
+
+#: templates/pages/home.html:84
+msgid "What to buy on sale right now"
+msgstr "Що брати на розпродажі просто зараз"
+
+#: templates/pages/home.html:85
+msgid "Ukrainian brands"
+msgstr "Українські бренди"
+
+#: templates/pages/home.html:85
+msgid "Reviews and promo codes"
+msgstr "Огляди та промокоди"
+
+#: templates/pages/home.html:86
+msgid "A high-end look and its affordable version"
+msgstr "Дорогий образ і його доступна версія"
+
+#: templates/pages/home.html:87
+msgid "Ask the stylist"
+msgstr "Питання стилісту"
+
+#: templates/pages/home.html:87
+msgid "Answers to members' questions"
+msgstr "Відповіді на питання учасниць"
+
+#: templates/pages/home.html:94
+msgid "A post from the closed group"
+msgstr "Пост із закритої групи"
+
+#: templates/pages/home.html:103
+msgid "How it works"
+msgstr "Як це працює"
+
+#: templates/pages/home.html:104
+msgid "Telegram is already on your phone: nothing to install, new looks arrive as notifications, and you can ask about any outfit."
+msgstr "Telegram уже є у вашому телефоні: нічого не треба встановлювати, нові луки приходять сповіщеннями, а про будь-який образ можна запитати."
+
+#: templates/pages/home.html:107
+msgid "You see a look on Instagram and follow the link to this site."
+msgstr "Ви бачите лук в Instagram і переходите за посиланням на сайт."
+
+#: templates/pages/home.html:108
+msgid "You get to know the stylist, browse the free looks and pick a plan."
+msgstr "Знайомитеся зі стилістом, дивитеся безкоштовні луки й обираєте тариф."
+
+#: templates/pages/home.html:109
+msgid "You pay right here, by card, Apple Pay or Google Pay."
+msgstr "Оплачуєте просто тут: карткою, Apple Pay або Google Pay."
+
+#: templates/pages/home.html:110
+msgid "You get a one-time personal link to the closed group."
+msgstr "Отримуєте одноразове особисте посилання до закритої групи."
+
+#: templates/pages/home.html:110
+msgid "It works for one person only, so it can't be passed on to a friend."
+msgstr "Воно працює лише для однієї людини, тож передати його іншій людині не вийде."
+
+#: templates/pages/home.html:111
+msgid "Inside are all the looks, edits and conversation. If the subscription isn't renewed, the bot removes you from the group; renew and you stay."
+msgstr "Усередині всі луки, добірки та спілкування. Якщо підписку не продовжити, бот видалить вас із групи, а з продовженням ви залишаєтеся."
+
+#: templates/pages/home.html:121 templates/pages/tariffs.html:10
+msgid "From a subscription to personal work"
+msgstr "Від підписки до особистої роботи"
+
+#: templates/pages/home.html:122 templates/pages/tariffs.html:11
+msgid "Two subscriptions open the closed groups. Personal styling and one-off services are bought separately."
+msgstr "Дві підписки відкривають закриті групи. Особистий супровід і разові послуги купуються окремо."
+
+#: templates/pages/home.html:132 templates/pages/tariffs.html:21
+msgid "Without a subscription"
+msgstr "Без підписки"
+
+#: templates/pages/home.html:133 templates/pages/tariffs.html:22
+msgid "What you can buy without a subscription"
+msgstr "Що можна купити без підписки"
+
+#: templates/pages/home.html:134
+msgid "One-off services bring a stylist's help exactly where you need it."
+msgstr "Разові послуги — допомога стиліста саме там, де вона потрібна."
+
+#: templates/pages/home.html:145
+msgid "Reviews"
+msgstr "Відгуки"
+
+#: templates/pages/home.html:146
+msgid "In clients' own words"
+msgstr "Словами клієнтів"
+
+#: templates/pages/home.html:151
+msgid "Review screenshot"
+msgstr "Скриншот відгуку"
+
+#: templates/pages/home.html:164
+msgid "Payment and access"
+msgstr "Оплата і доступ"
+
+#: templates/pages/home.html:168
+msgid "How do I get into the closed group?"
+msgstr "Як потрапити до закритої групи?"
+
+#: templates/pages/home.html:169
+msgid "Right after payment you get a one-time personal link to the Telegram group. It works for one person only, so it can't be shared."
+msgstr "Одразу після оплати ви отримуєте одноразове особисте посилання до Telegram-групи. Воно працює лише для однієї людини, тож поділитися ним не можна."
+
+#: templates/pages/home.html:172
+msgid "What is the difference between Smart and Premium?"
+msgstr "Чим Smart відрізняється від Premium?"
+
+#: templates/pages/home.html:173
+msgid "Smart covers high-street brands and Ukrainian designers. Premium adds premium brands, the Luxury edit rubric, answers to your questions, early access to seasonal edits and a discount on one-off services."
+msgstr "Smart — це мас-маркет і українські дизайнери. Premium додає преміум-бренди, рубрику Luxury edit, відповіді на ваші питання, ранній доступ до сезонних добірок і знижку на разові послуги."
+
+#: templates/pages/home.html:176
+msgid "What happens if I don't renew?"
+msgstr "Що буде, якщо не продовжити?"
+
+#: templates/pages/home.html:177
+msgid "When the paid period ends, the bot removes you from the group. Renew and you stay; rejoining later works the same way as the first time."
+msgstr "Коли оплачений період закінчиться, бот видалить вас із групи. Продовжте — і залишитеся; повернутися пізніше можна так само, як уперше."
+
+#: templates/pages/home.html:180
+msgid "How do I pay?"
+msgstr "Як оплатити?"
+
+#: templates/pages/home.html:181
+msgid "By card, Apple Pay or Google Pay. Card details are entered on the Stripe page; this site never sees or stores them."
+msgstr "Карткою, Apple Pay або Google Pay. Дані картки вводяться на сторінці Stripe, сайт їх не бачить і не зберігає."
+
+#: templates/pages/home.html:184
+msgid "Can I cancel the subscription?"
+msgstr "Чи можна скасувати підписку?"
+
+#: templates/pages/home.html:185
+msgid "Yes, at any time. The group stays open until the end of the month you have paid for."
+msgstr "Так, будь-коли. Група залишається відкритою до кінця оплаченого місяця."
+
+#: templates/pages/home.html:188
+msgid "Do I need to install anything?"
+msgstr "Чи потрібно щось встановлювати?"
+
+#: templates/pages/home.html:189
+msgid "Only Telegram, and you most likely have it already. Looks arrive as regular posts with notifications."
+msgstr "Лише Telegram, і він у вас найімовірніше вже є. Луки приходять звичайними постами зі сповіщеннями."
+
+#: templates/pages/home.html:192
+msgid "Which languages are available?"
+msgstr "Якими мовами доступний сайт?"
+
+#: templates/pages/home.html:193
+msgid "English, Russian and Ukrainian. Switch the language in the top corner of any page."
+msgstr "Англійською, російською та українською. Мова перемикається у верхньому куті будь-якої сторінки."
+
+#: templates/pages/home.html:196
+msgid "Can I get a refund?"
+msgstr "Чи можна повернути гроші?"
+
+#: templates/pages/home.html:197
+#, python-format
+msgid "Message us and we will sort it out. The terms are in the <a class=\"link\" href=\"%(refunds_url)s\">refund policy</a>."
+msgstr "Напишіть нам, і ми розберемося. Умови — у <a class=\"link\" href=\"%(refunds_url)s\">правилах повернення</a>."
+
+#: templates/pages/legal_cookies.html:9
+msgid "The site uses only the cookies it needs to work. There are no analytics or advertising cookies, so there is no consent banner."
+msgstr "Сайт використовує лише cookie, без яких він не працює. Аналітичних і рекламних cookie немає, тому немає й банера згоди."
+
+#: templates/pages/legal_cookies.html:10
+msgid "Which cookies are set"
+msgstr "Які cookie встановлюються"
+
+#: templates/pages/legal_cookies.html:12
+msgid "the language you picked."
+msgstr "обрана вами мова."
+
+#: templates/pages/legal_cookies.html:13
+msgid "protection of forms against forged requests."
+msgstr "захист форм від підроблених запитів."
+
+#: templates/pages/legal_cookies.html:14
+msgid "keeps you signed in, only after you sign in."
+msgstr "зберігає вхід в акаунт, з'являється лише після входу."
+
+#: templates/pages/legal_cookies.html:16
+msgid "If analytics are added later, this page will be updated and the site will ask for your consent first."
+msgstr "Якщо пізніше з'явиться аналітика, ця сторінка оновиться, а сайт спершу запитає вашу згоду."
+
+#: templates/pages/legal_offer.html:9
+msgid "Draft. The final text has to be prepared with an accountant or a lawyer before payments go live."
+msgstr "Чернетка. Остаточний текст потрібно підготувати з бухгалтером або юристом до запуску оплати."
+
+#: templates/pages/legal_offer.html:10
+msgid "What the document must cover"
+msgstr "Що має бути в документі"
+
+#: templates/pages/legal_offer.html:12
+msgid "Seller: name or company, address, tax number, contacts."
+msgstr "Продавець: ім'я або компанія, адреса, податковий номер, контакти."
+
+#: templates/pages/legal_offer.html:13
+msgid "What is being bought: a subscription to the closed Telegram groups, personal styling, a one-off service or a digital product."
+msgstr "Що купується: підписка на закриті Telegram-групи, особистий супровід, разова послуга або цифровий продукт."
+
+#: templates/pages/legal_offer.html:14
+msgid "Prices, currency, how payment and subscription renewal work."
+msgstr "Ціни, валюта, як працюють оплата та продовження підписки."
+
+#: templates/pages/legal_offer.html:15
+msgid "How access works: a one-time personal link, removal from the group when the subscription ends."
+msgstr "Як працює доступ: одноразове особисте посилання, видалення з групи після закінчення підписки."
+
+#: templates/pages/legal_offer.html:16
+msgid "When access starts and the consent to start a digital service right away."
+msgstr "Коли починається доступ і згода на негайний початок цифрової послуги."
+
+#: templates/pages/legal_offer.html:17
+msgid "The 14-day right of withdrawal and when it does not apply to digital content."
+msgstr "Право на відмову протягом 14 днів і коли воно не діє для цифрового контенту."
+
+#: templates/pages/legal_offer.html:18
+msgid "Group rules: no forwarding, copying or sharing the materials with third parties."
+msgstr "Правила груп: не пересилати, не копіювати й не передавати матеріали третім особам."
+
+#: templates/pages/legal_offer.html:19
+msgid "Refunds and complaints."
+msgstr "Повернення та скарги."
+
+#: templates/pages/legal_privacy.html:9
+msgid "Draft. The final GDPR text has to be agreed before launch."
+msgstr "Чернетка. Остаточний текст щодо GDPR потрібно погодити до запуску."
+
+#: templates/pages/legal_privacy.html:10
+msgid "What the site stores"
+msgstr "Що зберігає сайт"
+
+#: templates/pages/legal_privacy.html:12
+msgid "Your email, to send receipts and answer questions."
+msgstr "Ваш email — щоб надсилати чеки й відповідати на питання."
+
+#: templates/pages/legal_privacy.html:13
+msgid "Purchase history and subscription status."
+msgstr "Історія покупок і статус підписки."
+
+#: templates/pages/legal_privacy.html:14
+msgid "Your Telegram account ID, to let you into the closed groups and remove access when the subscription ends."
+msgstr "ID вашого акаунта Telegram — щоб впустити вас до закритих груп і закрити доступ, коли підписка закінчиться."
+
+#: templates/pages/legal_privacy.html:15
+msgid "Clicks on links to pieces (statistics for the stylist)."
+msgstr "Переходи за посиланнями на речі (статистика для стиліста)."
+
+#: templates/pages/legal_privacy.html:17
+msgid "What the site does not store"
+msgstr "Що сайт не зберігає"
+
+#: templates/pages/legal_privacy.html:18
+msgid "Bank card details. Payment happens on Stripe's side; the site only receives the result."
+msgstr "Дані банківської картки. Оплата відбувається на боці Stripe, сайт отримує лише результат."
+
+#: templates/pages/legal_privacy.html:19
+msgid "Who receives the data"
+msgstr "Хто отримує дані"
+
+#: templates/pages/legal_privacy.html:20
+msgid "Stripe (payments), Telegram (the closed groups) and the server hosting provider. Still to be added: the data controller's contact, retention periods, the right to access and delete data."
+msgstr "Stripe (оплата), Telegram (закриті групи) і хостинг-провайдер сервера. Ще треба додати: контакти відповідального за дані, строки зберігання, право на доступ до даних та їх видалення."
+
+#: templates/pages/legal_refunds.html:9
+msgid "Draft. The terms below are a starting point and have to be agreed before payments go live."
+msgstr "Чернетка. Умови нижче — відправна точка, їх треба погодити до запуску оплати."
+
+#: templates/pages/legal_refunds.html:10
+msgid "Subscriptions"
+msgstr "Підписки"
+
+#: templates/pages/legal_refunds.html:11
+msgid "You can cancel at any time: the subscription won't renew and the group stays open until the end of the paid month. Once you have joined the group, the current month is not refunded, because the digital content has already been provided."
+msgstr "Скасувати можна будь-коли: підписка не продовжиться, а група залишиться відкритою до кінця оплаченого місяця. Після вступу до групи поточний місяць не повертається, бо цифровий контент уже надано."
+
+#: templates/pages/legal_refunds.html:12
+msgid "Personal styling and one-off services"
+msgstr "Особистий супровід і разові послуги"
+
+#: templates/pages/legal_refunds.html:13
+msgid "If you cancel before the work starts or before the agreed date, the payment is refunded in full. Work that has already been done is not refunded."
+msgstr "Якщо скасувати до початку роботи або до погодженої дати, оплата повертається повністю. Уже виконана робота не повертається."
+
+#: templates/pages/legal_refunds.html:14 templates/partials/services.html:23 templates/partials/services.html:25
+msgid "Digital products"
+msgstr "Цифрові продукти"
+
+#: templates/pages/legal_refunds.html:15
+msgid "After you get access, a digital product is not refunded, unless it doesn't work for technical reasons."
+msgstr "Після отримання доступу цифровий продукт не повертається, хіба що він не працює з технічних причин."
+
+#: templates/pages/legal_refunds.html:16
+msgid "How to ask for a refund"
+msgstr "Як запросити повернення"
+
+#: templates/pages/legal_refunds.html:17
+#, python-format
+msgid "Write to %(email)s with the email you paid with. We reply within three working days."
+msgstr "Напишіть на %(email)s з адреси, з якої платили. Відповідаємо протягом трьох робочих днів."
+
+#: templates/pages/legal_refunds.html:17
+msgid "Write to us with the email you paid with. We reply within three working days."
+msgstr "Напишіть нам з адреси, з якої платили. Відповідаємо протягом трьох робочих днів."
+
+#: templates/partials/look_card.html:7
+msgid "More in the closed group"
+msgstr "Ще більше в закритій групі"
+
+#: templates/partials/look_card.html:13
+#, python-format
+msgid "%(counter)s piece"
+msgid_plural "%(counter)s pieces"
+msgstr[0] "%(counter)s річ"
+msgstr[1] "%(counter)s речі"
+msgstr[2] "%(counter)s речей"
+
+#: templates/partials/plans.html:9
+msgid "Smart and Premium groups"
+msgstr "Групи Smart і Premium"
+
+#: templates/partials/plans.html:11
+msgid "Closed group Smart"
+msgstr "Закрита група Smart"
+
+#: templates/partials/plans.html:20
+#, python-format
+msgid "Join %(name)s"
+msgstr "Вступити до %(name)s"
+
+#: templates/partials/plans.html:31
+msgid "Personal work"
+msgstr "Особиста робота"
+
+#: templates/partials/plans.html:39 templates/partials/services.html:14
+msgid "Book"
+msgstr "Записатися"
+
+#: templates/partials/plans.html:46
+msgid "One-off"
+msgstr "Разові"
+
+#: templates/partials/plans.html:47
+msgid "No subscription"
+msgstr "Без підписки"
+
+#: templates/partials/plans.html:49
+msgid "Pay once"
+msgstr "Оплата один раз"
+
+#: templates/partials/plans.html:50
+msgid "Targeted help: a second opinion on a piece before you buy it, an outfit for an event, a wardrobe review from photos."
+msgstr "Точкова допомога: друга думка про річ перед покупкою, образ на подію, розбір гардероба за фото."
+
+#: templates/partials/plans.html:52 templates/partials/price.html:1
+#, python-format
+msgid "from %(price)s"
+msgstr "від %(price)s"
+
+#: templates/partials/plans.html:53
+msgid "See services"
+msgstr "Дивитися послуги"
+
+#: templates/partials/plans.html:61
+msgid "Plans are coming very soon."
+msgstr "Тарифи з'являться зовсім скоро."
+
+#: templates/partials/services.html:3
+msgid "Stylist services"
+msgstr "Послуги стиліста"
+
+#: templates/partials/services.html:5
+msgid "Service"
+msgstr "Послуга"
+
+#: templates/partials/services.html:5
+msgid "What you get"
+msgstr "Що ви отримуєте"
+
+#: templates/partials/services.html:5 templates/partials/services.html:27
+msgid "Price"
+msgstr "Ціна"
+
+#: templates/partials/services.html:13 templates/partials/services.html:35
+msgid "Coming soon"
+msgstr "Незабаром"
+
+#: templates/partials/services.html:24
+msgid "Built on the stylist's own method: recorded once, then put together into a personal result from your answers."
+msgstr "За авторською методологією стиліста: записано один раз, а потім складається в персональний результат за вашими відповідями."
+
+#: templates/partials/services.html:27
+msgid "Product"
+msgstr "Продукт"
+
+#: templates/partials/services.html:27
+msgid "What's inside"
+msgstr "Що всередині"
+
+#: templates/partials/services.html:36
+msgid "Take the test"
+msgstr "Пройти тест"
+
+#: templates/partials/services.html:37
+msgid "Buy"
+msgstr "Купити"
+
+#: templates/registration/login.html:15
+msgid "Forgot your password?"
+msgstr "Забули пароль?"
+
+#: templates/registration/login.html:16
+msgid "No account yet?"
+msgstr "Ще немає акаунта?"
+
+#: templates/registration/login.html:16
+msgid "Create one"
+msgstr "Створити"
+
+#: templates/registration/password_reset_complete.html:3 templates/registration/password_reset_complete.html:8
+msgid "Password saved"
+msgstr "Пароль збережено"
+
+#: templates/registration/password_reset_complete.html:9
+msgid "You can now sign in with your new password."
+msgstr "Тепер можна увійти з новим паролем."
+
+#: templates/registration/password_reset_confirm.html:3 templates/registration/password_reset_confirm.html:9
+msgid "New password"
+msgstr "Новий пароль"
+
+#: templates/registration/password_reset_confirm.html:13
+msgid "Save password"
+msgstr "Зберегти пароль"
+
+#: templates/registration/password_reset_confirm.html:16
+msgid "The link has expired"
+msgstr "Посилання застаріло"
+
+#: templates/registration/password_reset_confirm.html:17
+msgid "This link was already used or has expired. Request a new one."
+msgstr "Посилання вже використано або воно застаріло. Запросіть нове."
+
+#: templates/registration/password_reset_confirm.html:18
+msgid "Request a link"
+msgstr "Запросити посилання"
+
+#: templates/registration/password_reset_done.html:3 templates/registration/password_reset_done.html:8
+msgid "Check your email"
+msgstr "Перевірте пошту"
+
+#: templates/registration/password_reset_done.html:9
+msgid "If this email is registered, the link is on its way. Check your spam folder too."
+msgstr "Якщо цей email зареєстровано, посилання вже в дорозі. Зазирніть і в папку «Спам»."
+
+#: templates/registration/password_reset_done.html:10
+msgid "Back to sign in"
+msgstr "Повернутися до входу"
+
+#: templates/registration/password_reset_email.html:1
+msgid "Hello!"
+msgstr "Вітаємо!"
+
+#: templates/registration/password_reset_email.html:3
+#, python-format
+msgid "You asked for a new password for %(email)s. Follow the link to set it:"
+msgstr "Ви запросили новий пароль для %(email)s. Перейдіть за посиланням, щоб задати його:"
+
+#: templates/registration/password_reset_email.html:9
+msgid "If it wasn't you, just ignore this email."
+msgstr "Якщо це були не ви, просто проігноруйте лист."
+
+#: templates/registration/password_reset_form.html:3 templates/registration/password_reset_form.html:8
+msgid "Reset password"
+msgstr "Відновити пароль"
+
+#: templates/registration/password_reset_form.html:9
+msgid "We'll email you a link to set a new password."
+msgstr "Надішлемо на пошту посилання для нового пароля."
+
+#: templates/registration/password_reset_form.html:13
+msgid "Send link"
+msgstr "Надіслати посилання"

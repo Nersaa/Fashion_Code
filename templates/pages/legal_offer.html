@@ -1,20 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Договор оферты | {{ SITE_NAME }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Terms of service" %} | {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
 <section class="section">
   <div class="wrap narrow prose">
-    <h1 class="h1">Договор оферты</h1>
-    <p class="notice">Черновик. Текст нужно подготовить вместе с бухгалтером или юристом до запуска приёма платежей.</p>
-    <h2 class="h3">Что должно быть в документе</h2>
+    <h1 class="h1">{% translate "Terms of service" %}</h1>
+    <div class="patch"><p>{% translate "Draft. The final text has to be prepared with an accountant or a lawyer before payments go live." %}</p></div>
+    <h2 class="h3">{% translate "What the document must cover" %}</h2>
     <ul>
-      <li>Продавец: имя или название фирмы, адрес, налоговый номер, контакты.</li>
-      <li>Что покупается: доступ к цифровому контенту на срок, подписка или услуга.</li>
-      <li>Цены, валюта, порядок оплаты и автопродления подписки.</li>
-      <li>Момент предоставления доступа и согласие на немедленное начало оказания цифровой услуги.</li>
-      <li>Право на отказ (14 дней) и когда оно не действует для цифрового контента.</li>
-      <li>Порядок возвратов и рассмотрения жалоб.</li>
-      <li>Запрет на распространение материалов третьим лицам.</li>
+      <li>{% translate "Seller: name or company, address, tax number, contacts." %}</li>
+      <li>{% translate "What is being bought: a subscription to the closed Telegram groups, personal styling, a one-off service or a digital product." %}</li>
+      <li>{% translate "Prices, currency, how payment and subscription renewal work." %}</li>
+      <li>{% translate "How access works: a one-time personal link, removal from the group when the subscription ends." %}</li>
+      <li>{% translate "When access starts and the consent to start a digital service right away." %}</li>
+      <li>{% translate "The 14-day right of withdrawal and when it does not apply to digital content." %}</li>
+      <li>{% translate "Group rules: no forwarding, copying or sharing the materials with third parties." %}</li>
+      <li>{% translate "Refunds and complaints." %}</li>
     </ul>
   </div>
 </section>

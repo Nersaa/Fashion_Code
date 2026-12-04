@@ -1,21 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Политика конфиденциальности | {{ SITE_NAME }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Privacy policy" %} | {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
 <section class="section">
   <div class="wrap narrow prose">
-    <h1 class="h1">Политика конфиденциальности</h1>
-    <p class="notice">Черновик. Финальный текст по GDPR (RODO) нужно согласовать до запуска.</p>
-    <h2 class="h3">Какие данные хранит сайт</h2>
+    <h1 class="h1">{% translate "Privacy policy" %}</h1>
+    <div class="patch"><p>{% translate "Draft. The final GDPR text has to be agreed before launch." %}</p></div>
+    <h2 class="h3">{% translate "What the site stores" %}</h2>
     <ul>
-      <li>Email и зашифрованный пароль для входа.</li>
-      <li>История покупок и статус доступа.</li>
-      <li>Переходы по ссылкам на вещи (для статистики автора).</li>
+      <li>{% translate "Your email, to send receipts and answer questions." %}</li>
+      <li>{% translate "Purchase history and subscription status." %}</li>
+      <li>{% translate "Your Telegram account ID, to let you into the closed groups and remove access when the subscription ends." %}</li>
+      <li>{% translate "Clicks on links to pieces (statistics for the stylist)." %}</li>
     </ul>
-    <h2 class="h3">Что сайт не хранит</h2>
-    <p>Данные банковских карт. Оплата проходит на стороне Stripe, сайт получает только результат платежа.</p>
-    <h2 class="h3">Кому передаются данные</h2>
-    <p>Stripe (платежи) и хостинг-провайдер сервера. Остальное нужно дописать: контакт администратора данных, сроки хранения, права пользователя на доступ и удаление.</p>
+    <h2 class="h3">{% translate "What the site does not store" %}</h2>
+    <p>{% translate "Bank card details. Payment happens on Stripe's side; the site only receives the result." %}</p>
+    <h2 class="h3">{% translate "Who receives the data" %}</h2>
+    <p>{% translate "Stripe (payments), Telegram (the closed groups) and the server hosting provider. Still to be added: the data controller's contact, retention periods, the right to access and delete data." %}</p>
   </div>
 </section>
 {% endblock %}

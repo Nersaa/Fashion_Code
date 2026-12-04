@@ -1,33 +1,36 @@
 {% extends "base.html" %}
-{% load site_tags %}
+{% load i18n site_tags %}
 {% block title %}{{ product.name }} | {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
 <section class="section">
   <div class="wrap narrow">
-    <a class="textlink textlink--back" href="{% url 'pages:tariffs' %}">Все тарифы</a>
+    <a class="back" href="{% url 'pages:tariffs' %}">← {% translate "All plans" %}</a>
     <h1 class="h1">{{ product.name }}</h1>
-    <p class="checkout__price">{{ product.price|money }} {% if product.currency == "EUR" %}€{% else %}{{ product.currency }}{% endif %} <span class="muted">{{ product.price_note }}</span></p>
+    <p class="price checkout__price">{% include "partials/price.html" %}</p>
     {% if product.tagline %}<p>{{ product.tagline }}</p>{% endif %}
     <ul class="ticks">
       {% for feature in product.features_list %}<li>{{ feature }}</li>{% endfor %}
     </ul>
 
     {% if not product.is_purchasable or not stripe_ready %}
-      <p class="notice">Оплата этого тарифа ещё не подключена. Загляните чуть позже.</p>
+      <div class="patch">
+        <p class="patch__title">{% translate "Payments open soon" %}</p>
+        <p>{% translate "Online payment for this plan isn't switched on yet. Check back a little later." %}</p>
+      </div>
     {% elif user.is_authenticated %}
       <form method="post" class="form">
         {% csrf_token %}
         {% include "partials/form_fields.html" %}
-        <button type="submit" class="btn btn--block">Перейти к оплате</button>
-        <p class="muted small">Вы перейдёте на защищённую страницу Stripe. Оплата картой, Apple Pay или Google Pay.</p>
+        <button type="submit" class="btn btn--block">{% translate "Continue to payment" %}</button>
+        <p class="muted small">{% translate "You'll go to a secure Stripe page. Pay by card, Apple Pay or Google Pay." %}</p>
       </form>
     {% else %}
-      <div class="notice">
-        <p>Чтобы оплатить, создайте аккаунт или войдите: доступ привяжется к вашему email.</p>
-        <div class="paywall__actions">
-          <a class="btn" href="{% url 'accounts:signup' %}?next={{ request.path|urlencode }}">Создать аккаунт</a>
-          <a class="btn btn--outline" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Войти</a>
+      <div class="patch">
+        <p>{% translate "To pay, create an account or sign in: access is linked to your email." %}</p>
+        <div class="actions">
+          <a class="btn" href="{% url 'accounts:signup' %}?next={{ request.path|urlencode }}">{% translate "Create account" %}</a>
+          <a class="btn btn--line" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">{% translate "Sign in" %}</a>
         </div>
       </div>
     {% endif %}

@@ -1,4 +1,4 @@
-"""Единственное место, где решается, открыт ли платный контент."""
+"""The single place that decides whether members-only content is open."""
 from django.db.models import Q
 from django.utils import timezone
 
@@ -8,7 +8,7 @@ from .models import Order, Subscription
 def has_premium_access(user) -> bool:
     if not user.is_authenticated:
         return False
-    if user.is_staff:  # ты и редактор видите всё
+    if user.is_staff:  # the owner and the editor see everything
         return True
     now = timezone.now()
     has_sub = (
@@ -22,7 +22,7 @@ def has_premium_access(user) -> bool:
 
 
 def access_until(user):
-    """Дата, до которой открыт доступ (максимум из подписки и разовых оплат)."""
+    """Date until which access is open (the latest of subscriptions and one-time payments)."""
     if not user.is_authenticated:
         return None
     now = timezone.now()
@@ -40,7 +40,7 @@ def access_until(user):
 
 
 def request_has_access(request) -> bool:
-    """То же, но считается один раз за запрос."""
+    """Same as has_premium_access, computed once per request."""
     if not hasattr(request, "_premium_access"):
         request._premium_access = has_premium_access(request.user)
     return request._premium_access

@@ -1,33 +1,34 @@
 {% extends "base.html" %}
-{% load site_tags %}
-{% block title %}Кабинет | {{ SITE_NAME }}{% endblock %}
+{% load i18n site_tags %}
+{% block title %}{% translate "Account" %} | {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
 <section class="section">
   <div class="wrap narrow">
-    <h1 class="h1">Кабинет</h1>
+    <h1 class="h1">{% translate "Account" %}</h1>
     <p class="muted">{{ user.email }}</p>
 
-    <div class="status{% if has_access %} status--on{% endif %}">
+    <div class="patch status">
       {% if has_access %}
-        <p class="status__title">Доступ открыт{% if access_until %} до {{ access_until|date:"j E Y" }}{% endif %}</p>
-        <a class="btn btn--sm" href="{% url 'lookbooks:list' %}">Смотреть лукбуки</a>
+        <p class="status__title">{% if access_until %}{% blocktranslate with date=access_until|date:"j E Y" %}Access is open until {{ date }}{% endblocktranslate %}{% else %}{% translate "Access is open" %}{% endif %}</p>
       {% else %}
-        <p class="status__title">Доступа к закрытым лукбукам пока нет</p>
-        <a class="btn btn--sm" href="{% url 'pages:tariffs' %}">Выбрать тариф</a>
+        <p class="status__title">{% translate "No active subscription" %}</p>
+        <a class="btn btn--sm" href="{% url 'pages:home' %}#tariffs">{% translate "Choose a plan" %}</a>
       {% endif %}
     </div>
 
     {% if subscriptions %}
-      <h2 class="h3">Подписка</h2>
+      <h2 class="h3">{% translate "Subscription" %}</h2>
       <ul class="rows">
         {% for sub in subscriptions %}
           <li>
-            <span>{{ sub.product.name|default:"Подписка" }}</span>
+            <span>{% if sub.product %}{{ sub.product.name }}{% else %}{% translate "Subscription" %}{% endif %}</span>
             <span class="muted">
               {% if sub.is_active %}
-                {% if sub.cancel_at_period_end %}отменена, действует до{% else %}продлится{% endif %} {{ sub.current_period_end|date:"j E Y" }}
-              {% else %}не активна{% endif %}
+                {% with date=sub.current_period_end|date:"j E Y" %}
+                  {% if sub.cancel_at_period_end %}{% blocktranslate %}cancelled, active until {{ date }}{% endblocktranslate %}{% else %}{% blocktranslate %}renews on {{ date }}{% endblocktranslate %}{% endif %}
+                {% endwith %}
+              {% else %}{% translate "inactive" %}{% endif %}
             </span>
           </li>
         {% endfor %}
@@ -35,11 +36,11 @@
     {% endif %}
 
     {% if orders %}
-      <h2 class="h3">Покупки</h2>
+      <h2 class="h3">{% translate "Purchases" %}</h2>
       <ul class="rows">
         {% for order in orders %}
           <li>
-            <span>{{ order.product.name }}, {{ order.amount|money }} {% if order.currency == "EUR" %}€{% else %}{{ order.currency }}{% endif %}</span>
+            <span>{{ order.product.name }}, {{ order.amount|money:order.currency }}</span>
             <span class="muted">{{ order.get_status_display }}{% if order.paid_at %}, {{ order.paid_at|date:"j E Y" }}{% endif %}</span>
           </li>
         {% endfor %}
@@ -49,9 +50,9 @@
     {% if user.stripe_customer_id %}
       <form method="post" action="{% url 'billing:portal' %}" class="form-inline">
         {% csrf_token %}
-        <button type="submit" class="btn btn--outline">Управлять оплатой и чеками</button>
+        <button type="submit" class="btn btn--line">{% translate "Manage payments and receipts" %}</button>
       </form>
-      <p class="muted small">Смена карты, отмена подписки и чеки открываются на странице Stripe.</p>
+      <p class="muted small">{% translate "Changing your card, cancelling the subscription and receipts open on a Stripe page." %}</p>
     {% endif %}
   </div>
 </section>

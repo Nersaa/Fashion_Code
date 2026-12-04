@@ -10,6 +10,8 @@ from django.contrib.auth.views import redirect_to_login
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
@@ -27,21 +29,21 @@ from .services import (
 
 log = logging.getLogger(__name__)
 
-CONSENT_DIGITAL = (
-    "Хочу получить доступ сразу после оплаты и понимаю, что после открытия цифрового контента "
-    "право на отказ от покупки в течение 14 дней не действует."
+CONSENT_DIGITAL = gettext_lazy(
+    "I want access right after payment and understand that once digital content is opened, "
+    "the 14-day right of withdrawal no longer applies."
 )
-CONSENT_SERVICE = "Принимаю условия оферты на оказание услуги."
+CONSENT_SERVICE = gettext_lazy("I accept the terms of service for this service.")
 
 
 class CheckoutForm(forms.Form):
     consent = forms.BooleanField(
-        required=True, error_messages={"required": "Отметьте согласие, чтобы перейти к оплате."}
+        required=True, error_messages={"required": gettext_lazy("Tick the box to continue to payment.")}
     )
 
     def __init__(self, *args, product, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["consent"].label = CONSENT_DIGITAL if product.grants_access else CONSENT_SERVICE
+        self.fields["consent"].label = CONSENT_DIGITAL if product.is_digital else CONSENT_SERVICE
 
 
 def _see_other(url):
@@ -53,35 +55,31 @@ def _see_other(url):
 def checkout(request, slug):
     product = get_object_or_404(Product, slug=slug, is_active=True)
     form = CheckoutForm(request.POST or None, product=product)
+    context = {"product": product, "form": form, "stripe_ready": stripe_configured()}
 
     if request.method == "POST":
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
         if not form.is_valid():
-            context = {"product": product, "form": form, "stripe_ready": stripe_configured()}
             return render(request, "billing/checkout.html", context, status=400)
         if product.kind == Product.Kind.SUBSCRIPTION and any(
             s.is_active for s in Subscription.objects.filter(user=request.user)
         ):
-            messages.info(request, "Подписка уже активна. Управлять ей можно в кабинете.")
+            messages.info(request, _("Your subscription is already active. You can manage it in your account."))
             return redirect("accounts:account")
         if not product.is_purchasable:
-            messages.error(request, "Оплата этого тарифа ещё не подключена.")
+            messages.error(request, _("Payments for this plan aren't available yet."))
             return redirect(product.get_absolute_url())
         try:
             return _see_other(create_checkout_session(request, product))
         except StripeNotConfigured:
-            messages.error(request, "Платежи пока не настроены: добавьте ключи Stripe в .env.")
-        except stripe.StripeError as exc:
+            messages.error(request, _("Payments aren't available yet. Please try again later."))
+        except stripe.StripeError:
             log.exception("Stripe checkout error")
-            messages.error(request, f"Stripe не принял запрос: {exc.user_message or 'попробуйте ещё раз позже'}.")
+            messages.error(request, _("The payment provider didn't accept the request. Please try again later."))
         return redirect(product.get_absolute_url())
 
-    return render(
-        request,
-        "billing/checkout.html",
-        {"product": product, "form": form, "stripe_ready": stripe_configured()},
-    )
+    return render(request, "billing/checkout.html", context)
 
 
 @login_required
@@ -92,7 +90,7 @@ def success(request):
         try:
             data = retrieve_checkout_session(session_id)
         except stripe.StripeError:
-            log.exception("Не удалось получить checkout session %s", session_id)
+            log.exception("Could not retrieve checkout session %s", session_id)
         else:
             if (data.get("metadata") or {}).get("user_id") == str(request.user.pk):
                 handle_checkout_session(data)
@@ -115,13 +113,13 @@ def success(request):
 @require_POST
 def portal(request):
     if not request.user.stripe_customer_id:
-        messages.info(request, "Платежей пока не было, управлять нечем.")
+        messages.info(request, _("There are no payments yet, so there is nothing to manage."))
         return redirect("accounts:account")
     try:
         return _see_other(create_portal_session(request))
     except (StripeNotConfigured, stripe.StripeError):
         log.exception("Stripe portal error")
-        messages.error(request, "Не получилось открыть управление оплатой. Попробуйте позже.")
+        messages.error(request, _("Couldn't open payment management. Please try again later."))
         return redirect("accounts:account")
 
 
@@ -130,7 +128,7 @@ def portal(request):
 def stripe_webhook(request):
     secret = settings.STRIPE_WEBHOOK_SECRET
     if not secret:
-        log.error("Вебхук пришёл, но STRIPE_WEBHOOK_SECRET не задан")
+        log.error("Webhook received but STRIPE_WEBHOOK_SECRET is not set")
         return HttpResponse(status=500)
     try:
         stripe.Webhook.construct_event(request.body, request.headers.get("Stripe-Signature", ""), secret)
@@ -139,14 +137,16 @@ def stripe_webhook(request):
 
     event = json.loads(request.body)
     handler = EVENT_HANDLERS.get(event.get("type"))
-    # Если обработчик упадёт, транзакция откатится вместе с записью StripeEvent,
-    # вернётся 500, и Stripe повторит событие позже.
+    # If the handler fails, the transaction rolls back together with the StripeEvent row,
+    # we answer 500 and Stripe retries the event later.
     with transaction.atomic():
         try:
             with transaction.atomic():
-                _, created = StripeEvent.objects.get_or_create(event_id=event["id"], defaults={"type": event["type"]})
+                _event, created = StripeEvent.objects.get_or_create(
+                    event_id=event["id"], defaults={"type": event["type"]}
+                )
         except IntegrityError:
-            return HttpResponse(status=200)  # то же событие уже обрабатывается параллельно
+            return HttpResponse(status=200)  # the same event is being processed in parallel
         if created and handler:
             handler(event["data"]["object"])
     return HttpResponse(status=200)

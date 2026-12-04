@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Refund policy" %} | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="wrap narrow prose">
+    <h1 class="h1">{% translate "Refund policy" %}</h1>
+    <div class="patch"><p>{% translate "Draft. The terms below are a starting point and have to be agreed before payments go live." %}</p></div>
+    <h2 class="h3">{% translate "Subscriptions" %}</h2>
+    <p>{% translate "You can cancel at any time: the subscription won't renew and the group stays open until the end of the paid month. Once you have joined the group, the current month is not refunded, because the digital content has already been provided." %}</p>
+    <h2 class="h3">{% translate "Personal styling and one-off services" %}</h2>
+    <p>{% translate "If you cancel before the work starts or before the agreed date, the payment is refunded in full. Work that has already been done is not refunded." %}</p>
+    <h2 class="h3">{% translate "Digital products" %}</h2>
+    <p>{% translate "After you get access, a digital product is not refunded, unless it doesn't work for technical reasons." %}</p>
+    <h2 class="h3">{% translate "How to ask for a refund" %}</h2>
+    <p>{% if profile.email %}{% blocktranslate with email=profile.email trimmed %}Write to {{ email }} with the email you paid with. We reply within three working days.{% endblocktranslate %}{% else %}{% translate "Write to us with the email you paid with. We reply within three working days." %}{% endif %}</p>
+  </div>
+</section>
+{% endblock %}

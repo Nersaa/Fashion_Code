@@ -1,13 +1,17 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.storage import storages
 from django.core.validators import URLValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from apps.core.i18n import Translated, first_filled, unique_slug
 
 
 def private_storage():
-    """Фото вещей лежат отдельно от публичных media и не раздаются напрямую."""
+    """Photos of pieces are kept apart from public media and never served directly."""
     return storages["private"]
 
 
@@ -15,55 +19,83 @@ class LookbookQuerySet(models.QuerySet):
     def published(self):
         return self.filter(status=Lookbook.Status.APPROVED)
 
+    def free(self):
+        return self.filter(tier=Lookbook.Tier.FREE)
+
+    def locked(self):
+        return self.exclude(tier=Lookbook.Tier.FREE)
+
     def with_counts(self):
-        # С annotate() Django не применяет Meta.ordering, поэтому порядок задаём явно
+        # annotate() switches off Meta.ordering, so the order is set explicitly
         return self.annotate(items_count=models.Count("items")).order_by("-published_at", "-created_at")
 
 
 class Lookbook(models.Model):
     class Status(models.TextChoices):
-        DRAFT = "draft", "Черновик"
-        PENDING = "pending", "На модерации"
-        APPROVED = "approved", "Опубликован"
-        REJECTED = "rejected", "Отклонён"
+        DRAFT = "draft", _("Draft")
+        PENDING = "pending", _("In review")
+        APPROVED = "approved", _("Published")
+        REJECTED = "rejected", _("Rejected")
+
+    class Tier(models.TextChoices):
+        FREE = "free", _("Free")
+        SMART = "smart", "Smart"
+        PREMIUM = "premium", "Premium"
 
     class Season(models.TextChoices):
-        ALL = "all", "Всесезонный"
-        WINTER = "winter", "Зима"
-        SPRING = "spring", "Весна"
-        SUMMER = "summer", "Лето"
-        AUTUMN = "autumn", "Осень"
+        ALL = "all", _("All-season")
+        WINTER = "winter", _("Winter")
+        SPRING = "spring", _("Spring")
+        SUMMER = "summer", _("Summer")
+        AUTUMN = "autumn", _("Autumn")
 
-    title = models.CharField("название", max_length=140)
-    slug = models.SlugField("адрес (slug)", max_length=160, unique=True, allow_unicode=False)
-    description = models.TextField("описание", blank=True, help_text="Видно всем, в том числе без доступа.")
-    cover = models.ImageField("обложка", upload_to="covers/%Y/%m/", help_text="Публичная картинка-превью.")
-    season = models.CharField("сезон", max_length=10, choices=Season.choices, default=Season.ALL)
-    is_premium = models.BooleanField(
-        "только по доступу", default=True, help_text="Снимите галочку, чтобы лукбук был открыт всем как пример."
+    title_en = models.CharField("title (EN)", max_length=140, blank=True)
+    title_ru = models.CharField("title (RU)", max_length=140, blank=True)
+    title_uk = models.CharField("title (UK)", max_length=140, blank=True)
+    description_en = models.TextField("description (EN)", blank=True)
+    description_ru = models.TextField("description (RU)", blank=True)
+    description_uk = models.TextField("description (UK)", blank=True)
+    title = Translated("title")
+    description = Translated("description")
+
+    slug = models.SlugField(
+        "URL slug", max_length=160, unique=True, blank=True, help_text="Leave empty to generate it from the title."
     )
-    status = models.CharField("статус", max_length=10, choices=Status.choices, default=Status.DRAFT, db_index=True)
-    rejection_reason = models.TextField("причина отклонения", blank=True)
+    cover = models.ImageField("photo", upload_to="covers/%Y/%m/", help_text="The look itself, portrait 4:5.")
+    season = models.CharField("season", max_length=10, choices=Season.choices, default=Season.ALL)
+    tier = models.CharField(
+        "who sees it", max_length=10, choices=Tier.choices, default=Tier.FREE,
+        help_text="Free looks are open on the site with every link. Smart and Premium looks show up blurred, "
+                  "as a teaser of the closed Telegram groups.",
+    )
+    status = models.CharField("status", max_length=10, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    rejection_reason = models.TextField("rejection reason", blank=True)
 
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, verbose_name="автор", null=True, blank=True, on_delete=models.SET_NULL,
+        settings.AUTH_USER_MODEL, verbose_name="author", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="lookbooks",
     )
-    created_at = models.DateTimeField("создан", auto_now_add=True)
-    updated_at = models.DateTimeField("изменён", auto_now=True)
-    published_at = models.DateTimeField("опубликован", null=True, blank=True)
+    created_at = models.DateTimeField("created", auto_now_add=True)
+    updated_at = models.DateTimeField("updated", auto_now=True)
+    published_at = models.DateTimeField("published", null=True, blank=True)
 
     objects = LookbookQuerySet.as_manager()
 
     class Meta:
-        verbose_name = "лукбук"
-        verbose_name_plural = "лукбуки"
+        verbose_name = "look"
+        verbose_name_plural = "looks"
         ordering = ["-published_at", "-created_at"]
 
     def __str__(self):
-        return self.title
+        return self.title or self.slug or "look"
+
+    def clean(self):
+        if not (self.title_en or self.title_ru or self.title_uk):
+            raise ValidationError({"title_en": "Fill in the title in at least one language."})
 
     def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = unique_slug(self, first_filled(self, "title", ["en", "ru", "uk"]))
         if self.status == self.Status.APPROVED and not self.published_at:
             self.published_at = timezone.now()
         super().save(*args, **kwargs)
@@ -75,45 +107,55 @@ class Lookbook(models.Model):
     def is_published(self) -> bool:
         return self.status == self.Status.APPROVED
 
+    @property
+    def is_locked(self) -> bool:
+        """Smart and Premium looks live in the closed groups; the site only shows a teaser."""
+        return self.tier != self.Tier.FREE
+
 
 class LookItem(models.Model):
-    lookbook = models.ForeignKey(Lookbook, on_delete=models.CASCADE, related_name="items", verbose_name="лукбук")
-    position = models.PositiveSmallIntegerField("порядок", default=0)
-    title = models.CharField("вещь", max_length=140)
-    shop = models.CharField("магазин", max_length=80)
-    price = models.DecimalField("цена", max_digits=9, decimal_places=2, null=True, blank=True)
-    currency = models.CharField("валюта", max_length=3, default="EUR")
+    lookbook = models.ForeignKey(Lookbook, on_delete=models.CASCADE, related_name="items", verbose_name="look")
+    position = models.PositiveSmallIntegerField("order", default=0)
+    title_en = models.CharField("piece (EN)", max_length=140, blank=True)
+    title_ru = models.CharField("piece (RU)", max_length=140, blank=True)
+    title_uk = models.CharField("piece (UK)", max_length=140, blank=True)
+    title = Translated("title")
+    shop = models.CharField("shop", max_length=80)
+    price = models.DecimalField("price", max_digits=9, decimal_places=2, null=True, blank=True)
+    currency = models.CharField("currency", max_length=3, default="EUR")
     url = models.URLField(
-        "ссылка на вещь", max_length=1000, validators=[URLValidator(schemes=["http", "https"])],
-        help_text="Покупательница не увидит её напрямую: переход идёт через /go/ и считается.",
+        "product link", max_length=1000, validators=[URLValidator(schemes=["http", "https"])],
+        help_text="Visitors never see it directly: clicks go through /go/ and are counted.",
     )
-    image = models.ImageField("фото", upload_to="items/%Y/%m/", storage=private_storage, blank=True)
-    clicks_count = models.PositiveIntegerField("переходов", default=0, editable=False)
+    image = models.ImageField("photo", upload_to="items/%Y/%m/", storage=private_storage, blank=True)
+    clicks_count = models.PositiveIntegerField("clicks", default=0, editable=False)
 
     class Meta:
-        verbose_name = "вещь"
-        verbose_name_plural = "вещи"
+        verbose_name = "piece"
+        verbose_name_plural = "pieces"
         ordering = ["position", "id"]
 
     def __str__(self):
-        return f"{self.title} ({self.shop})"
+        return f"{self.title or 'piece'} ({self.shop})"
+
+    def clean(self):
+        if not (self.title_en or self.title_ru or self.title_uk):
+            raise ValidationError({"title_en": "Fill in the name in at least one language."})
 
     def get_go_url(self):
-        return reverse("lookbooks:go", kwargs={"pk": self.pk})
+        return reverse("go", kwargs={"pk": self.pk})
 
 
 class ItemClick(models.Model):
-    """Каждый переход по ссылке на вещь. Из этого строится статистика для автора."""
+    """One click on a shop link. The author's statistics are built from these."""
 
-    item = models.ForeignKey(LookItem, on_delete=models.CASCADE, related_name="clicks", verbose_name="вещь")
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="кто"
-    )
-    created_at = models.DateTimeField("когда", auto_now_add=True, db_index=True)
+    item = models.ForeignKey(LookItem, on_delete=models.CASCADE, related_name="clicks", verbose_name="piece")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="who")
+    created_at = models.DateTimeField("when", auto_now_add=True, db_index=True)
 
     class Meta:
-        verbose_name = "переход по ссылке"
-        verbose_name_plural = "переходы по ссылкам"
+        verbose_name = "link click"
+        verbose_name_plural = "link clicks"
         ordering = ["-created_at"]
 
     def __str__(self):

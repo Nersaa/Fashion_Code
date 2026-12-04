@@ -4,9 +4,8 @@ from . import views
 
 app_name = "lookbooks"
 
+# /go/ and /private-media/ live in config/urls.py: they don't need a language prefix.
 urlpatterns = [
-    path("lookbooks/", views.lookbook_list, name="list"),
-    path("lookbooks/<slug:slug>/", views.lookbook_detail, name="detail"),
-    path("go/<int:pk>/", views.go, name="go"),
-    path("private-media/<path:path>", views.private_media, name="private_media"),
+    path("", views.lookbook_list, name="list"),
+    path("<slug:slug>/", views.lookbook_detail, name="detail"),
 ]

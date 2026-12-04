@@ -27,9 +27,9 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ("email", "first_name", "last_name", "stripe_customer_id")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Профиль", {"fields": ("first_name", "last_name", "stripe_customer_id")}),
-        ("Права", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
-        ("Даты", {"fields": ("last_login", "date_joined")}),
+        ("Profile", {"fields": ("first_name", "last_name", "stripe_customer_id")}),
+        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
+        ("Dates", {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = (
         (None, {"classes": ("wide",), "fields": ("email", "usable_password", "password1", "password2")}),
