@@ -33,7 +33,7 @@ STORAGES_TMP = {
 
 class TempPrivateStorageMixin:
     """The field storage is bound when the model is imported, so tests swap it by hand.
-    Also pins English, so reverse() builds /en/ URLs whatever an earlier test requested."""
+    Also pins English, so links to the site get /en/ whatever an earlier test requested."""
 
     def setUp(self):
         translation.activate("en")
@@ -88,46 +88,53 @@ class LookbookAccessTests(TempPrivateStorageMixin, TestCase):
         item.save()
         return item
 
+    def _slugs(self, url):
+        return [look["slug"] for look in self.client.get(url).json()["results"]]
+
+    def _detail(self, lookbook):
+        return self.client.get(f"/api/looks/{lookbook.slug}/")
+
     def test_catalog_hides_unpublished(self):
-        resp = self.client.get(reverse("lookbooks:list"))
-        self.assertContains(resp, "Locked look")
-        self.assertContains(resp, "Open look")
-        self.assertNotContains(resp, "Draft look")
-        self.assertEqual(self.client.get(self.draft.get_absolute_url()).status_code, 404)
+        self.assertEqual(sorted(self._slugs("/api/looks/")), ["locked", "open"])
+        self.assertEqual(self._detail(self.draft).status_code, 404)
 
     def test_free_filter(self):
-        resp = self.client.get(reverse("lookbooks:list") + "?access=free")
-        self.assertContains(resp, "Open look")
-        self.assertNotContains(resp, "Locked look")
+        self.assertEqual(self._slugs("/api/looks/?access=free"), ["open"])
 
     def test_locked_look_is_a_teaser_even_for_subscribers(self):
         for user in (None, self.stranger, self.subscriber):
             with self.subTest(user=user):
                 if user:
                     self.client.force_login(user)
-                resp = self.client.get(self.locked.get_absolute_url())
-                self.assertContains(resp, 'id="join"')
-                self.assertContains(resp, "This look is in the Smart group")
+                resp = self._detail(self.locked)
+                data = resp.json()
+                self.assertFalse(data["can_see"])
+                self.assertEqual(data["items"], [])
+                self.assertEqual(data["look"]["items_count"], 1)
+                self.assertEqual(data["look"]["tier_label"], "Smart")
+                # Nothing to scrape: no pieces, shop links or private photos in the answer
                 self.assertNotContains(resp, "Wool coat")
                 self.assertNotContains(resp, self.item.get_go_url())
                 self.assertNotContains(resp, "/private-media/")
 
     def test_staff_sees_locked_pieces(self):
         self.client.force_login(self.staff)
-        resp = self.client.get(self.locked.get_absolute_url())
-        self.assertNotContains(resp, 'id="join"')
-        self.assertContains(resp, "Wool coat")
-        self.assertContains(resp, self.item.get_go_url())
+        data = self._detail(self.locked).json()
+        self.assertTrue(data["can_see"])
+        self.assertEqual([(i["title"], i["go_url"]) for i in data["items"]], [("Wool coat", self.item.get_go_url())])
 
     def test_go_redirect_for_locked_look_points_to_the_club(self):
         self.client.force_login(self.subscriber)
         resp = self.client.get(self.item.get_go_url())
-        self.assertRedirects(resp, f"{self.locked.get_absolute_url()}#join", fetch_redirect_response=False)
+        self.assertRedirects(resp, "/en/looks/locked/#join", fetch_redirect_response=False)
         self.assertEqual(ItemClick.objects.count(), 0)
 
     def test_free_look_open_for_everyone_and_counts_clicks(self):
         free_item = self._item(self.free, "White shirt", "https://shop.example.com/shirt")
-        self.assertContains(self.client.get(self.free.get_absolute_url()), "White shirt")
+        data = self._detail(self.free).json()
+        self.assertTrue(data["can_see"])
+        self.assertEqual(data["items"][0]["title"], "White shirt")
+        self.assertEqual(data["items"][0]["image"], free_item.image.url)
         self.assertEqual(self.client.get(free_item.image.url).status_code, 200)
 
         self.client.force_login(self.stranger)
@@ -155,17 +162,20 @@ class LookbookAccessTests(TempPrivateStorageMixin, TestCase):
 
     def test_staff_previews_pending(self):
         self.client.force_login(self.staff)
-        resp = self.client.get(self.draft.get_absolute_url())
-        self.assertContains(resp, "Only you can see this look.")
+        look = self._detail(self.draft).json()["look"]
+        self.assertFalse(look["is_published"])
+        self.assertEqual(look["status_label"], "In review")
 
     def test_home_shows_free_looks_and_locked_teasers(self):
-        resp = self.client.get(reverse("pages:home"))
-        self.assertContains(resp, "Open look")
-        self.assertContains(resp, "Locked look")
-        self.assertContains(resp, "look--locked")
-        self.assertContains(resp, "More in the closed group")
+        resp = self.client.get("/api/home/")
+        home = resp.json()
+        self.assertEqual([look["slug"] for look in home["open_looks"]], ["open"])
+        self.assertEqual([(look["slug"], look["is_locked"]) for look in home["locked_looks"]], [("locked", True)])
         self.assertNotContains(resp, "Wool coat")
         self.assertNotContains(resp, "Draft look")
+
+    def test_page_addresses_lead_to_the_site(self):
+        self.assertEqual(self.free.get_absolute_url(), "/en/looks/open/")
 
 
 @override_settings(STORAGES=STORAGES_TMP, EDITOR_AUTOPUBLISH=False)

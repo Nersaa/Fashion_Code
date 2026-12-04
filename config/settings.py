@@ -14,13 +14,16 @@ environ.Env.read_env(BASE_DIR / ".env")
 SECRET_KEY = env("SECRET_KEY", default="dev-insecure-change-me")
 DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
-CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
-
 # --- Brand and external links -----------------------------------------------
 SITE_NAME = env("SITE_NAME", default="Style & Identity Lab")
 SITE_SLOGAN = env("SITE_SLOGAN", default="Discover your identity through fashion.")
 # The stylist's name, photos, "About me" and social links are edited in the admin (Pages > Stylist profile).
-SITE_URL = env("SITE_URL", default="http://127.0.0.1:8000").rstrip("/")
+# Address of the public site (the Next.js app): links in emails and Stripe redirects lead there.
+SITE_URL = env("SITE_URL", default="http://localhost:3000").rstrip("/")
+
+# The browser reaches Django through the Next.js server (same origin), so form posts carry
+# the site's Origin. It has to be trusted for CSRF checks, in the admin as well.
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[]) or [SITE_URL]
 BOOKING_URL = env("BOOKING_URL", default="")  # Cal.com / Calendly link for consultations
 
 # Publish the editor's lookbooks without moderation (by default the owner approves them)
@@ -37,12 +40,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.humanize",
+    "rest_framework",
     "apps.core",
     "apps.accounts",
     "apps.lookbooks",
     "apps.billing",
     "apps.pages",
+    "apps.api",
 ]
 
 MIDDLEWARE = [
@@ -51,6 +55,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "apps.core.middleware.AdminLanguageMiddleware",
+    "apps.core.middleware.ApiLanguageMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -70,7 +75,6 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "apps.core.context_processors.site",
             ],
         },
     },
@@ -90,12 +94,19 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
-LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "accounts:account"
-LOGOUT_REDIRECT_URL = "pages:home"
+
+# --- API for the Next.js site ---------------------------------------------------
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.api.auth.CsrfSessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"]
+    + (["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
+}
 
 # --- Languages ----------------------------------------------------------------
-# Site URLs carry the language: /en/..., /ru/..., /uk/... The admin is always English.
+# Site URLs carry the language (/en/, /ru/, /uk/); the API answers in the language of the
+# X-Language header. The admin is always English.
 LANGUAGE_CODE = "en"
 LANGUAGES = [
     ("en", "English"),
@@ -111,11 +122,10 @@ USE_I18N = True
 USE_TZ = True
 
 # --- Static and uploaded files ------------------------------------------------
-STATIC_URL = "/static/"
-STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_URL = "/static/"  # the admin's own files; the site's design lives in frontend/
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Public files: lookbook covers (everyone sees them, they are the shop window)
+# Public files: look covers, profile photos, screenshots (they are the shop window)
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 

@@ -1,1 +1,0 @@
-{% load i18n site_tags %}{% if product.is_free %}{% translate "Free" %}{% elif product.price_from %}{% blocktranslate with price=product.price|money:product.currency trimmed %}from {{ price }}{% endblocktranslate %}{% else %}{{ product.price|money:product.currency }}{% endif %}{% if product.price_note %} <small>{{ product.price_note }}</small>{% endif %}

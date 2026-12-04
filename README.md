@@ -10,6 +10,22 @@ the site sells access to them.
 The site speaks English, Russian and Ukrainian. The admin, where the stylist and the editor
 upload content and the owner moderates it, is in English.
 
+Two parts:
+
+- **`frontend/`**: the public site, Next.js 16 with TypeScript (App Router, React Server Components).
+- **The repository root**: Django. It keeps the data, the admin, a JSON API for the site,
+  payments (Stripe) and the protected photos.
+
+```
+browser ──> Next.js :3000 ──── pages are rendered here, data comes from /api/
+                │
+                └─ /api/, /admin/, /media/, /private-media/, /go/, /static/,
+                   /billing/webhook/  ──> Django :8000
+```
+
+The browser only talks to the site's own address. Next.js passes those paths on to Django, so the
+session and CSRF cookies are first-party and no CORS setup is needed.
+
 Payments are built but switched off until Stripe keys are added (see [Payments](#payments-switched-off-for-now)).
 The Telegram part (bot, one-time invite links, removing members who don't renew) is the next stage.
 
@@ -39,25 +55,28 @@ Each look has a tier:
 
 - **Free**: open to everyone, with every piece, price and shop link.
 - **Smart / Premium**: lives in the closed group. On the site it is a blurred teaser with
-  "More in the closed group"; the HTML holds no pieces, links or photos, even for subscribers.
+  "More in the closed group"; the API answer holds no pieces, links or photos, even for subscribers.
   Only staff (owner, editor) see the pieces on the site, to preview them.
 
 ## What's inside
 
 | Part | Where |
 |---|---|
+| Public pages: home, looks, plans, legal pages, sign-in, account, checkout | `frontend/src/app/[locale]/` |
+| Shared page parts: header, footer, look card, plans, services table, forms | `frontend/src/components/` |
+| JSON API the pages read and post to (session sign-in, CSRF on every POST) | `apps/api/` |
 | Looks and pieces, tiers, statuses `draft → in review → published / rejected` | `apps/lookbooks/models.py` |
 | Author's workspace and moderation (Django admin, "Editor" group) | `apps/lookbooks/admin.py` |
 | Shop links go through `/go/<id>/`: access check and click counter | `apps/lookbooks/views.py` |
 | Piece photos live in private storage; locked looks' photos are served only to staff | `apps/lookbooks/views.py` → `private_media` |
 | Stylist profile (name, photos, about text, social links) and screenshots (group posts, reviews) | `apps/pages/models.py`, admin: Pages |
-| Home page sections: hero, about, free looks, club, plans, services, reviews, FAQ | `templates/pages/home.html` |
-| Plans, services and products | `apps/billing/models.py`, `templates/partials/plans.html`, `services.html` |
+| Home page sections: hero, about, free looks, club, plans, services, reviews, FAQ | `frontend/src/app/[locale]/page.tsx` |
+| Plans, services and products | `apps/billing/models.py`, `frontend/src/components/Plans.tsx`, `Services.tsx` |
 | Stripe Checkout, Customer Portal, signed and idempotent webhooks | `apps/billing/services.py`, `views.py` |
-| Email sign-up, sign-in, password reset, account page | `apps/accounts/` |
-| Three languages: URLs, switcher, translated content with fallback | `apps/core/`, `locale/` |
-| Legal pages: terms, privacy, refunds, cookies (drafts) | `templates/pages/legal_*.html` |
-| Tests: payments, webhooks, access, moderation, languages, profile, admin (52) | `apps/*/tests.py` |
+| Email sign-up, sign-in, password reset, account page | `apps/accounts/`, `apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
+| Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `apps/core/` |
+| Legal pages: terms, privacy, refunds, cookies (drafts) | `frontend/src/app/[locale]/{terms,privacy,refunds,cookies}/` |
+| Tests: API, payments, webhooks, access, moderation, languages, profile, admin (68) | `apps/*/tests.py` |
 
 ## Design
 
@@ -66,12 +85,15 @@ calm and editorial.
 
 - **Palette:** espresso `#1e1b18`, cream `#f6f2ed`, card `#fbf8f4`, line `#d8cfc3`,
   copper `#8a5a44`, sand `#c9a98f`, muted `#6f665d` / `#9a8f84`, tint `#efe6dd`.
-- **Type:** Lora for headings and the italic slogan, Inter for text (Google Fonts, both with Cyrillic).
+- **Type:** Lora for headings and the italic slogan, Inter for text, both with Cyrillic. The font files
+  are served by the site itself (`next/font`), so visitors' browsers never contact Google.
 - **Motifs:** a dark header with a two-line brand, an arch-topped portrait in the hero with a copper
   rule under the slogan (the only animation), rounded bordered cards, a dark card for Personal,
   outlined pill tags, numbered steps with one highlighted row, blurred cards for locked looks.
 
-Everything lives in `static/css/main.css`; colors and fonts are tokens at the top of the file.
+Everything lives in `frontend/src/styles/main.css`; colors and fonts are tokens at the top of the file.
+Covers and profile photos are resized by Next.js (`next/image`); photos of pieces in paid looks are
+not, because Django serves them only to signed-in staff.
 Demo covers (`seed_demo`) are garment silhouettes on a hanger in the same palette.
 
 ## Content the stylist fills in
@@ -91,8 +113,10 @@ The brand name and slogan come from `.env` (`SITE_NAME`, `SITE_SLOGAN`).
 ## Languages
 
 - Every public page exists in three versions: `/en/…`, `/ru/…`, `/uk/…`.
-  The root `/` sends visitors to their browser language. The EN / RU / UA switcher in the header
-  keeps them on the same page and remembers the choice in a cookie.
+  The root `/` sends visitors to their browser language (`frontend/src/proxy.ts`). The EN / RU / UA
+  switcher in the header keeps them on the same page and remembers the choice in a cookie.
+- The site asks the API in the page's language (`X-Language` header), so looks, plans, the profile,
+  form errors and emails come back in that language.
 - The admin is always English (`apps/core/middleware.py`), whatever language the visitor picked.
 
 ### Content (looks, pieces, plans, profile)
@@ -104,7 +128,13 @@ The URL slug is generated from the first filled title, with Cyrillic translitera
 
 ### Interface texts
 
-Source strings are English, in templates (`{% translate %}`, `{% blocktranslate %}`) and Python (`gettext`).
+**Site texts** (headings, buttons, FAQ, legal pages) live in `frontend/messages/en.json`, `ru.json` and
+`uk.json`, one key per text. Plurals and links inside a sentence use the ICU format, for example
+`{count, plural, one {# piece} other {# pieces}}` and `<link>refund policy</link>`.
+A test checks that the three files have the same keys and placeholders.
+
+**Django texts** (form errors, API messages, the password reset email) are English strings in Python
+(`gettext`) and in `templates/registration/password_reset_email.html`.
 GNU gettext isn't needed (handy on Windows): the project has its own command.
 
 ```powershell
@@ -118,6 +148,10 @@ Commit both `.po` and `.mo` files. A test fails while any string is untranslated
 
 ## Running on Windows
 
+You need Python 3.14 and Node.js 22 or newer. Two terminals: one for Django, one for the site.
+
+Django (first terminal):
+
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -128,7 +162,19 @@ copy .env.example .env          # set SECRET_KEY and DEMO_PASSWORD
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-Site: http://127.0.0.1:8000, admin: http://127.0.0.1:8000/admin/
+The site (second terminal):
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Site: http://localhost:3000, admin: http://localhost:3000/admin/
+
+Open the site at `localhost`, not `127.0.0.1`: Django accepts form posts only from the address in
+`SITE_URL` (`.env`). The site finds Django at `http://127.0.0.1:8000`; set `DJANGO_URL` in the
+environment if it runs elsewhere.
 
 `seed_demo` creates the plans, services and products from the concept, 6 free and 3 locked looks,
 a draft stylist profile and sample screenshots. `seed_demo --reset --users` recreates the demo
@@ -137,7 +183,12 @@ Test users from `seed_demo --users` (password = `DEMO_PASSWORD` from `.env`):
 - `editor@demo.local`: editor, can create looks but not publish them;
 - `member@demo.local`: member with an active Smart subscription.
 
-Tests: `.\.venv\Scripts\python.exe manage.py test`
+Checks:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py test      # Django: API, payments, access, admin, translations
+cd frontend; npm run lint; npx tsc --noEmit; npm run build
+```
 
 ### With Docker
 
@@ -145,7 +196,8 @@ Tests: `.\.venv\Scripts\python.exe manage.py test`
 docker compose up --build
 ```
 
-Postgres plus Django under gunicorn, the same way it will run on a server.
+Postgres, Django under gunicorn and the Next.js site, the same way they will run on a server.
+Open http://localhost:3000.
 
 ## Roles
 
@@ -187,14 +239,21 @@ events `checkout.session.*`, `customer.subscription.*`, `charge.refunded`.
 ## Project layout
 
 ```
-apps/core/        languages: content fallback, slugs, admin language, i18n_sync; template filters
-apps/accounts/    users (email login), sign-up, account page
-apps/lookbooks/   looks, pieces, clicks, admin and moderation, demo data
-apps/billing/     plans, services, products, orders, subscriptions, Stripe
-apps/pages/       stylist profile, screenshots, home, plans, legal pages
-templates/        all templates; partials/ holds the shared pieces
-static/css/       the whole design
-locale/           ru and uk translations
+frontend/                 the public site (Next.js, TypeScript)
+  src/app/[locale]/       pages, one folder per address
+  src/components/         header, footer, cards, plans, forms
+  src/lib/                API client, types of the API answers, money and date formats
+  src/i18n/, proxy.ts     languages in the address, switcher
+  src/styles/main.css     the whole design
+  messages/               site texts in en, ru, uk
+apps/api/                 JSON API for the site
+apps/core/                languages: content fallback, slugs, admin and API language, i18n_sync
+apps/accounts/            users (email login), sign-up form
+apps/lookbooks/           looks, pieces, clicks, shop redirects, admin and moderation, demo data
+apps/billing/             plans, services, products, orders, subscriptions, Stripe
+apps/pages/               stylist profile, screenshots
+templates/registration/   the password reset email
+locale/                   ru and uk translations of the Django texts
 ```
 
 ## Next steps
@@ -207,5 +266,7 @@ locale/           ru and uk translations
 4. Stripe keys and a full test payment.
 5. Deploy: a VPS (Hetzner / OVH / Netcup, about 5–10 €/month), domain, nginx + Let's Encrypt,
    `PRIVATE_MEDIA_X_ACCEL=True` so nginx serves private photos, Postgres backups.
+   nginx can send `/api/`, `/admin/`, `/static/`, `/media/`, `/private-media/`, `/go/` and
+   `/billing/webhook/` straight to Django and everything else to the Next.js server.
 6. Email (SMTP, for example Brevo or Postmark) for password resets and notifications.
 7. Digital products (style test and the methodology products) once their content is recorded.

@@ -4,10 +4,10 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.frontend import frontend_path
 from apps.core.i18n import Translated
 
 
@@ -81,7 +81,7 @@ class Product(models.Model):
             raise ValidationError({"name_en": "Fill in the name in at least one language."})
 
     def get_absolute_url(self):
-        return reverse("billing:checkout", kwargs={"slug": self.slug})
+        return frontend_path("billing", "checkout", self.slug)
 
     @property
     def features_list(self):

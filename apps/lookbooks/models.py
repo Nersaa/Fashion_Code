@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.frontend import frontend_path
 from apps.core.i18n import Translated, first_filled, unique_slug
 
 
@@ -101,7 +102,7 @@ class Lookbook(models.Model):
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
-        return reverse("lookbooks:detail", kwargs={"slug": self.slug})
+        return frontend_path("looks", self.slug)
 
     @property
     def is_published(self) -> bool:
@@ -111,6 +112,11 @@ class Lookbook(models.Model):
     def is_locked(self) -> bool:
         """Smart and Premium looks live in the closed groups; the site only shows a teaser."""
         return self.tier != self.Tier.FREE
+
+    def is_open_to(self, user) -> bool:
+        """Free looks are open to everyone. The pieces of Smart and Premium looks are in the
+        Telegram groups; on the site only the owner and the editor see them, to preview."""
+        return not self.is_locked or bool(user and user.is_staff)
 
 
 class LookItem(models.Model):

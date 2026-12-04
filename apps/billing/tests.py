@@ -9,7 +9,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone, translation
+from django.utils import timezone
 
 from .access import has_premium_access
 from .models import Order, Product, StripeEvent, Subscription
@@ -161,54 +161,69 @@ class WebhookTests(TestCase):
         self.assertFalse(StripeEvent.objects.exists())  # not marked as processed, so the retry is handled
 
 
+def post_json(client, url, data=None):
+    return client.post(url, data or {}, content_type="application/json")
+
+
 @override_settings(STRIPE_SECRET_KEY="sk_test_dummy")
-class CheckoutViewTests(TestCase):
+class CheckoutTests(TestCase):
+    """The checkout page asks /api/products/<slug>/, its button posts to /api/checkout/<slug>/."""
+
     def setUp(self):
-        # A request to /ru/ leaves Russian active in this thread; reverse() below must build /en/ URLs.
-        translation.activate("en")
-        self.addCleanup(translation.deactivate)
         self.user = User.objects.create_user("girl@example.com", "pass-12345-x")
         self.product = Product.objects.create(
-            name_en="Season", name_ru="Сезон", slug="season", kind=Product.Kind.PASS, price=29, access_days=92, stripe_price_id="price_season"
+            name_en="Season", name_ru="Сезон", slug="season", kind=Product.Kind.PASS, price=29, access_days=92,
+            stripe_price_id="price_season",
         )
-        self.url = reverse("billing:checkout", args=["season"])
+        self.url = "/api/checkout/season/"
 
-    def test_anonymous_sees_signup_prompt(self):
-        resp = self.client.get(self.url)
-        self.assertContains(resp, "Create account")
-        resp = self.client.post(self.url, {"consent": "on"})
-        self.assertEqual(resp.status_code, 302)
-        self.assertIn(reverse("accounts:login"), resp["Location"])
+    def test_product_page_data(self):
+        data = self.client.get("/api/products/season/").json()
+        self.assertTrue(data["payments_enabled"])
+        self.assertEqual(data["product"]["price"], "29.00")
+        self.assertTrue(data["product"]["is_purchasable"])
+        self.assertIn("14-day right of withdrawal", data["consent_label"])
+        self.assertEqual(self.client.get("/api/products/nope/").status_code, 404)
 
-    def test_checkout_page_in_russian(self):
-        resp = self.client.get(reverse("billing:checkout", args=["season"]).replace("/en/", "/ru/", 1))
-        self.assertContains(resp, "Создать аккаунт")
-        self.assertContains(resp, "<h1 class=\"h1\">Сезон</h1>", html=True)
+    def test_product_in_russian(self):
+        data = self.client.get("/api/products/season/", HTTP_X_LANGUAGE="ru").json()
+        self.assertEqual(data["product"]["name"], "Сезон")
+        self.assertNotIn("withdrawal", data["consent_label"])
+
+    def test_anonymous_has_to_sign_in(self):
+        resp = post_json(self.client, self.url, {"consent": True})
+        self.assertEqual(resp.status_code, 401)
+        self.assertEqual(resp.json()["code"], "not_authenticated")
+        self.assertFalse(Order.objects.exists())
 
     def test_without_stripe_keys_payments_are_off(self):
+        self.client.force_login(self.user)
         with self.settings(STRIPE_SECRET_KEY=""):
-            self.client.force_login(self.user)
-            resp = self.client.get(self.url)
-        self.assertContains(resp, "Payments open soon")
-        self.assertNotContains(resp, "Continue to payment")
+            self.assertFalse(self.client.get("/api/products/season/").json()["payments_enabled"])
+            resp = post_json(self.client, self.url, {"consent": True})
+        self.assertEqual(resp.status_code, 503)
+        self.assertEqual(resp.json()["code"], "payments_off")
+        self.assertFalse(Order.objects.exists())
 
     def test_consent_required(self):
         self.client.force_login(self.user)
-        resp = self.client.post(self.url, {})
+        resp = post_json(self.client, self.url, {})
         self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["errors"]["consent"], ["Tick the box to continue to payment."])
         self.assertFalse(Order.objects.exists())
 
+    @override_settings(SITE_URL="https://site.example.com")
     @mock.patch("apps.billing.services.stripe.StripeClient")
-    def test_redirects_to_stripe_and_creates_pending_order(self, client_cls):
+    def test_returns_the_stripe_page_and_creates_pending_order(self, client_cls):
         client = client_cls.return_value
         client.v1.customers.create.return_value = SimpleNamespace(id="cus_new")
         client.v1.checkout.sessions.create.return_value = SimpleNamespace(id="cs_new", url="https://checkout.stripe.com/c/cs_new")
         self.client.force_login(self.user)
 
-        resp = self.client.post(self.url, {"consent": "on"})
+        resp = self.client.post(self.url, {"consent": True}, content_type="application/json", HTTP_X_LANGUAGE="uk")
 
-        self.assertEqual(resp.status_code, 303)
-        self.assertEqual(resp["Location"], "https://checkout.stripe.com/c/cs_new")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"url": "https://checkout.stripe.com/c/cs_new"})
         order = Order.objects.get()
         self.assertEqual(order.status, Order.Status.PENDING)
         self.assertEqual(order.stripe_checkout_session_id, "cs_new")
@@ -216,32 +231,83 @@ class CheckoutViewTests(TestCase):
         self.assertEqual(params["mode"], "payment")
         self.assertEqual(params["customer"], "cus_new")
         self.assertEqual(params["metadata"]["product_id"], str(self.product.pk))
+        # Stripe sends the buyer back to the site, in their language
+        self.assertTrue(params["success_url"].startswith("https://site.example.com/uk/billing/success/?session_id="))
+        self.assertEqual(params["cancel_url"], "https://site.example.com/uk/billing/checkout/season/")
 
     def test_service_has_its_own_consent(self):
         Product.objects.create(
             name_en="Personal", slug="personal", kind=Product.Kind.PERSONAL, price=250, price_from=True,
             stripe_price_id="price_personal",
         )
-        self.client.force_login(self.user)
-        resp = self.client.get(reverse("billing:checkout", args=["personal"]))
-        self.assertContains(resp, "I accept the terms of service for this service.")
-        self.assertContains(resp, "from 250 €")
+        data = self.client.get("/api/products/personal/").json()
+        self.assertEqual(data["consent_label"], "I accept the terms of service for this service.")
+        self.assertEqual((data["product"]["price"], data["product"]["price_from"]), ("250.00", True))
 
     def test_coming_soon_cannot_be_bought(self):
         Product.objects.create(
             name_en="Style DNA", slug="style-dna", kind=Product.Kind.DIGITAL, price=59, coming_soon=True,
             stripe_price_id="price_dna",
         )
-        url = reverse("billing:checkout", args=["style-dna"])
         self.client.force_login(self.user)
-        self.assertContains(self.client.get(url), "Payments open soon")
-        self.assertEqual(self.client.post(url, {"consent": "on"}).status_code, 302)
+        self.assertFalse(self.client.get("/api/products/style-dna/").json()["product"]["is_purchasable"])
+        resp = post_json(self.client, "/api/checkout/style-dna/", {"consent": True})
+        self.assertEqual(resp.status_code, 409)
+        self.assertEqual(resp.json()["code"], "not_purchasable")
         self.assertFalse(Order.objects.exists())
 
     def test_without_price_id_no_payment(self):
         self.product.stripe_price_id = ""
         self.product.save()
         self.client.force_login(self.user)
-        resp = self.client.post(self.url, {"consent": "on"})
-        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(post_json(self.client, self.url, {"consent": True}).status_code, 409)
         self.assertFalse(Order.objects.exists())
+
+    def test_second_subscription_is_refused(self):
+        monthly = Product.objects.create(
+            name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, price=9, stripe_price_id="price_smart"
+        )
+        Subscription.objects.create(
+            user=self.user, product=monthly, stripe_subscription_id="sub_1", status="active",
+            current_period_end=timezone.now() + timedelta(days=10),
+        )
+        self.client.force_login(self.user)
+        resp = post_json(self.client, "/api/checkout/smart/", {"consent": True})
+        self.assertEqual(resp.status_code, 409)
+        self.assertEqual(resp.json()["code"], "already_subscribed")
+
+
+@override_settings(STRIPE_SECRET_KEY="")  # never ask the real Stripe from tests
+class AccountTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("girl@example.com", "pass-12345-x")
+        self.product = Product.objects.create(name_en="Season", slug="season", kind=Product.Kind.PASS, price=29)
+
+    def test_needs_sign_in(self):
+        self.assertEqual(self.client.get("/api/account/").status_code, 401)
+        self.assertEqual(self.client.get("/api/payment-status/").status_code, 401)
+        self.assertEqual(post_json(self.client, "/api/account/portal/").status_code, 401)
+
+    def test_access_and_purchases(self):
+        Order.objects.create(
+            user=self.user, product=self.product, stripe_checkout_session_id="cs_1", status=Order.Status.PAID,
+            amount=29, access_until=timezone.now() + timedelta(days=30), paid_at=timezone.now(),
+        )
+        Order.objects.create(user=self.user, product=self.product, stripe_checkout_session_id="cs_2")  # pending
+        self.client.force_login(self.user)
+        data = self.client.get("/api/account/").json()
+        self.assertTrue(data["has_access"])
+        self.assertIsNotNone(data["access_until"])
+        self.assertEqual([(o["name"], o["amount"], o["status"]) for o in data["orders"]], [("Season", "29.00", "paid")])
+        self.assertFalse(data["can_manage_payments"])
+
+        status = self.client.get("/api/payment-status/", {"session_id": "cs_1"}).json()
+        self.assertTrue(status["paid"])
+        self.assertEqual(status["product"], {"name": "Season", "is_service": False})
+        self.assertEqual(status["email"], "girl@example.com")
+
+    def test_portal_without_payments(self):
+        self.client.force_login(self.user)
+        resp = post_json(self.client, "/api/account/portal/")
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["detail"], "There are no payments yet, so there is nothing to manage.")

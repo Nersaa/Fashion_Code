@@ -16,8 +16,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import mail_admins
 from django.db import transaction
-from django.urls import reverse
 from django.utils import timezone
+
+from apps.core.frontend import frontend_url
 
 from .models import Order, Product, Subscription
 
@@ -89,8 +90,8 @@ def create_checkout_session(request, product: Product) -> str:
         "mode": product.checkout_mode,
         "customer": ensure_customer(client, user),
         "line_items": [{"price": product.stripe_price_id, "quantity": 1}],
-        "success_url": request.build_absolute_uri(reverse("billing:success")) + "?session_id={CHECKOUT_SESSION_ID}",
-        "cancel_url": request.build_absolute_uri(product.get_absolute_url()),
+        "success_url": frontend_url("billing", "success") + "?session_id={CHECKOUT_SESSION_ID}",
+        "cancel_url": frontend_url("billing", "checkout", product.slug),
         "client_reference_id": str(user.pk),
         "metadata": meta,
         "allow_promotion_codes": True,
@@ -119,7 +120,7 @@ def create_portal_session(request) -> str:
     session = client.v1.billing_portal.sessions.create(
         params={
             "customer": request.user.stripe_customer_id,
-            "return_url": request.build_absolute_uri(reverse("accounts:account")),
+            "return_url": frontend_url("accounts"),
         }
     )
     return session.url

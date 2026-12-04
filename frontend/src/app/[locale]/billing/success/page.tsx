@@ -1,0 +1,82 @@
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+
+import { Link, redirect } from "@/i18n/navigation";
+import { apiGetSignedIn } from "@/lib/api";
+import { longDate } from "@/lib/format";
+import type { PaymentStatus } from "@/lib/types";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("success");
+  return { title: t("title") };
+}
+
+// Stripe sends the buyer here after paying, with ?session_id=...
+export default async function PaymentSuccessPage({ searchParams }: PageProps<"/[locale]/billing/success">) {
+  const sessionId = ((await searchParams).session_id as string | undefined) ?? "";
+  const [status, t, common, locale] = await Promise.all([
+    apiGetSignedIn<PaymentStatus>("payment-status/", { session_id: sessionId }),
+    getTranslations("success"),
+    getTranslations("common"),
+    getLocale(),
+  ]);
+  if (!status) {
+    const next = `/${locale}/billing/success/${sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : ""}`;
+    return redirect({ href: { pathname: "/accounts/login/", query: { next } }, locale });
+  }
+
+  return (
+    <section className="section">
+      <div className="wrap narrow">
+        {status.paid ? (
+          <>
+            <h1 className="h1">{t("received")}</h1>
+            {status.product?.is_service ? (
+              <>
+                <p>{t("thanks", { product: status.product.name })}</p>
+                {status.booking_url ? (
+                  <>
+                    <p>{t("pickTimeLead")}</p>
+                    <a className="btn" href={status.booking_url} target="_blank" rel="noopener">
+                      {t("pickTime")}
+                    </a>
+                  </>
+                ) : (
+                  <p>{t("willWrite", { email: status.email })}</p>
+                )}
+              </>
+            ) : status.has_access ? (
+              <>
+                <p>
+                  {status.access_until
+                    ? t("openUntil", { date: longDate(status.access_until, locale) })
+                    : t("open")}{" "}
+                  {t("receipt", { email: status.email })}
+                </p>
+                <Link className="btn" href="/">
+                  {common("backHome")}
+                </Link>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <h1 className="h1">{t("processing")}</h1>
+            <p>{t("processingText")}</p>
+            <div className="actions">
+              <Link
+                className="btn"
+                href={{ pathname: "/billing/success/", query: sessionId ? { session_id: sessionId } : {} }}
+              >
+                {t("refresh")}
+              </Link>
+              <Link className="btn btn--line" href="/accounts/">
+                {t("goToAccount")}
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

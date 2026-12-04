@@ -6,3 +6,4 @@ private_media
 staticfiles
 **/__pycache__
 .git
+frontend

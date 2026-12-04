@@ -1,0 +1,28 @@
+from django.urls import path
+
+from . import views
+
+app_name = "api"
+
+urlpatterns = [
+    # Content
+    path("site/", views.site, name="site"),
+    path("home/", views.home, name="home"),
+    path("offer/", views.offer, name="offer"),
+    path("looks/", views.looks, name="looks"),
+    path("looks/<slug:slug>/", views.look_detail, name="look"),
+    # Buying
+    path("products/<slug:slug>/", views.product, name="product"),
+    path("checkout/<slug:slug>/", views.checkout, name="checkout"),
+    path("payment-status/", views.payment_status, name="payment_status"),
+    path("account/", views.account, name="account"),
+    path("account/portal/", views.portal, name="portal"),
+    # Accounts
+    path("auth/csrf/", views.csrf, name="csrf"),
+    path("auth/login/", views.sign_in, name="login"),
+    path("auth/logout/", views.sign_out, name="logout"),
+    path("auth/signup/", views.sign_up, name="signup"),
+    path("auth/password-reset/", views.password_reset, name="password_reset"),
+    path("auth/password-reset/check/", views.password_reset_check, name="password_reset_check"),
+    path("auth/password-reset/confirm/", views.password_reset_confirm, name="password_reset_confirm"),
+]

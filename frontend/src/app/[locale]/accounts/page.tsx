@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+
+import { PortalButton } from "@/components/BillingForms";
+import { Link, redirect } from "@/i18n/navigation";
+import { apiGetSignedIn } from "@/lib/api";
+import { longDate, money } from "@/lib/format";
+import type { Account } from "@/lib/types";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("account");
+  return { title: t("title") };
+}
+
+export default async function AccountPage() {
+  const [account, t, locale] = await Promise.all([
+    apiGetSignedIn<Account>("account/"),
+    getTranslations("account"),
+    getLocale(),
+  ]);
+  if (!account) {
+    return redirect({ href: { pathname: "/accounts/login/", query: { next: `/${locale}/accounts/` } }, locale });
+  }
+  const date = (value: string | null) => (value ? longDate(value, locale) : "");
+
+  return (
+    <section className="section">
+      <div className="wrap narrow">
+        <h1 className="h1">{t("title")}</h1>
+        <p className="muted">{account.email}</p>
+
+        <div className="patch status">
+          {account.has_access ? (
+            <p className="status__title">
+              {account.access_until ? t("openUntil", { date: date(account.access_until) }) : t("open")}
+            </p>
+          ) : (
+            <>
+              <p className="status__title">{t("noSubscription")}</p>
+              <Link className="btn btn--sm" href="/#tariffs">
+                {t("choosePlan")}
+              </Link>
+            </>
+          )}
+        </div>
+
+        {account.subscriptions.length ? (
+          <>
+            <h2 className="h3">{t("subscription")}</h2>
+            <ul className="rows">
+              {account.subscriptions.map((sub, index) => (
+                <li key={index}>
+                  <span>{sub.name || t("subscription")}</span>
+                  <span className="muted">
+                    {sub.is_active
+                      ? sub.cancel_at_period_end
+                        ? t("cancelledUntil", { date: date(sub.current_period_end) })
+                        : t("renewsOn", { date: date(sub.current_period_end) })
+                      : t("inactive")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
+        {account.orders.length ? (
+          <>
+            <h2 className="h3">{t("purchases")}</h2>
+            <ul className="rows">
+              {account.orders.map((order, index) => (
+                <li key={index}>
+                  <span>
+                    {order.name}, {money(order.amount, order.currency, locale)}
+                  </span>
+                  <span className="muted">
+                    {order.status_label}
+                    {order.paid_at ? `, ${date(order.paid_at)}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
+        {account.can_manage_payments ? (
+          <>
+            <PortalButton label={t("manage")} />
+            <p className="muted small">{t("manageNote")}</p>
+          </>
+        ) : null}
+      </div>
+    </section>
+  );
+}

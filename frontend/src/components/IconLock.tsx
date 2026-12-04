@@ -1,0 +1,8 @@
+export function IconLock() {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4.75 7V5.25a3.25 3.25 0 0 1 6.5 0V7" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="3" y="7" width="10" height="7.5" rx="1.75" fill="currentColor" />
+    </svg>
+  );
+}

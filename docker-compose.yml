@@ -1,5 +1,6 @@
-# Run locally the way it runs on a server: Postgres + Django under gunicorn.
+# Run locally the way it runs on a server: Postgres, Django under gunicorn and the Next.js site.
 #   docker compose up --build
+# Then open http://localhost:3000 (the admin is at http://localhost:3000/admin/).
 # Production will add nginx (HTTPS, X-Accel for private photos) and database backups.
 services:
   db:
@@ -20,14 +21,29 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://style:style@db:5432/style
-    ports:
-      - "8000:8000"
+      # "web" is how the site container reaches Django
+      ALLOWED_HOSTS: localhost,127.0.0.1,web
+      SITE_URL: http://localhost:3000
+    expose:
+      - "8000"
     volumes:
       - media:/app/media
       - private_media:/app/private_media
     depends_on:
       db:
         condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        DJANGO_URL: http://web:8000
+    environment:
+      DJANGO_URL: http://web:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - web
 
 volumes:
   pgdata:
