@@ -15,16 +15,11 @@ class Product(models.Model):
     """What is sold. The Stripe price is created in the Dashboard; its price_id is copied here."""
 
     class Kind(models.TextChoices):
-        SUBSCRIPTION = "subscription", "Club subscription (monthly)"
+        SUBSCRIPTION = "subscription", "Subscription, opens the Telegram channel (monthly)"
         PERSONAL = "personal", "Personal styling (one-time)"
         SERVICE = "service", "One-off service"
         DIGITAL = "digital", "Digital product"
         PASS = "pass", "Access for a period (one-time payment)"
-
-    class ClubTier(models.TextChoices):
-        NONE = "", "No groups"
-        SMART = "smart", "Smart group"
-        PREMIUM = "premium", "Smart and Premium groups"
 
     # Kinds where a person does the work: the owner gets an email after payment
     SERVICE_KINDS = (Kind.PERSONAL, Kind.SERVICE)
@@ -52,10 +47,6 @@ class Product(models.Model):
     currency = models.CharField("currency", max_length=3, default="EUR")
     access_days = models.PositiveIntegerField(
         "days of access", null=True, blank=True, help_text='Only for "Access for a period". A season is about 92 days.'
-    )
-    club_tier = models.CharField(
-        "closed groups", max_length=10, choices=ClubTier.choices, blank=True,
-        help_text="Which closed Telegram groups this subscription opens. Premium opens both.",
     )
     price_from = models.BooleanField("starting price", default=False, help_text='Shows the price as "from 15 €".')
     coming_soon = models.BooleanField(

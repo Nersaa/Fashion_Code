@@ -7,5 +7,5 @@ export default createMiddleware(routing);
 
 export const config = {
   // Everything except the paths Django answers (see next.config.ts) and files
-  matcher: "/((?!api/|admin/|static/|media/|private-media/|go/|billing/webhook/|_next/|.*\\..*).*)",
+  matcher: "/((?!api/|admin/|static/|media/|private-media/|go/|billing/webhook/|telegram/webhook/|_next/|.*\\..*).*)",
 };

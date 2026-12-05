@@ -1,9 +1,9 @@
 ﻿"""
-Demo content for development: the club plans, services and digital products from the
+Demo content for development: the subscription, services and digital products from the
 concept, looks with placeholder images in three languages, the stylist profile, sample
 screenshots and, with a flag, two test users. Safe to run repeatedly: nothing is duplicated.
 
-    python manage.py seed_demo            # plans, looks, profile, screenshots
+    python manage.py seed_demo            # products, looks, profile, screenshots
     python manage.py seed_demo --users    # + editor@demo.local and member@demo.local
                                           #   (password comes from DEMO_PASSWORD in .env)
     python manage.py seed_demo --reset    # delete the demo content above, then recreate it
@@ -44,9 +44,9 @@ def lines(*rows):
 
 
 PRODUCTS = [
-    # Club subscriptions: each opens closed Telegram groups
+    # The subscription: opens the closed Telegram channel
     dict(
-        slug="smart", kind=K.SUBSCRIPTION, club_tier=Product.ClubTier.SMART, price=9, position=1,
+        slug="smart", kind=K.SUBSCRIPTION, price=9, position=1, is_featured=True,
         name=tr("Smart", "Smart", "Smart"),
         price_note=tr("per month", "в месяц", "на місяць"),
         tagline=tr(
@@ -61,24 +61,9 @@ PRODUCTS = [
             ("A link to every piece", "Ссылка на каждую вещь", "Посилання на кожну річ"),
             ("Promo codes for Ukrainian brands", "Промокоды украинских брендов", "Промокоди українських брендів"),
             ("Outfits for an occasion", "Образы на повод", "Образи на привід"),
-        ),
-    ),
-    dict(
-        slug="premium", kind=K.SUBSCRIPTION, club_tier=Product.ClubTier.PREMIUM, price=19, position=2, is_featured=True,
-        name=tr("Premium", "Premium", "Premium"),
-        price_note=tr("per month", "в месяц", "на місяць"),
-        tagline=tr(
-            "Everything in Smart, plus premium brands and the stylist's answers",
-            "Всё из Smart, плюс премиум-бренды и ответы стилиста",
-            "Усе зі Smart, плюс преміум-бренди та відповіді стиліста",
-        ),
-        features=lines(
-            ("Everything in Smart", "Всё, что в Smart", "Усе, що в Smart"),
-            ("COS, Massimo Dutti, Arket, Sandro, Maje, Ganni", "COS, Massimo Dutti, Arket, Sandro, Maje, Ganni", "COS, Massimo Dutti, Arket, Sandro, Maje, Ganni"),
-            ("The Luxury edit rubric", "Рубрика Luxury edit", "Рубрика Luxury edit"),
-            ("Answers to members' questions", "Ответы на вопросы участниц", "Відповіді на питання учасниць"),
-            ("Early access to new looks", "Ранний доступ к новым лукам", "Ранній доступ до нових луків"),
-            ("A discount on one-off services", "Скидка на разовые услуги", "Знижка на разові послуги"),
+            ("Luxury edit: premium pieces and their affordable versions",
+             "Luxury edit: премиум-вещи и их доступные версии",
+             "Luxury edit: преміум-речі та їхні доступні версії"),
         ),
     ),
     # Personal work
@@ -308,7 +293,7 @@ LOOKS = [
       piece("Straight-cut blazer", "Пиджак прямого кроя", "Піджак прямого крою", "Mango", 79),
       piece("Roll-neck sweater", "Свитер с горлом", "Светр із горлом", "Reserved", 39),
       piece("Down jacket", "Пуховик", "Пуховик", "Uniqlo", 99)]),
-    ("luxury-edit-evening", T.PREMIUM, "all",
+    ("luxury-edit-evening", T.SMART, "all",
      tr("Luxury edit: the evening look", "Luxury edit: вечерний образ", "Luxury edit: вечірній образ"),
      tr("One evening look from premium brands and its more affordable version.",
         "Один вечерний образ из премиум-брендов и его доступная версия.",

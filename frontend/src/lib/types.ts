@@ -28,7 +28,6 @@ export type Screenshot = { id: number; kind: string; image: string | null; capti
 export type Product = {
   slug: string;
   kind: "subscription" | "pass" | "personal" | "service" | "digital";
-  club_tier: string;
   name: string;
   tagline: string;
   features: string[];
@@ -103,6 +102,13 @@ export type LookPage = { look: LookDetail; can_see: boolean; items: LookItem[]; 
 
 export type ProductPage = { product: Product; consent_label: string; payments_enabled: boolean };
 
+export type TelegramStatus = {
+  enabled: boolean;
+  linked: boolean;
+  username: string;
+  in_channel: boolean;
+};
+
 export type PaymentStatus = {
   paid: boolean;
   product: { name: string; is_service: boolean } | null;
@@ -110,6 +116,7 @@ export type PaymentStatus = {
   access_until: string | null;
   booking_url: string;
   email: string;
+  telegram: TelegramStatus;
 };
 
 export type Account = {
@@ -126,4 +133,5 @@ export type Account = {
     paid_at: string | null;
   }[];
   can_manage_payments: boolean;
+  telegram: TelegramStatus;
 };

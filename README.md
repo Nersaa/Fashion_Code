@@ -4,8 +4,8 @@
 
 A site for one stylist. It is the shop window of the project: who the stylist is, free looks
 with a link to every piece, what the closed club offers, the plans, one-off services and digital
-products. The paid content itself lives in closed Telegram groups (Smart and Premium);
-the site sells access to them.
+products. The paid content itself lives in one closed Telegram channel; the site sells access
+to it with one subscription, Smart.
 
 The site speaks English, Russian and Ukrainian. The admin, where the stylist and the editor
 upload content and the owner moderates it, is in English.
@@ -20,28 +20,29 @@ Two parts:
 browser ──> Next.js :3000 ──── pages are rendered here, data comes from /api/
                 │
                 └─ /api/, /admin/, /media/, /private-media/, /go/, /static/,
-                   /billing/webhook/  ──> Django :8000
+                   /billing/webhook/, /telegram/webhook/  ──> Django :8000
 ```
 
 The browser only talks to the site's own address. Next.js passes those paths on to Django, so the
 session and CSRF cookies are first-party and no CORS setup is needed.
 
-Payments are built but switched off until Stripe keys are added (see [Payments](#payments-switched-off-for-now)).
-The Telegram part (bot, one-time invite links, removing members who don't renew) is the next stage.
+Payments run on Stripe ([Payments](#payments)); a Telegram bot lets subscribers into the channel
+and removes them when the subscription ends ([Telegram channel](#telegram-channel)).
 
 ## How the project works
 
 1. A visitor sees a look on Instagram and follows the link to the site.
 2. They get to know the stylist, browse the free looks and pick a plan.
 3. They pay on the site (Stripe: card, Apple Pay, Google Pay).
-4. They get a one-time personal invite link to the closed group. *(Telegram stage)*
-5. Inside are all the looks and edits. If the subscription isn't renewed, the bot removes them. *(Telegram stage)*
+4. On the payment page (or later in their account) they press "Get the link in Telegram". Our bot
+   ties their Telegram account to the site account and sends a personal invite to the closed channel.
+5. Inside are all the looks and edits. If the subscription isn't renewed, the bot removes them.
 
 ### What is sold
 
 | Kind (admin: Billing > Plans > Type) | Examples | On the site |
 |---|---|---|
-| Club subscription, opens groups (`club_tier`) | Smart (Smart group), Premium (Smart and Premium groups) | plan cards |
+| Subscription, opens the Telegram channel | Smart, 9 € a month | plan card |
 | Personal styling | Personal: test, wardrobe review, call, capsule, shopping, chat support | dark card |
 | One-off service | piece check, event outfit, wardrobe review from photos, online consultation, season capsule, gift certificate | services table |
 | Digital product | free style test, ARCHETYPE CODE, appearance type test, SMART WARDROBE, SEASONAL FASHION CODE, STYLE DNA PASSPORT | products table |
@@ -54,8 +55,8 @@ The Telegram part (bot, one-time invite links, removing members who don't renew)
 Each look has a tier:
 
 - **Free**: open to everyone, with every piece, price and shop link.
-- **Smart / Premium**: lives in the closed group. On the site it is a blurred teaser with
-  "More in the closed group"; the API answer holds no pieces, links or photos, even for subscribers.
+- **Smart**: lives in the closed channel. On the site it is a blurred teaser with
+  "More in the closed channel"; the API answer holds no pieces, links or photos, even for subscribers.
   Only staff (owner, editor) see the pieces on the site, to preview them.
 
 ## What's inside
@@ -69,14 +70,15 @@ Each look has a tier:
 | Author's workspace and moderation (Django admin, "Editor" group) | `apps/lookbooks/admin.py` |
 | Shop links go through `/go/<id>/`: access check and click counter | `apps/lookbooks/views.py` |
 | Piece photos live in private storage; locked looks' photos are served only to staff | `apps/lookbooks/views.py` → `private_media` |
-| Stylist profile (name, photos, about text, social links) and screenshots (group posts, reviews) | `apps/pages/models.py`, admin: Pages |
+| Stylist profile (name, photos, about text, social links) and screenshots (channel posts, reviews) | `apps/pages/models.py`, admin: Pages |
 | Home page sections: hero, about, free looks, club, plans, services, reviews, FAQ | `frontend/src/app/[locale]/page.tsx` |
 | Plans, services and products | `apps/billing/models.py`, `frontend/src/components/Plans.tsx`, `Services.tsx` |
 | Stripe Checkout, Customer Portal, signed and idempotent webhooks | `apps/billing/services.py`, `views.py` |
+| Telegram bot: account linking, invites by join request, removal when access ends | `apps/telegram/` |
 | Email sign-up, sign-in, password reset, account page | `apps/accounts/`, `apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `apps/core/` |
 | Legal pages: terms, privacy, refunds, cookies (drafts) | `frontend/src/app/[locale]/{terms,privacy,refunds,cookies}/` |
-| Tests: API, payments, webhooks, access, moderation, languages, profile, admin (68) | `apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin (84) | `apps/*/tests.py` |
 
 ## Design
 
@@ -209,7 +211,7 @@ Open http://localhost:3000.
   Any edit of a published look sends it back for review.
   `EDITOR_AUTOPUBLISH=True` in `.env` turns moderation off.
 
-## Payments (switched off for now)
+## Payments
 
 With empty `STRIPE_SECRET_KEY` the plans are visible but checkout shows "Payments open soon"
 and nothing is charged. To switch payments on (test mode is free):
@@ -217,24 +219,63 @@ and nothing is charged. To switch payments on (test mode is free):
 1. Sign up at stripe.com. Test mode is on from the start.
 2. Dashboard > Developers > API keys: copy `sk_test_...` into `STRIPE_SECRET_KEY`.
 3. Product catalog: create the products and prices:
-   - Smart and Premium: recurring, monthly;
+   - Smart: recurring, monthly;
    - Personal, the services and the digital products: one-off.
 
    Copy each `price_...` into the admin: **Billing > Plans > Stripe price ID**.
-4. Settings > Billing > Customer portal: save the settings once (needed for "Manage payments and receipts").
-5. Webhooks locally with the [Stripe CLI](https://docs.stripe.com/stripe-cli):
-   ```powershell
-   stripe login
-   stripe listen --forward-to localhost:8000/billing/webhook/stripe/
-   ```
-   The CLI prints `whsec_...`: put it into `STRIPE_WEBHOOK_SECRET`.
+4. Settings > Billing > Customer portal: the settings must be saved once (needed for "Manage payments
+   and receipts"). In the test account this is already done.
+5. Settings > Business > Public details: the business name shown on the Stripe pages.
 6. Pay with the test card `4242 4242 4242 4242`, any future date, any CVC.
+
+**Webhooks.** The success page asks Stripe about the payment itself, so access opens at once even
+without webhooks. Renewals and cancellations come by webhook. Locally that needs the
+[Stripe CLI](https://docs.stripe.com/stripe-cli):
+
+```powershell
+stripe login
+stripe listen --forward-to localhost:8000/billing/webhook/stripe/
+```
+
+The CLI prints `whsec_...`: put it into `STRIPE_WEBHOOK_SECRET`. Without the CLI,
+`manage.py stripe_sync` asks Stripe for every member's subscriptions; the Telegram cleanup also asks
+Stripe before removing anyone, so a lost webhook never removes a paying member.
+
+On the server: Dashboard > Developers > Webhooks, endpoint `https://your-domain/billing/webhook/stripe/`,
+events `checkout.session.*`, `customer.subscription.*`, `charge.refunded`.
 
 After a paid personal styling or one-off service the owner gets an email (`ADMIN_EMAILS`), and the
 success page offers `BOOKING_URL` if it is set.
 
-On the server: Dashboard > Developers > Webhooks, endpoint `https://your-domain/billing/webhook/stripe/`,
-events `checkout.session.*`, `customer.subscription.*`, `charge.refunded`.
+## Telegram channel
+
+How a member gets in:
+
+1. After payment the site shows "Get the link in Telegram" (also in the account). It opens
+   `t.me/<bot>?start=<code>`; the code is one-time and valid for an hour.
+2. The bot reads the member's Telegram ID from that `/start` message, ties it to the site account
+   and sends a personal invite link to the channel, valid for 24 hours.
+3. The link only *asks* to join. The bot approves the request if that Telegram account belongs to
+   a member with active access, declines anyone else, and revokes the link. A forwarded link is useless.
+4. When access ends (cancelled, unpaid, refunded), the bot removes the member (ban + unban, so they
+   can come back after paying again) and tells them how to renew. This happens right after Stripe
+   reports it, and once a day from `manage.py telegram_cleanup`, which asks Stripe first.
+
+Setup:
+
+1. @BotFather: create the bot, put the token into `TELEGRAM_BOT_TOKEN`.
+2. Make the bot an administrator of the channel with the rights **Invite users via link** and
+   **Ban users**.
+3. Post anything in the channel, then run `manage.py telegram_bot --check`. It lists the chats the
+   bot sees: put the channel's ID (`-100…`) into `TELEGRAM_CHAT_ID` and run `--check` again; it checks
+   the bot's rights.
+4. Run the bot:
+   - locally: `python manage.py telegram_bot` (long polling; also removes expired members hourly);
+   - on the server: set `TELEGRAM_WEBHOOK_SECRET` and run `manage.py telegram_bot --set-webhook` once
+     (Telegram then posts to `https://your-domain/telegram/webhook/`), plus a daily cron with
+     `manage.py telegram_cleanup`.
+
+The admin shows who is linked and who is in the channel: **Telegram channel > Telegram members**.
 
 ## Project layout
 
@@ -251,6 +292,7 @@ apps/core/                languages: content fallback, slugs, admin and API lang
 apps/accounts/            users (email login), sign-up form
 apps/lookbooks/           looks, pieces, clicks, shop redirects, admin and moderation, demo data
 apps/billing/             plans, services, products, orders, subscriptions, Stripe
+apps/telegram/            the bot: account linking, channel invites, removal when access ends
 apps/pages/               stylist profile, screenshots
 templates/registration/   the password reset email
 locale/                   ru and uk translations of the Django texts
@@ -258,15 +300,12 @@ locale/                   ru and uk translations of the Django texts
 
 ## Next steps
 
-1. **Telegram:** a bot that issues one-time personal invite links after payment, links a Telegram
-   account to the site account, and removes members whose subscription has ended.
-   Two groups: Smart and Premium (Premium opens both).
-2. Real content from the stylist: photos, "About me" text, screenshots of posts and reviews, prices.
-3. Final texts of the terms, privacy and refund policies (with an accountant or a lawyer).
-4. Stripe keys and a full test payment.
-5. Deploy: a VPS (Hetzner / OVH / Netcup, about 5–10 €/month), domain, nginx + Let's Encrypt,
+1. Real content from the stylist: photos, "About me" text, screenshots of posts and reviews, prices.
+2. Final texts of the terms, privacy and refund policies (with an accountant or a lawyer).
+3. Live Stripe keys once the seller (company or sole trader) is decided.
+4. Deploy: a VPS (Hetzner / OVH / Netcup, about 5–10 €/month), domain, nginx + Let's Encrypt,
    `PRIVATE_MEDIA_X_ACCEL=True` so nginx serves private photos, Postgres backups.
    nginx can send `/api/`, `/admin/`, `/static/`, `/media/`, `/private-media/`, `/go/` and
-   `/billing/webhook/` straight to Django and everything else to the Next.js server.
-6. Email (SMTP, for example Brevo or Postmark) for password resets and notifications.
-7. Digital products (style test and the methodology products) once their content is recorded.
+   `/billing/webhook/`, `/telegram/webhook/` straight to Django and everything else to the Next.js server.
+5. Email (SMTP, for example Brevo or Postmark) for password resets and notifications.
+6. Digital products (style test and the methodology products) once their content is recorded.

@@ -6,7 +6,7 @@ import type { Offer } from "@/lib/types";
 
 import { Price } from "./Price";
 
-/** Smart and Premium, then Personal styling next to the one-off services card. */
+/** The subscription, then Personal styling next to the one-off services card. */
 export function Plans({ offer }: { offer: Offer }) {
   const t = useTranslations("plans");
   const common = useTranslations("common");
@@ -23,11 +23,7 @@ export function Plans({ offer }: { offer: Offer }) {
         <article className={`plan${product.is_featured ? " plan--featured" : ""}`} key={product.slug}>
           <header className="plan__head">
             <h3 className="plan__name">{product.name}</h3>
-            {product.club_tier === "premium" ? (
-              <span className="plan__badge">{t("premiumBadge")}</span>
-            ) : product.club_tier === "smart" ? (
-              <span className="plan__badge">{t("smartBadge")}</span>
-            ) : null}
+            {product.kind === "subscription" ? <span className="plan__badge">{t("channelBadge")}</span> : null}
           </header>
           {product.tagline ? <p className="plan__sub">{product.tagline}</p> : null}
           <ul className="plan__list plan__list--cols">

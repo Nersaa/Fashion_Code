@@ -220,6 +220,17 @@ def sync_subscription(sub: dict):
     return obj
 
 
+def refresh_subscriptions(user):
+    """Asks Stripe for the member's subscriptions again. Covers webhooks that never arrived
+    (no `stripe listen` locally, or a server outage): a renewal still counts."""
+    if not (stripe_configured() and user.stripe_customer_id):
+        return
+    client = get_client()
+    found = client.v1.subscriptions.list(params={"customer": user.stripe_customer_id, "status": "all", "limit": 20})
+    for sub in found.data:
+        sync_subscription(sub.to_dict())
+
+
 def handle_charge_refunded(charge: dict):
     if not charge.get("refunded"):
         return  # partial refund: access stays

@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-// Django serves the admin, the JSON API, uploaded photos, shop redirects and Stripe webhooks.
+// Django serves the admin, the JSON API, uploaded photos, shop redirects, Stripe and Telegram webhooks.
 // The browser only ever talks to this server; these paths are passed through to Django,
 // so cookies stay first-party and no CORS is needed. On a server nginx can route them
 // to Django directly instead (see README).
@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
         ...withSlash("admin"),
         ...withSlash("go"),
         ...withSlash("billing/webhook"),
+        ...withSlash("telegram/webhook"),
         files("static"),
         files("media"),
         files("private-media"),

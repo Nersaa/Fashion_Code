@@ -5,14 +5,14 @@ from .models import Order, Product, StripeEvent, Subscription
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "kind", "club_tier", "price", "stripe_price_id", "is_active", "coming_soon", "position")
+    list_display = ("__str__", "kind", "price", "stripe_price_id", "is_active", "coming_soon", "position")
     list_editable = ("is_active", "coming_soon", "position")
     list_filter = ("kind", "is_active")
     prepopulated_fields = {"slug": ("name_en",)}
     fieldsets = (
         (None, {
-            "fields": (("name_en", "name_ru", "name_uk"), "slug", ("kind", "club_tier")),
-            "description": "Club subscriptions (Smart, Premium) open the closed Telegram groups. "
+            "fields": (("name_en", "name_ru", "name_uk"), "slug", "kind"),
+            "description": "The subscription opens the closed Telegram channel. "
                            "Personal styling, one-off services and digital products are bought once.",
         }),
         ("Price", {"fields": (

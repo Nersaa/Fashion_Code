@@ -33,6 +33,13 @@ EDITOR_AUTOPUBLISH = env.bool("EDITOR_AUTOPUBLISH", default=False)
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
 STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
 
+# --- Telegram -----------------------------------------------------------------
+# The bot lets subscribers into the closed channel and removes them when access ends.
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
+TELEGRAM_BOT_USERNAME = env("TELEGRAM_BOT_USERNAME", default="")  # optional: asked from Telegram otherwise
+TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID", default="")  # e.g. -1001234567890; `manage.py telegram_bot --check`
+TELEGRAM_WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET", default="")  # only on the server, with --set-webhook
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -46,6 +53,7 @@ INSTALLED_APPS = [
     "apps.lookbooks",
     "apps.billing",
     "apps.pages",
+    "apps.telegram",
     "apps.api",
 ]
 

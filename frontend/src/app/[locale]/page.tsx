@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { absolute: `${site.name}: ${site.slogan}` } };
 }
 
-const FAQ = ["join", "tiers", "renew", "pay", "cancel", "install", "langs"] as const;
+const FAQ = ["join", "bot", "renew", "pay", "cancel", "install", "langs"] as const;
 
 export default async function HomePage() {
   const [site, home, t] = await Promise.all([getSite(), apiGet<Home>("home/"), getTranslations("home")]);
@@ -151,16 +151,12 @@ export default async function HomePage() {
               <h3>{t("rubrics.brandsTitle")}</h3>
               <p>{t("rubrics.brandsText")}</p>
             </article>
-            <article className="rubric rubric--premium">
-              <h3>
-                Luxury edit <span className="tag">Premium</span>
-              </h3>
+            <article className="rubric">
+              <h3>Luxury edit</h3>
               <p>{t("rubrics.luxuryText")}</p>
             </article>
-            <article className="rubric rubric--premium">
-              <h3>
-                {t("rubrics.askTitle")} <span className="tag">Premium</span>
-              </h3>
+            <article className="rubric">
+              <h3>{t("rubrics.askTitle")}</h3>
               <p>{t("rubrics.askText")}</p>
             </article>
           </div>

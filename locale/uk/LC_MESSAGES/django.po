@@ -16,37 +16,49 @@ msgstr "Щоб зареєструватися, потрібно прийняти
 msgid "This email is already registered. Sign in or reset your password."
 msgstr "Цей email уже зареєстровано. Увійдіть або відновіть пароль."
 
-#: apps/api/views.py:72
+#: apps/api/views.py:74
 msgid "Sign in to continue."
 msgstr "Увійдіть, щоб продовжити."
 
-#: apps/api/views.py:186
+#: apps/api/views.py:188
 msgid "Your subscription is already active. You can manage it in your account."
 msgstr "Підписка вже активна. Керувати нею можна в кабінеті."
 
-#: apps/api/views.py:189
+#: apps/api/views.py:191
 msgid "Payments for this plan aren't available yet."
 msgstr "Оплата цього тарифу поки недоступна."
 
-#: apps/api/views.py:271
+#: apps/api/views.py:275
 msgid "There are no payments yet, so there is nothing to manage."
 msgstr "Оплат поки немає, тож керувати нічим."
 
-#: apps/api/views.py:354
+#: apps/api/views.py:290
+msgid "The channel opens with an active subscription."
+msgstr "Канал відкривається з активною підпискою."
+
+#: apps/api/views.py:292
+msgid "The Telegram bot isn't connected yet. Please try again later."
+msgstr "Telegram-бот ще не підключений. Спробуйте пізніше."
+
+#: apps/api/views.py:375
 msgid "This link was already used or has expired. Request a new one."
 msgstr "Посилання вже використано або воно застаріло. Запросіть нове."
 
-#: apps/api/views.py:193
+#: apps/api/views.py:195
 msgid "Payments aren't available yet. Please try again later."
 msgstr "Оплата поки недоступна. Спробуйте пізніше."
 
-#: apps/api/views.py:196
+#: apps/api/views.py:198
 msgid "The payment provider didn't accept the request. Please try again later."
 msgstr "Платіжний сервіс не прийняв запит. Спробуйте пізніше."
 
-#: apps/api/views.py:276
+#: apps/api/views.py:280
 msgid "Couldn't open payment management. Please try again later."
 msgstr "Не вдалося відкрити керування оплатою. Спробуйте пізніше."
+
+#: apps/api/views.py:297
+msgid "Telegram isn't answering right now. Please try again in a few minutes."
+msgstr "Telegram зараз не відповідає. Спробуйте за кілька хвилин."
 
 #: apps/billing/forms.py:4
 msgid "I want access right after payment and understand that once digital content is opened, the 14-day right of withdrawal no longer applies."
@@ -60,23 +72,23 @@ msgstr "Я приймаю умови оферти на цю послугу."
 msgid "Tick the box to continue to payment."
 msgstr "Позначте пункт, щоб перейти до оплати."
 
-#: apps/billing/models.py:150
+#: apps/billing/models.py:141
 msgid "Awaiting payment"
 msgstr "Очікує на оплату"
 
-#: apps/billing/models.py:151
+#: apps/billing/models.py:142
 msgid "Paid"
 msgstr "Оплачено"
 
-#: apps/billing/models.py:152
+#: apps/billing/models.py:143
 msgid "Payment failed"
 msgstr "Помилка оплати"
 
-#: apps/billing/models.py:153
+#: apps/billing/models.py:144
 msgid "Cancelled"
 msgstr "Скасовано"
 
-#: apps/billing/models.py:154
+#: apps/billing/models.py:145
 msgid "Refunded"
 msgstr "Повернено"
 
@@ -100,25 +112,78 @@ msgstr "Відхилено"
 msgid "Free"
 msgstr "Безкоштовно"
 
-#: apps/lookbooks/models.py:47
+#: apps/lookbooks/models.py:46
 msgid "All-season"
 msgstr "Всесезонний"
 
-#: apps/lookbooks/models.py:48
+#: apps/lookbooks/models.py:47
 msgid "Winter"
 msgstr "Зима"
 
-#: apps/lookbooks/models.py:49
+#: apps/lookbooks/models.py:48
 msgid "Spring"
 msgstr "Весна"
 
-#: apps/lookbooks/models.py:50
+#: apps/lookbooks/models.py:49
 msgid "Summer"
 msgstr "Літо"
 
-#: apps/lookbooks/models.py:51
+#: apps/lookbooks/models.py:50
 msgid "Autumn"
 msgstr "Осінь"
+
+#: apps/telegram/services.py:110
+msgid "Here is your personal link to the closed channel. It works only for your Telegram account and is valid for 24 hours."
+msgstr "Ось ваше особисте посилання до закритого каналу. Воно працює лише для вашого акаунта Telegram і діє 24 години."
+
+#: apps/telegram/services.py:259 apps/telegram/services.py:297 apps/telegram/services.py:240
+msgid "Subscribe"
+msgstr "Оформити підписку"
+
+#: apps/telegram/services.py:128
+msgid "Renew the subscription"
+msgstr "Продовжити підписку"
+
+#: apps/telegram/services.py:256
+msgid "Your Telegram account is linked. The channel isn't connected yet; we will send the link here as soon as it is."
+msgstr "Ваш акаунт Telegram прив'язано. Канал ще не підключено: надішлемо посилання сюди, щойно він запрацює."
+
+#: apps/telegram/services.py:262
+#, python-format
+msgid "Your Telegram account is linked, but there is no active subscription. Subscribe on the site and the link will come here: %(url)s"
+msgstr "Ваш акаунт Telegram прив'язано, але активної підписки немає. Оформіть її на сайті, і посилання прийде сюди: %(url)s"
+
+#: apps/telegram/services.py:300
+#, python-format
+msgid "There is no active subscription for this Telegram account, so I couldn't let you in. Subscribe on the site: %(url)s"
+msgstr "У цього акаунта Telegram немає активної підписки, тому впустити вас не вдалося. Оформіть підписку на сайті: %(url)s"
+
+#: apps/telegram/services.py:106
+msgid "Something went wrong on our side. Please try again in a few minutes."
+msgstr "У нас щось пішло не так. Спробуйте за кілька хвилин."
+
+#: apps/telegram/services.py:112
+msgid "Join the channel"
+msgstr "Приєднатися до каналу"
+
+#: apps/telegram/services.py:131
+#, python-format
+msgid "Your subscription has ended, so you have been removed from the closed channel. Renew it on the site and come back the same way: %(url)s"
+msgstr "Ваша підписка закінчилася, тому вас видалено із закритого каналу. Продовжте її на сайті й повертайтеся так само, як уперше: %(url)s"
+
+#: apps/telegram/services.py:220
+msgid "Open my account"
+msgstr "Відкрити мій акаунт"
+
+#: apps/telegram/services.py:223
+#, python-format
+msgid "This link has expired or was already used. Open your account on the site and press “Get the link in Telegram” again: %(url)s"
+msgstr "Це посилання застаріло або вже використане. Відкрийте акаунт на сайті й знову натисніть «Отримати посилання в Telegram»: %(url)s"
+
+#: apps/telegram/services.py:243
+#, python-format
+msgid "Hi! I let subscribers into the closed %(name)s channel. Subscribe on the site, then press “Get the link in Telegram” on the payment page or in your account: %(url)s"
+msgstr "Привіт! Я впускаю підписниць до закритого каналу %(name)s. Оформіть підписку на сайті, потім натисніть «Отримати посилання в Telegram» на сторінці оплати або в акаунті: %(url)s"
 
 #: templates/registration/password_reset_email.html:1
 msgid "Hello!"

@@ -32,9 +32,11 @@ from apps.billing.services import (
     retrieve_checkout_session,
     stripe_configured,
 )
-from apps.core.frontend import frontend_url
+from apps.core.frontend import current_language, frontend_url
 from apps.lookbooks.models import Lookbook
 from apps.pages.models import Profile, Screenshot
+from apps.telegram.bot import TelegramError, bot_configured
+from apps.telegram.services import link_url, status_for
 
 from .serializers import (
     LookCardSerializer,
@@ -79,7 +81,7 @@ def _offer():
     personal = next((p for p in products if p.kind == Product.Kind.PERSONAL), None)
     services_from = min((p.price for p in services if not p.is_free), default=None)
     return {
-        # Smart and Premium (and a season pass, if one is ever added)
+        # The subscription (and a season pass, if one is ever added)
         "plans": ProductSerializer([p for p in products if p.kind in (Product.Kind.SUBSCRIPTION, Product.Kind.PASS)], many=True).data,
         "personal": ProductSerializer(personal).data if personal else None,
         "services": ProductSerializer(services, many=True).data,
@@ -224,6 +226,7 @@ def payment_status(request):
         "access_until": access_until(request.user),
         "booking_url": settings.BOOKING_URL,
         "email": request.user.email,
+        "telegram": status_for(request.user),
     })
 
 
@@ -259,6 +262,7 @@ def account(request):
             for order in orders
         ],
         "can_manage_payments": bool(user.stripe_customer_id),
+        "telegram": status_for(user),
     })
 
 
@@ -274,6 +278,23 @@ def portal(request):
     except (StripeNotConfigured, stripe.StripeError):
         log.exception("Stripe portal error")
         return _detail(_("Couldn't open payment management. Please try again later."), 503)
+
+
+@api_view(["POST"])
+def telegram_link(request):
+    """t.me link that opens our bot with a one-time code: the bot ties the Telegram account
+    to this site account and sends the personal invite to the channel."""
+    if not request.user.is_authenticated:
+        return _sign_in_first()
+    if not has_premium_access(request.user):
+        return _detail(_("The channel opens with an active subscription."), 403, code="no_access")
+    if not bot_configured():
+        return _detail(_("The Telegram bot isn't connected yet. Please try again later."), 503, code="telegram_off")
+    try:
+        return Response({"url": link_url(request.user, current_language())})
+    except TelegramError:
+        log.exception("Telegram link error")
+        return _detail(_("Telegram isn't answering right now. Please try again in a few minutes."), 503)
 
 
 # --- accounts --------------------------------------------------------------------

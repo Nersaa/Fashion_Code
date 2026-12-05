@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { PortalButton } from "@/components/BillingForms";
+import { TelegramAccess } from "@/components/TelegramAccess";
 import { Link, redirect } from "@/i18n/navigation";
 import { apiGetSignedIn } from "@/lib/api";
 import { longDate, money } from "@/lib/format";
@@ -31,9 +32,12 @@ export default async function AccountPage() {
 
         <div className="patch status">
           {account.has_access ? (
-            <p className="status__title">
-              {account.access_until ? t("openUntil", { date: date(account.access_until) }) : t("open")}
-            </p>
+            <>
+              <p className="status__title">
+                {account.access_until ? t("openUntil", { date: date(account.access_until) }) : t("open")}
+              </p>
+              <TelegramAccess status={account.telegram} />
+            </>
           ) : (
             <>
               <p className="status__title">{t("noSubscription")}</p>

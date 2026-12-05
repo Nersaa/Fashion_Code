@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { TelegramAccess } from "@/components/TelegramAccess";
 import { Link, redirect } from "@/i18n/navigation";
 import { apiGetSignedIn } from "@/lib/api";
 import { longDate } from "@/lib/format";
@@ -53,7 +54,11 @@ export default async function PaymentSuccessPage({ searchParams }: PageProps<"/[
                     : t("open")}{" "}
                   {t("receipt", { email: status.email })}
                 </p>
-                <Link className="btn" href="/">
+                <div className="patch">
+                  <h2 className="h3">{t("channelTitle")}</h2>
+                  <TelegramAccess status={status.telegram} />
+                </div>
+                <Link className="btn btn--line" href="/">
                   {common("backHome")}
                 </Link>
               </>

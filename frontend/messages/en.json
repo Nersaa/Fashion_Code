@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Not just about fashion. About you. Looks with a link to every piece, closed Telegram groups and personal work with a stylist."
+    "description": "Not just about fashion. About you. Looks with a link to every piece, a closed Telegram channel and personal work with a stylist."
   },
   "nav": {
     "skip": "Skip to content",
@@ -40,22 +40,22 @@
     "error": "Something went wrong. Please try again."
   },
   "lookCard": {
-    "locked": "More in the closed group",
+    "locked": "More in the closed channel",
     "pieces": "{count, plural, one {# piece} other {# pieces}}"
   },
   "home": {
     "stylist": "{name}, stylist",
     "tagline": "Not just about fashion. About you.",
-    "intro": "Looks with a link to every piece, closed Telegram groups and personal work with a stylist.",
+    "intro": "Looks with a link to every piece, a closed Telegram channel and personal work with a stylist.",
     "aboutEyebrow": "About me",
     "aboutHi": "Hi, I'm {name}",
     "aboutFallback": "About the stylist",
     "looksEyebrow": "Free looks",
     "looksTitle": "Try it for free",
-    "looksLead": "Open looks with a link to every piece. Even more is waiting in the closed groups.",
+    "looksLead": "Open looks with a link to every piece. Even more is waiting in the closed channel.",
     "looksEmpty": "The first looks are on their way.",
     "clubEyebrow": "Inside the club",
-    "clubTitle": "What's in the closed groups",
+    "clubTitle": "What's in the closed channel",
     "clubLead": "Everything lives in Telegram: looks, edits and conversation. Rubrics with hashtags and a pinned guide make it easy to find what you need.",
     "rubrics": {
       "weekTitle": "Looks of the week",
@@ -70,20 +70,20 @@
       "askTitle": "Ask the stylist",
       "askText": "Answers to members' questions"
     },
-    "postAlt": "A post from the closed group",
+    "postAlt": "A post from the closed channel",
     "howTitle": "How it works",
     "howWhy": "Telegram is already on your phone: nothing to install, new looks arrive as notifications, and you can ask about any outfit.",
     "steps": {
       "see": "You see a look on Instagram and follow the link to this site.",
       "browse": "You get to know the stylist, browse the free looks and pick a plan.",
       "pay": "You pay right here, by card, Apple Pay or Google Pay.",
-      "link": "You get a one-time personal link to the closed group.",
+      "link": "Our Telegram bot sends you a personal link to the closed channel.",
       "linkNote": "It works for one person only, so it can't be passed on to a friend.",
-      "inside": "Inside are all the looks, edits and conversation. If the subscription isn't renewed, the bot removes you from the group; renew and you stay."
+      "inside": "Inside are all the looks and edits. If the subscription isn't renewed, the bot removes you from the channel; renew and you stay."
     },
     "plansEyebrow": "Plans",
     "plansTitle": "From a subscription to personal work",
-    "plansLead": "Two subscriptions open the closed groups. Personal styling and one-off services are bought separately.",
+    "plansLead": "One subscription opens the closed channel. Personal styling and one-off services are bought separately.",
     "servicesEyebrow": "Without a subscription",
     "servicesTitle": "What you can buy without a subscription",
     "servicesLead": "One-off services bring a stylist's help exactly where you need it.",
@@ -93,27 +93,25 @@
     "faqEyebrow": "Questions",
     "faqTitle": "Payment and access",
     "faq": {
-      "joinQ": "How do I get into the closed group?",
-      "joinA": "Right after payment you get a one-time personal link to the Telegram group. It works for one person only, so it can't be shared.",
-      "tiersQ": "What is the difference between Smart and Premium?",
-      "tiersA": "Smart covers high-street brands and Ukrainian designers. Premium adds premium brands, the Luxury edit rubric, answers to your questions, early access to seasonal edits and a discount on one-off services.",
+      "joinQ": "How do I get into the closed channel?",
+      "joinA": "Right after payment, tap “Get the link in Telegram”. Our bot sends you a personal link and lets in only your Telegram account, so the link can't be shared.",
       "renewQ": "What happens if I don't renew?",
-      "renewA": "When the paid period ends, the bot removes you from the group. Renew and you stay; rejoining later works the same way as the first time.",
+      "renewA": "When the paid period ends, the bot removes you from the channel. Renew and you stay; rejoining later works the same way as the first time.",
       "payQ": "How do I pay?",
       "payA": "By card, Apple Pay or Google Pay. Card details are entered on the Stripe page; this site never sees or stores them.",
       "cancelQ": "Can I cancel the subscription?",
-      "cancelA": "Yes, at any time. The group stays open until the end of the month you have paid for.",
+      "cancelA": "Yes, at any time. The channel stays open until the end of the month you have paid for.",
       "installQ": "Do I need to install anything?",
       "installA": "Only Telegram, and you most likely have it already. Looks arrive as regular posts with notifications.",
       "langsQ": "Which languages are available?",
       "langsA": "English, Russian and Ukrainian. Switch the language in the top corner of any page.",
       "refundQ": "Can I get a refund?",
-      "refundA": "Message us and we will sort it out. The terms are in the <link>refund policy</link>."
+      "refundA": "Message us and we will sort it out. The terms are in the <link>refund policy</link>.",
+      "botQ": "Why does a bot send the link?",
+      "botA": "The bot ties your Telegram account to your subscription: it lets in only you and closes access when the subscription ends. It doesn't send ads."
     }
   },
   "plans": {
-    "premiumBadge": "Smart and Premium groups",
-    "smartBadge": "Closed group Smart",
     "joinPlan": "Join {name}",
     "personalBadge": "Personal work",
     "oneOff": "One-off",
@@ -121,7 +119,8 @@
     "payOnce": "Pay once",
     "oneOffText": "Targeted help: a second opinion on a piece before you buy it, an outfit for an event, a wardrobe review from photos.",
     "seeServices": "See services",
-    "empty": "Plans are coming very soon."
+    "empty": "Plans are coming very soon.",
+    "channelBadge": "Closed Telegram channel"
   },
   "services": {
     "label": "Stylist services",
@@ -138,7 +137,7 @@
   },
   "looks": {
     "title": "Looks",
-    "lead": "Free looks are open with every link. Smart and Premium looks live in the closed groups.",
+    "lead": "Free looks are open with every link. Smart looks live in the closed channel.",
     "filter": "Filter",
     "all": "All",
     "pages": "Pages",
@@ -153,9 +152,9 @@
     "piecesWithLinks": "{count, plural, one {# piece, with a link to the shop.} other {# pieces, each with a link to the shop.}}",
     "seePieces": "See the pieces",
     "piecesComing": "Pieces are still being added to this look.",
-    "lockedTitle": "This look is in the {tier} group",
+    "lockedTitle": "This look is in the closed {tier} channel",
     "lockedInside": "{count, plural, one {Inside: # piece with the price and a link to the shop.} other {Inside: # pieces with prices and links to the shops.}}",
-    "weekly": "New looks arrive in the closed groups every week.",
+    "weekly": "New looks arrive in the closed channel every week.",
     "piecesTitle": "Pieces in this look",
     "openInShop": "Open in shop",
     "more": "More free looks"
@@ -166,12 +165,12 @@
       "draft": "Draft. The final text has to be prepared with an accountant or a lawyer before payments go live.",
       "mustCover": "What the document must cover",
       "seller": "Seller: name or company, address, tax number, contacts.",
-      "what": "What is being bought: a subscription to the closed Telegram groups, personal styling, a one-off service or a digital product.",
+      "what": "What is being bought: a subscription to the closed Telegram channel, personal styling, a one-off service or a digital product.",
       "prices": "Prices, currency, how payment and subscription renewal work.",
-      "access": "How access works: a one-time personal link, removal from the group when the subscription ends.",
+      "access": "How access works: a personal link from our Telegram bot, removal from the channel when the subscription ends.",
       "start": "When access starts and the consent to start a digital service right away.",
       "withdrawal": "The 14-day right of withdrawal and when it does not apply to digital content.",
-      "rules": "Group rules: no forwarding, copying or sharing the materials with third parties.",
+      "rules": "Channel rules: no forwarding, copying or sharing the materials with third parties.",
       "refunds": "Refunds and complaints."
     },
     "privacy": {
@@ -180,18 +179,18 @@
       "stores": "What the site stores",
       "email": "Your email, to send receipts and answer questions.",
       "history": "Purchase history and subscription status.",
-      "telegram": "Your Telegram account ID, to let you into the closed groups and remove access when the subscription ends.",
+      "telegram": "Your Telegram account ID, to let you into the closed channel and remove access when the subscription ends.",
       "clicks": "Clicks on links to pieces (statistics for the stylist).",
       "notStores": "What the site does not store",
       "cards": "Bank card details. Payment happens on Stripe's side; the site only receives the result.",
       "who": "Who receives the data",
-      "whoText": "Stripe (payments), Telegram (the closed groups) and the server hosting provider. Still to be added: the data controller's contact, retention periods, the right to access and delete data."
+      "whoText": "Stripe (payments), Telegram (the closed channel) and the server hosting provider. Still to be added: the data controller's contact, retention periods, the right to access and delete data."
     },
     "refunds": {
       "title": "Refund policy",
       "draft": "Draft. The terms below are a starting point and have to be agreed before payments go live.",
       "subscriptions": "Subscriptions",
-      "subscriptionsText": "You can cancel at any time: the subscription won't renew and the group stays open until the end of the paid month. Once you have joined the group, the current month is not refunded, because the digital content has already been provided.",
+      "subscriptionsText": "You can cancel at any time: the subscription won't renew and the channel stays open until the end of the paid month. Once you have joined the channel, the current month is not refunded, because the digital content has already been provided.",
       "services": "Personal styling and one-off services",
       "servicesText": "If you cancel before the work starts or before the agreed date, the payment is refunded in full. Work that has already been done is not refunded.",
       "digital": "Digital products",
@@ -280,7 +279,8 @@
     "processing": "Payment is processing",
     "processingText": "It usually takes a few seconds. Refresh the page or check your account.",
     "refresh": "Refresh",
-    "goToAccount": "Go to account"
+    "goToAccount": "Go to account",
+    "channelTitle": "The closed channel"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -288,5 +288,14 @@
     "failedTitle": "Something went wrong",
     "failedText": "The page couldn't load. Try again in a moment.",
     "retry": "Try again"
+  },
+  "telegram": {
+    "lead": "Tap the button: our Telegram bot will send you a personal link to the closed channel.",
+    "inChannel": "You're in the closed channel.",
+    "button": "Get the link in Telegram",
+    "again": "Send the link again",
+    "linkedAs": "Telegram account: @{username}",
+    "note": "The link lets in only your Telegram account, so it can't be passed on.",
+    "soon": "The Telegram channel is being connected. The link will appear here soon."
   }
 }

@@ -33,6 +33,21 @@ services:
       db:
         condition: service_healthy
 
+  # The Telegram bot by long polling. Only one copy may poll a bot at a time, so it starts
+  # only when asked: docker compose --profile telegram up
+  bot:
+    build: .
+    command: python manage.py telegram_bot
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://style:style@db:5432/style
+      SITE_URL: http://localhost:3000
+    profiles: ["telegram"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
   frontend:
     build:
       context: ./frontend

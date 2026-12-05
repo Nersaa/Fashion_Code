@@ -56,13 +56,13 @@ class TempPrivateStorageMixin:
 
 @override_settings(STORAGES=STORAGES_TMP, EDITOR_AUTOPUBLISH=False)
 class LookbookAccessTests(TempPrivateStorageMixin, TestCase):
-    """Free looks are open to everyone. Smart and Premium looks live in the Telegram groups:
+    """Free looks are open to everyone. Smart looks live in the Telegram channel:
     the site shows them only as a teaser, even to subscribers; only staff see the pieces."""
 
     def setUp(self):
         super().setUp()
         product = Product.objects.create(
-            name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, club_tier=Product.ClubTier.SMART, price=9,
+            name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, price=9,
         )
         self.subscriber = User.objects.create_user("member@example.com", "pass-12345-x")
         Subscription.objects.create(

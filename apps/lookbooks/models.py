@@ -41,7 +41,6 @@ class Lookbook(models.Model):
     class Tier(models.TextChoices):
         FREE = "free", _("Free")
         SMART = "smart", "Smart"
-        PREMIUM = "premium", "Premium"
 
     class Season(models.TextChoices):
         ALL = "all", _("All-season")
@@ -66,8 +65,8 @@ class Lookbook(models.Model):
     season = models.CharField("season", max_length=10, choices=Season.choices, default=Season.ALL)
     tier = models.CharField(
         "who sees it", max_length=10, choices=Tier.choices, default=Tier.FREE,
-        help_text="Free looks are open on the site with every link. Smart and Premium looks show up blurred, "
-                  "as a teaser of the closed Telegram groups.",
+        help_text="Free looks are open on the site with every link. Smart looks show up blurred, "
+                  "as a teaser of the closed Telegram channel.",
     )
     status = models.CharField("status", max_length=10, choices=Status.choices, default=Status.DRAFT, db_index=True)
     rejection_reason = models.TextField("rejection reason", blank=True)
@@ -110,12 +109,12 @@ class Lookbook(models.Model):
 
     @property
     def is_locked(self) -> bool:
-        """Smart and Premium looks live in the closed groups; the site only shows a teaser."""
+        """Smart looks live in the closed channel; the site only shows a teaser."""
         return self.tier != self.Tier.FREE
 
     def is_open_to(self, user) -> bool:
-        """Free looks are open to everyone. The pieces of Smart and Premium looks are in the
-        Telegram groups; on the site only the owner and the editor see them, to preview."""
+        """Free looks are open to everyone. The pieces of Smart looks are in the Telegram
+        channel; on the site only the owner and the editor see them, to preview."""
         return not self.is_locked or bool(user and user.is_staff)
 
 

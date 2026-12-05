@@ -56,7 +56,7 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            "slug", "kind", "club_tier", "name", "tagline", "features", "price", "currency", "price_from",
+            "slug", "kind", "name", "tagline", "features", "price", "currency", "price_from",
             "price_note", "is_free", "is_featured", "coming_soon", "is_purchasable", "is_digital", "is_service",
         ]
 
