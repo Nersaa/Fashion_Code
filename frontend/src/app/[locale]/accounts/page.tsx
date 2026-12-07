@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { PortalButton } from "@/components/BillingForms";
+import { SignOutButton } from "@/components/SignOutButton";
 import { TelegramAccess } from "@/components/TelegramAccess";
 import { Link, redirect } from "@/i18n/navigation";
 import { apiGetSignedIn } from "@/lib/api";
@@ -28,7 +29,10 @@ export default async function AccountPage() {
     <section className="section">
       <div className="wrap narrow">
         <h1 className="h1">{t("title")}</h1>
-        <p className="muted">{account.email}</p>
+        <div className="account-head">
+          <p className="muted">{account.email}</p>
+          <SignOutButton label={t("signOut")} className="btn btn--line btn--sm" />
+        </div>
 
         <div className="patch status">
           {account.has_access ? (
@@ -47,6 +51,13 @@ export default async function AccountPage() {
             </>
           )}
         </div>
+
+        {/* With a subscription the channel button above passes the Telegram to the stylist too */}
+        {!account.has_access && account.telegram.has_order && account.telegram.orders_enabled ? (
+          <div className="patch">
+            <TelegramAccess status={account.telegram} purpose="order" />
+          </div>
+        ) : null}
 
         {account.subscriptions.length ? (
           <>

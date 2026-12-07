@@ -9,6 +9,8 @@ Access to the closed Telegram channel.
   4. Access ends -> remove_if_expired(): right after Stripe reports it (signals.py) and once a day
      from `manage.py telegram_cleanup`. Ban + unban removes the member without blocking a return.
 
+Buyers of services use the same /start link: the bot passes their Telegram to the stylist (orders.py).
+
 Updates arrive either by long polling (`manage.py telegram_bot`, for development) or by
 webhook (views.telegram_webhook, on the server). Both call handle_update().
 """
@@ -26,6 +28,7 @@ from apps.core.i18n import LANGUAGE_CODES
 
 from .bot import TelegramError, bot_username, call, channel_configured, send_message
 from .models import TelegramMember
+from .orders import has_paid_service, orders_configured, share_contact
 
 log = logging.getLogger(__name__)
 
@@ -79,6 +82,9 @@ def status_for(user) -> dict:
         "linked": bool(member and member.is_linked),
         "username": member.username if member else "",
         "in_channel": bool(member and member.in_channel),
+        # Services: the same button passes the buyer's Telegram to the stylist
+        "orders_enabled": orders_configured(),
+        "has_order": has_paid_service(user),
     }
 
 
@@ -163,6 +169,22 @@ def cleanup() -> int:
     return removed
 
 
+def tell_buyer(member):
+    """Tells the buyer of a service that the stylist has their order and their Telegram."""
+    lang = _language(member)
+    stylist = settings.TELEGRAM_STYLIST_USERNAME.lstrip("@")
+    with translation.override(lang):
+        text = _("The stylist has your order and your Telegram and will write to you there soon.")
+        button = None
+        if stylist and not member.username:
+            text += "\n\n" + _(
+                "Your Telegram has no username, so the stylist can't write first. "
+                "Please write to them yourself: @%(stylist)s"
+            ) % {"stylist": stylist}
+            button = (_("Write to the stylist"), f"https://t.me/{stylist}")
+        _reply(member.telegram_id, text, button=button)
+
+
 # --- updates from Telegram ------------------------------------------------------------
 
 def handle_update(update: dict):
@@ -170,7 +192,10 @@ def handle_update(update: dict):
         if "message" in update:
             message = update["message"]
             text = message.get("text") or ""
-            if message.get("chat", {}).get("type") == "private" and text.startswith("/start"):
+            command = text.split()[0].split("@")[0] if text.strip() else ""
+            if command == "/chatid":
+                handle_chat_id(message)
+            elif message.get("chat", {}).get("type") == "private" and command == "/start":
                 handle_start(message)
         elif "chat_join_request" in update:
             handle_join_request(update["chat_join_request"])
@@ -247,8 +272,17 @@ def handle_start(message):
                 )
             return
 
+    has_service = orders_configured() and has_paid_service(member.user)
+    if has_service:
+        try:
+            share_contact(member)
+        except TelegramError:
+            log.exception("Could not pass %s to the stylist", member)
+        tell_buyer(member)
     if has_premium_access(member.user) and channel_configured():
         send_invite(member)
+        return
+    if has_service:
         return
     lang = _language(member, sender)
     with translation.override(lang):
@@ -263,6 +297,13 @@ def handle_start(message):
               "Subscribe on the site and the link will come here: %(url)s") % {"url": url},
             button=button,
         )
+
+
+def handle_chat_id(message):
+    """/chatid tells the ID of the chat it was sent in: that's how TELEGRAM_ORDERS_CHAT_ID is found."""
+    chat = message["chat"]
+    with translation.override(_language(None, message.get("from"))):
+        _reply(chat["id"], _("The ID of this chat: %(id)s") % {"id": chat["id"]})
 
 
 def handle_join_request(request):

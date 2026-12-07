@@ -48,7 +48,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <a className="skip" href="#main">
             {t("skip")}
           </a>
-          <Header brand={<Brand name={site.name} />} />
+          <Header brand={<Brand name={site.name} />} signedIn={Boolean(site.user)} />
           <main id="main">{children}</main>
           <Footer site={site} />
         </NextIntlClientProvider>

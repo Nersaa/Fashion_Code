@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   // Keep `next dev` from writing extra files into the project
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // The dev site also opens as 127.0.0.1:3000; without this `next dev` blocks live reload there
+  allowedDevOrigins: ["127.0.0.1"],
   images: {
     // Covers and profile photos come from Django's /media/ and are resized here.
     // Photos of pieces in paid looks need the visitor's session, so they are shown unoptimized.

@@ -14,7 +14,9 @@
     "join": "Join the club",
     "language": "Language",
     "menu": "Menu",
-    "close": "Close"
+    "close": "Close",
+    "account": "Account",
+    "signIn": "Sign in"
   },
   "footer": {
     "sections": "Sections",
@@ -256,7 +258,8 @@
     "inactive": "inactive",
     "purchases": "Purchases",
     "manage": "Manage payments and receipts",
-    "manageNote": "Changing your card, cancelling the subscription and receipts open on a Stripe page."
+    "manageNote": "Changing your card, cancelling the subscription and receipts open on a Stripe page.",
+    "signOut": "Sign out"
   },
   "checkout": {
     "allPlans": "All plans",
@@ -296,6 +299,10 @@
     "again": "Send the link again",
     "linkedAs": "Telegram account: @{username}",
     "note": "The link lets in only your Telegram account, so it can't be passed on.",
-    "soon": "The Telegram channel is being connected. The link will appear here soon."
+    "soon": "The Telegram channel is being connected. The link will appear here soon.",
+    "orderLead": "Press the button: the bot passes your Telegram to the stylist, and they write to you there.",
+    "orderButton": "Contact the stylist in Telegram",
+    "orderLinked": "The stylist has your Telegram: @{username}",
+    "orderTitle": "Contact in Telegram"
   }
 }

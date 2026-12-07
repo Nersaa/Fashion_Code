@@ -2,6 +2,7 @@
 The Telegram bot.
 
     python manage.py telegram_bot --check          # is the bot set up right? which chats does it see?
+    (send /chatid to the bot in any chat to learn that chat's ID, e.g. for TELEGRAM_ORDERS_CHAT_ID)
     python manage.py telegram_bot                  # run the bot by long polling (development)
     python manage.py telegram_bot --set-webhook    # on the server: Telegram posts to SITE_URL/telegram/webhook/
     python manage.py telegram_bot --delete-webhook # back to polling
@@ -64,10 +65,17 @@ class Command(BaseCommand):
                     chat = (update.get(key) or {}).get("chat")
                     if chat and chat.get("type") != "private":
                         seen[chat["id"]] = f"{chat.get('type')} “{chat.get('title', '')}”"
+                # A post forwarded from the channel to the bot also tells the channel's ID
+                origin = (update.get("message") or {}).get("forward_origin") or {}
+                if origin.get("type") == "channel":
+                    chat = origin["chat"]
+                    seen[chat["id"]] = f"channel “{chat.get('title', '')}” (forwarded post)"
             if seen:
                 self.stdout.write("Chats in recent updates (put the channel's ID into TELEGRAM_CHAT_ID):")
                 for chat_id, label in seen.items():
                     self.stdout.write(f"  {chat_id}  {label}")
+
+        self.check_orders_chat()
 
         chat_id = settings.TELEGRAM_CHAT_ID
         if not chat_id:
@@ -85,6 +93,26 @@ class Command(BaseCommand):
         if missing:
             raise CommandError("The bot needs these admin rights: " + ", ".join(missing))
         self.stdout.write(self.style.SUCCESS("The bot is an admin with the rights it needs. All set."))
+
+    def check_orders_chat(self):
+        """Where paid services are reported. Optional: without it the owner gets only an email."""
+        chat_id = settings.TELEGRAM_ORDERS_CHAT_ID
+        if not chat_id:
+            self.stdout.write(self.style.WARNING(
+                "TELEGRAM_ORDERS_CHAT_ID is not set: paid services are not reported in Telegram. "
+                "The stylist sends /start to the bot (or adds it to a private group) and then /chatid."
+            ))
+            return
+        try:
+            chat = call("getChat", chat_id=chat_id)
+        except TelegramError as exc:
+            raise CommandError(
+                f"The bot can't reach the orders chat {chat_id}: {exc.description}. "
+                "The stylist has to press Start in the bot first (or add the bot to the group)."
+            ) from None
+        name = chat.get("title") or " ".join(filter(None, [chat.get("first_name"), chat.get("last_name")]))
+        handle = f" @{chat['username']}" if chat.get("username") else ""
+        self.stdout.write(f"Orders go to: {chat.get('type')} “{name}”{handle} ({chat['id']})")
 
     def set_webhook(self):
         if not settings.TELEGRAM_WEBHOOK_SECRET:
@@ -123,7 +151,8 @@ class Command(BaseCommand):
             for update in updates:
                 offset = update["update_id"] + 1
                 kind = next((k for k in update if k != "update_id"), "?")
-                self.stdout.write(f"← {kind}")
+                chat = (update.get(kind) or {}).get("chat") or {}
+                self.stdout.write(f"← {kind} in chat {chat.get('id', '?')}")
                 handle_update(update)
             if next_cleanup and time.monotonic() >= next_cleanup:
                 removed = cleanup()

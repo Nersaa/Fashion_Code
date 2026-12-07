@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { LOCALE_LABELS, routing } from "@/i18n/routing";
 
-export function Header({ brand }: { brand: React.ReactNode }) {
+export function Header({ brand, signedIn }: { brand: React.ReactNode; signedIn: boolean }) {
   const t = useTranslations("nav");
   const locale = useLocale();
   const pathname = usePathname();
@@ -35,6 +35,11 @@ export function Header({ brand }: { brand: React.ReactNode }) {
           <Link href="/#tariffs">{t("plans")}</Link>
           <Link href="/#services">{t("services")}</Link>
           <Link href="/#faq">{t("questions")}</Link>
+          {signedIn ? (
+            <Link href="/accounts/">{t("account")}</Link>
+          ) : (
+            <Link href="/accounts/login/">{t("signIn")}</Link>
+          )}
           <Link className="btn btn--sand btn--sm" href="/#tariffs">
             {t("join")}
           </Link>

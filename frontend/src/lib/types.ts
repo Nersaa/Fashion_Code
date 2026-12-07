@@ -107,6 +107,9 @@ export type TelegramStatus = {
   linked: boolean;
   username: string;
   in_channel: boolean;
+  /** Services: the same button passes the buyer's Telegram to the stylist */
+  orders_enabled: boolean;
+  has_order: boolean;
 };
 
 export type PaymentStatus = {

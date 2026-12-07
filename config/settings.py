@@ -24,6 +24,9 @@ SITE_URL = env("SITE_URL", default="http://localhost:3000").rstrip("/")
 # The browser reaches Django through the Next.js server (same origin), so form posts carry
 # the site's Origin. It has to be trusted for CSRF checks, in the admin as well.
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[]) or [SITE_URL]
+if DEBUG and "//localhost:" in SITE_URL:
+    # Locally the site also opens as 127.0.0.1
+    CSRF_TRUSTED_ORIGINS.append(SITE_URL.replace("//localhost:", "//127.0.0.1:"))
 BOOKING_URL = env("BOOKING_URL", default="")  # Cal.com / Calendly link for consultations
 
 # Publish the editor's lookbooks without moderation (by default the owner approves them)
@@ -39,6 +42,11 @@ TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 TELEGRAM_BOT_USERNAME = env("TELEGRAM_BOT_USERNAME", default="")  # optional: asked from Telegram otherwise
 TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID", default="")  # e.g. -1001234567890; `manage.py telegram_bot --check`
 TELEGRAM_WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET", default="")  # only on the server, with --set-webhook
+# Where the bot reports paid services: the stylist's chat with the bot or a private group (/chatid tells the ID)
+TELEGRAM_ORDERS_CHAT_ID = env("TELEGRAM_ORDERS_CHAT_ID", default="")
+TELEGRAM_ORDERS_LANGUAGE = env("TELEGRAM_ORDERS_LANGUAGE", default="ru")  # language of those reports
+# The stylist's @username: buyers without a Telegram username are asked to write first
+TELEGRAM_STYLIST_USERNAME = env("TELEGRAM_STYLIST_USERNAME", default="")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -101,6 +109,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "apps.accounts.validators.NotCurrentPasswordValidator"},
 ]
 
 # --- API for the Next.js site ---------------------------------------------------
@@ -161,7 +170,9 @@ EMAIL_HOST = env("EMAIL_HOST", default="")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)  # port 587
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)  # port 465 instead (then EMAIL_USE_TLS=False)
+EMAIL_TIMEOUT = 15  # seconds: a stuck mail server must not hang the request
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@localhost")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 ADMINS = env.list("ADMIN_EMAILS", default=[])

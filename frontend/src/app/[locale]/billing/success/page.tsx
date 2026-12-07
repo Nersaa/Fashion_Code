@@ -15,9 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
 // Stripe sends the buyer here after paying, with ?session_id=...
 export default async function PaymentSuccessPage({ searchParams }: PageProps<"/[locale]/billing/success">) {
   const sessionId = ((await searchParams).session_id as string | undefined) ?? "";
-  const [status, t, common, locale] = await Promise.all([
+  const [status, t, tg, common, locale] = await Promise.all([
     apiGetSignedIn<PaymentStatus>("payment-status/", { session_id: sessionId }),
     getTranslations("success"),
+    getTranslations("telegram"),
     getTranslations("common"),
     getLocale(),
   ]);
@@ -45,6 +46,12 @@ export default async function PaymentSuccessPage({ searchParams }: PageProps<"/[
                 ) : (
                   <p>{t("willWrite", { email: status.email })}</p>
                 )}
+                {status.telegram.orders_enabled ? (
+                  <div className="patch">
+                    <h2 className="h3">{tg("orderTitle")}</h2>
+                    <TelegramAccess status={status.telegram} purpose="order" />
+                  </div>
+                ) : null}
               </>
             ) : status.has_access ? (
               <>

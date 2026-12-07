@@ -21,7 +21,7 @@ class Product(models.Model):
         DIGITAL = "digital", "Digital product"
         PASS = "pass", "Access for a period (one-time payment)"
 
-    # Kinds where a person does the work: the owner gets an email after payment
+    # Kinds where a person does the work: the stylist gets a Telegram message (and the owner an email) after payment
     SERVICE_KINDS = (Kind.PERSONAL, Kind.SERVICE)
 
     name_en = models.CharField("name (EN)", max_length=120, blank=True)
@@ -153,6 +153,10 @@ class Order(models.Model):
     stripe_payment_intent_id = models.CharField(max_length=255, blank=True, db_index=True)
     paid_at = models.DateTimeField("paid at", null=True, blank=True)
     access_until = models.DateTimeField("access until", null=True, blank=True)
+    contact_sent_at = models.DateTimeField(
+        "Telegram sent to the stylist", null=True, blank=True,
+        help_text="When the bot told the stylist the buyer's Telegram (services only).",
+    )
     created_at = models.DateTimeField("created", auto_now_add=True)
 
     class Meta:

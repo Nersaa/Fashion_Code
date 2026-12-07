@@ -78,7 +78,7 @@ Each look has a tier:
 | Email sign-up, sign-in, password reset, account page | `apps/accounts/`, `apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `apps/core/` |
 | Legal pages: terms, privacy, refunds, cookies (drafts) | `frontend/src/app/[locale]/{terms,privacy,refunds,cookies}/` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin (84) | `apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin (92) | `apps/*/tests.py` |
 
 ## Design
 
@@ -244,8 +244,23 @@ Stripe before removing anyone, so a lost webhook never removes a paying member.
 On the server: Dashboard > Developers > Webhooks, endpoint `https://your-domain/billing/webhook/stripe/`,
 events `checkout.session.*`, `customer.subscription.*`, `charge.refunded`.
 
-After a paid personal styling or one-off service the owner gets an email (`ADMIN_EMAILS`), and the
-success page offers `BOOKING_URL` if it is set.
+After a paid personal styling or one-off service the stylist gets a Telegram message with the
+buyer's Telegram ([Paid services in Telegram](#paid-services-in-telegram)), the owner gets an email
+(`ADMIN_EMAILS`), and the success page offers `BOOKING_URL` if it is set.
+
+## Email
+
+Emails carry password reset links (the site: "Forgot your password?") and alerts to `ADMIN_EMAILS`.
+They go out in the language the visitor used on the site. By default they are only printed to the
+console. To send them for real, set the SMTP block in `.env` (see `.env.example`):
+
+- before there is a domain: a separate Gmail account for the project with an app password
+  (`smtp.gmail.com`, port 587), up to about 500 emails a day;
+- with a domain: Brevo, Postmark or Resend, sending from an address on the domain (add the SPF and
+  DKIM records they give, so emails don't land in spam).
+
+Check with `python manage.py sendtestemail someone@example.com`. If the mail server fails, the site
+still answers and the error is logged.
 
 ## Telegram channel
 
@@ -277,6 +292,22 @@ Setup:
 
 The admin shows who is linked and who is in the channel: **Telegram channel > Telegram members**.
 
+### Paid services in Telegram
+
+1. A personal styling or one-off service is paid. The bot posts to `TELEGRAM_ORDERS_CHAT_ID`:
+   order number, service, amount, email, a link to the order in the admin and the buyer's Telegram
+   if their account is already linked.
+2. Otherwise the success page (and the account) shows "Contact the stylist in Telegram". It is the
+   same one-time `/start` link as for the channel. When the buyer opens it, the bot posts their
+   @username to the stylist and tells the buyer the stylist will write to them. The username comes
+   from Telegram itself, so it can't be mistyped.
+3. A buyer without a Telegram username can't be written to first. If `TELEGRAM_STYLIST_USERNAME` is
+   set, the bot asks them to write to the stylist and gives a button for it.
+
+Setup: the stylist presses Start in the bot (or creates a private group with the bot), sends
+`/chatid` there and puts the answer into `TELEGRAM_ORDERS_CHAT_ID`. `TELEGRAM_ORDERS_LANGUAGE` sets
+the language of these posts (`ru` by default). `manage.py telegram_bot --check` shows where they go.
+
 ## Project layout
 
 ```
@@ -292,7 +323,8 @@ apps/core/                languages: content fallback, slugs, admin and API lang
 apps/accounts/            users (email login), sign-up form
 apps/lookbooks/           looks, pieces, clicks, shop redirects, admin and moderation, demo data
 apps/billing/             plans, services, products, orders, subscriptions, Stripe
-apps/telegram/            the bot: account linking, channel invites, removal when access ends
+apps/telegram/            the bot: account linking, channel invites, removal when access ends,
+                          paid services reported to the stylist
 apps/pages/               stylist profile, screenshots
 templates/registration/   the password reset email
 locale/                   ru and uk translations of the Django texts
@@ -307,5 +339,5 @@ locale/                   ru and uk translations of the Django texts
    `PRIVATE_MEDIA_X_ACCEL=True` so nginx serves private photos, Postgres backups.
    nginx can send `/api/`, `/admin/`, `/static/`, `/media/`, `/private-media/`, `/go/` and
    `/billing/webhook/`, `/telegram/webhook/` straight to Django and everything else to the Next.js server.
-5. Email (SMTP, for example Brevo or Postmark) for password resets and notifications.
+5. Email from an address on the domain (Brevo, Postmark or Resend), see [Email](#email).
 6. Digital products (style test and the methodology products) once their content is recorded.

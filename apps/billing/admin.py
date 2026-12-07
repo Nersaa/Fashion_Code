@@ -27,15 +27,23 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "product", "status", "amount", "currency", "paid_at", "access_until")
+    list_display = ("id", "user", "telegram", "product", "status", "amount", "currency", "paid_at", "access_until")
     list_filter = ("status", "product")
-    search_fields = ("user__email", "stripe_checkout_session_id", "stripe_payment_intent_id")
+    search_fields = ("user__email", "user__telegram__username", "stripe_checkout_session_id", "stripe_payment_intent_id")
     date_hierarchy = "created_at"
     readonly_fields = (
-        "user", "product", "amount", "currency", "stripe_checkout_session_id",
-        "stripe_payment_intent_id", "paid_at", "created_at",
+        "user", "telegram", "product", "amount", "currency", "stripe_checkout_session_id",
+        "stripe_payment_intent_id", "paid_at", "contact_sent_at", "created_at",
     )
-    list_select_related = ("user", "product")
+    list_select_related = ("user", "user__telegram", "product")
+
+    @admin.display(description="Telegram")
+    def telegram(self, order):
+        """The buyer's Telegram, once they linked it through the bot."""
+        member = getattr(order.user, "telegram", None)
+        if member is None or not member.is_linked:
+            return "—"
+        return f"@{member.username}" if member.username else f"id {member.telegram_id}"
 
 
 @admin.register(Subscription)

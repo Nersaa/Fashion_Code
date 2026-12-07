@@ -1,4 +1,5 @@
-"""Closes channel access as soon as Stripe reports that it has ended (cancelled, unpaid, refunded)."""
+"""Closes channel access as soon as Stripe reports that it has ended (cancelled, unpaid, refunded),
+and tells the stylist about paid services."""
 import logging
 
 from django.db import transaction
@@ -6,6 +7,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from apps.billing.models import Order, Subscription
+from apps.billing.signals import order_paid
 
 from .bot import TelegramError
 from .models import TelegramMember
@@ -43,3 +45,27 @@ def order_changed(sender, instance, **kwargs):
         user_id=instance.user_id, in_channel=True
     ).exists():
         _check_later(instance.user_id)
+
+
+@receiver(order_paid)
+def service_paid(sender, order, **kwargs):
+    if not order.product.is_service:
+        return
+    order_id = order.pk
+
+    def send():
+        from .orders import notify_paid
+        from .services import tell_buyer
+
+        paid = Order.objects.select_related("product", "user").get(pk=order_id)
+        try:
+            notify_paid(paid)
+        except TelegramError:
+            # The order is in the admin and in the email to the owner either way
+            log.exception("Could not tell the stylist about order #%s", order_id)
+            return
+        member = TelegramMember.objects.filter(user_id=paid.user_id, telegram_id__isnull=False).first()
+        if member:
+            tell_buyer(member)
+
+    transaction.on_commit(send)

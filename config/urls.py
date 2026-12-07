@@ -5,7 +5,8 @@ Stripe and Telegram webhooks. The public pages themselves are the Next.js app in
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.http import HttpResponseRedirect
+from django.urls import include, path, re_path
 
 from apps.billing import views as billing_views
 from apps.lookbooks import views as lookbook_views
@@ -26,3 +27,10 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+    def to_site(request, rest=""):
+        """Locally someone may open Django's port (:8000) by mistake: the pages live on the Next.js site."""
+        query = f"?{request.META['QUERY_STRING']}" if request.META.get("QUERY_STRING") else ""
+        return HttpResponseRedirect(f"{settings.SITE_URL}/{rest}{query}")
+
+    urlpatterns += [re_path(r"^(?P<rest>(?!api/|admin/|static/|media/).*)$", to_site)]

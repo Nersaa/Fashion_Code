@@ -52,7 +52,10 @@ def bot_username() -> str:
     return name
 
 
-def send_message(chat_id, text, button=None):
-    """button = (label, url) adds one link button under the message."""
+def send_message(chat_id, text, button=None, parse_mode=None):
+    """button = (label, url) adds one link button under the message. parse_mode="HTML" for markup."""
     markup = {"inline_keyboard": [[{"text": button[0], "url": button[1]}]]} if button else None
-    return call("sendMessage", chat_id=chat_id, text=text, reply_markup=markup, link_preview_options={"is_disabled": True})
+    return call(
+        "sendMessage", chat_id=chat_id, text=text, reply_markup=markup, parse_mode=parse_mode,
+        link_preview_options={"is_disabled": True},
+    )

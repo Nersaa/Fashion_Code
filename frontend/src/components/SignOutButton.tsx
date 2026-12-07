@@ -6,14 +6,14 @@ import { useState } from "react";
 
 import { post } from "@/lib/client";
 
-export function SignOutButton({ label }: { label: string }) {
+export function SignOutButton({ label, className = "linklike" }: { label: string; className?: string }) {
   const locale = useLocale();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
     <button
       type="button"
-      className="linklike"
+      className={className}
       disabled={busy}
       onClick={async () => {
         setBusy(true);

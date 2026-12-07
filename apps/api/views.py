@@ -36,6 +36,7 @@ from apps.core.frontend import current_language, frontend_url
 from apps.lookbooks.models import Lookbook
 from apps.pages.models import Profile, Screenshot
 from apps.telegram.bot import TelegramError, bot_configured
+from apps.telegram.orders import has_paid_service, orders_configured
 from apps.telegram.services import link_url, status_for
 
 from .serializers import (
@@ -283,10 +284,12 @@ def portal(request):
 @api_view(["POST"])
 def telegram_link(request):
     """t.me link that opens our bot with a one-time code: the bot ties the Telegram account
-    to this site account and sends the personal invite to the channel."""
+    to this site account, sends the personal invite to the channel and passes the Telegram
+    of a service buyer to the stylist."""
     if not request.user.is_authenticated:
         return _sign_in_first()
-    if not has_premium_access(request.user):
+    buyer = orders_configured() and has_paid_service(request.user)
+    if not (has_premium_access(request.user) or buyer):
         return _detail(_("The channel opens with an active subscription."), 403, code="no_access")
     if not bot_configured():
         return _detail(_("The Telegram bot isn't connected yet. Please try again later."), 503, code="telegram_off")

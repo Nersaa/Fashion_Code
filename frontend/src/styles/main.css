@@ -108,6 +108,8 @@ p { margin: 0 0 14px; }
 .link:hover { color: var(--espresso); }
 .link--light { color: var(--cream); }
 .link--light:hover { color: var(--sand); }
+.account-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.account-head p { margin: 0; }
 .linklike { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .back { display: inline-flex; gap: 6px; margin-bottom: 22px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--mute); }
 .back:hover { color: var(--copper); }

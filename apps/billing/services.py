@@ -21,6 +21,7 @@ from django.utils import timezone
 from apps.core.frontend import frontend_url
 
 from .models import Order, Product, Subscription
+from .signals import order_paid
 
 log = logging.getLogger(__name__)
 User = get_user_model()
@@ -184,6 +185,7 @@ def fulfill_order(session: dict, user):
             f"{order.user.email} paid for “{order.product}” (order #{order.pk}). Get in touch to book a time.",
             fail_silently=True,
         )
+    order_paid.send(sender=Order, order=order)
     return order
 
 

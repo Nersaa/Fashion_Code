@@ -38,6 +38,7 @@ class FakeTelegram:
 @override_settings(
     TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_CHAT_ID=CHAT, TELEGRAM_BOT_USERNAME="lab_bot",
     STRIPE_SECRET_KEY="", SITE_URL="https://site.example.com", TELEGRAM_WEBHOOK_SECRET="hook-secret",
+    TELEGRAM_ORDERS_CHAT_ID="",
 )
 class ChannelAccessTests(TestCase):
     def setUp(self):
@@ -97,7 +98,10 @@ class ChannelAccessTests(TestCase):
     def test_account_shows_the_telegram_status(self):
         self.client.force_login(self.user)
         telegram = self.client.get("/api/account/").json()["telegram"]
-        self.assertEqual(telegram, {"enabled": True, "linked": False, "username": "", "in_channel": False})
+        self.assertEqual(telegram, {
+            "enabled": True, "linked": False, "username": "", "in_channel": False,
+            "orders_enabled": False, "has_order": False,
+        })
 
     # --- /start links the account and sends the invite
 
@@ -240,3 +244,121 @@ class ChannelAccessTests(TestCase):
         )
         self.assertEqual(ok.status_code, 200)
         self.assertIn("approveChatJoinRequest", self.tg.methods())
+
+
+ORDERS = "-1009876543210"
+
+
+@override_settings(
+    TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_CHAT_ID=CHAT, TELEGRAM_BOT_USERNAME="lab_bot",
+    TELEGRAM_ORDERS_CHAT_ID=ORDERS, TELEGRAM_ORDERS_LANGUAGE="ru", TELEGRAM_STYLIST_USERNAME="",
+    STRIPE_SECRET_KEY="", SITE_URL="https://site.example.com",
+)
+class ServiceOrderTests(TestCase):
+    """A paid service is reported to the stylist's chat with the buyer's Telegram."""
+
+    def setUp(self):
+        self.tg = FakeTelegram()
+        for target in ("apps.telegram.bot.call", "apps.telegram.services.call"):
+            patcher = mock.patch(target, self.tg)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.service = Product.objects.create(
+            name_en="Wardrobe audit", name_ru="Разбор гардероба", slug="audit", kind=Product.Kind.SERVICE, price=49,
+        )
+        self.user = User.objects.create_user("buyer@example.com", "pass-12345-x")
+        self.order = Order.objects.create(user=self.user, product=self.service, stripe_checkout_session_id="cs_1")
+
+    def _pay(self, order=None):
+        from apps.billing.services import fulfill_order
+
+        order = order or self.order
+        with self.captureOnCommitCallbacks(execute=True):
+            fulfill_order({"id": order.stripe_checkout_session_id, "amount_total": 4900, "currency": "eur"}, self.user)
+        order.refresh_from_db()
+        return order
+
+    def _to(self, chat_id):
+        return [m for m in self.tg.messages() if str(m["chat_id"]) == str(chat_id)]
+
+    def _start_with_code(self, username="buyer_tg"):
+        self.client.force_login(self.user)
+        resp = self.client.post("/api/telegram/link/", content_type="application/json", HTTP_X_LANGUAGE="ru")
+        self.assertEqual(resp.status_code, 200)  # a service buyer gets the link without a subscription
+        code = resp.json()["url"].split("=", 1)[1]
+        sender = {"id": TG_ID, "language_code": "ru"}
+        if username:
+            sender["username"] = username
+        handle_update({"update_id": 10, "message": {
+            "chat": {"id": TG_ID, "type": "private"}, "text": f"/start {code}", "from": sender,
+        }})
+
+    def test_paid_service_is_reported_and_the_telegram_follows(self):
+        order = self._pay()
+        [report] = self._to(ORDERS)
+        self.assertEqual(report["parse_mode"], "HTML")
+        self.assertIn(f"#{order.pk}", report["text"])
+        self.assertIn("Разбор гардероба", report["text"])
+        self.assertIn("49.00 EUR", report["text"])
+        self.assertIn("buyer@example.com", report["text"])
+        self.assertIn(f"/admin/billing/order/{order.pk}/change/", report["text"])
+        self.assertIsNone(order.contact_sent_at)
+
+        self._start_with_code()
+        follow_up = self._to(ORDERS)[-1]["text"]
+        self.assertIn("@buyer_tg", follow_up)
+        self.assertIn(f"#{order.pk}", follow_up)
+        order.refresh_from_db()
+        self.assertIsNotNone(order.contact_sent_at)
+        self.assertEqual(len(self._to(TG_ID)), 1)  # the buyer hears the stylist will write
+        self.assertNotIn("createChatInviteLink", self.tg.methods())  # no subscription, no channel
+
+        self._start_with_code()  # pressing the button again doesn't repeat the report
+        self.assertEqual(len(self._to(ORDERS)), 2)
+
+    def test_linked_buyer_is_reported_with_the_tag_at_once(self):
+        TelegramMember.objects.create(user=self.user, telegram_id=TG_ID, username="buyer_tg", linked_at=timezone.now())
+        order = self._pay()
+        self.assertIn("@buyer_tg", self._to(ORDERS)[0]["text"])
+        self.assertIsNotNone(order.contact_sent_at)
+        self.assertEqual(len(self._to(TG_ID)), 1)
+
+    @override_settings(TELEGRAM_STYLIST_USERNAME="anna_stylist")
+    def test_buyer_without_a_username_is_asked_to_write_first(self):
+        self._pay()
+        self._start_with_code(username="")
+        self.assertIn(f"tg://user?id={TG_ID}", self._to(ORDERS)[-1]["text"])
+        reply = self._to(TG_ID)[-1]
+        self.assertIn("@anna_stylist", reply["text"])
+        self.assertEqual(reply["reply_markup"]["inline_keyboard"][0][0]["url"], "https://t.me/anna_stylist")
+
+    def test_html_in_names_is_escaped(self):
+        self.service.name_ru = "Look <b>& more"
+        self.service.save()
+        self._pay()
+        self.assertIn("Look &lt;b&gt;&amp; more", self._to(ORDERS)[0]["text"])
+
+    def test_passes_and_subscriptions_are_not_reported(self):
+        season = Product.objects.create(name_en="Season", slug="season", kind=Product.Kind.PASS, price=29)
+        self._pay(Order.objects.create(user=self.user, product=season, stripe_checkout_session_id="cs_2"))
+        self.assertEqual(self._to(ORDERS), [])
+
+    def test_paying_twice_reports_once(self):
+        self._pay()
+        self._pay()
+        self.assertEqual(len(self._to(ORDERS)), 1)
+
+    @override_settings(TELEGRAM_ORDERS_CHAT_ID="")
+    def test_without_an_orders_chat_nothing_is_sent_and_buyers_get_no_link(self):
+        self._pay()
+        self.assertEqual(self.tg.calls, [])
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post("/api/telegram/link/").status_code, 403)
+        status = self.client.get("/api/account/").json()["telegram"]
+        self.assertEqual((status["orders_enabled"], status["has_order"]), (False, True))
+
+    def test_chatid_answers_in_any_chat(self):
+        handle_update({"update_id": 11, "message": {
+            "chat": {"id": -100555, "type": "supergroup"}, "text": "/chatid@lab_bot", "from": {"id": 1},
+        }})
+        self.assertIn("-100555", self._to(-100555)[0]["text"])

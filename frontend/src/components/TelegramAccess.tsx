@@ -8,27 +8,38 @@ import type { TelegramStatus } from "@/lib/types";
 
 import { Errors } from "./forms";
 
-/** The way into the closed channel: opens our bot with a one-time code, and the bot sends
- *  a personal invite that lets in only this member's Telegram account. */
-export function TelegramAccess({ status }: { status: TelegramStatus }) {
+/** Opens our bot with a one-time code. purpose="channel": the bot sends a personal invite that
+ *  lets in only this member's Telegram account. purpose="order": the bot passes the buyer's
+ *  Telegram to the stylist, who writes to them there. */
+export function TelegramAccess({
+  status,
+  purpose = "channel",
+}: {
+  status: TelegramStatus;
+  purpose?: "channel" | "order";
+}) {
   const t = useTranslations("telegram");
   const common = useTranslations("common");
   const locale = useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!status.enabled) {
-    return <p className="muted">{t("soon")}</p>;
+  const forOrder = purpose === "order";
+  if (forOrder ? !status.orders_enabled : !status.enabled) {
+    return forOrder ? null : <p className="muted">{t("soon")}</p>;
   }
+  const done = forOrder ? status.linked : status.in_channel;
 
   return (
     <div className="telegram">
-      <p>{status.in_channel ? t("inChannel") : t("lead")}</p>
-      {status.username ? <p className="muted small">{t("linkedAs", { username: status.username })}</p> : null}
+      <p>{forOrder ? t("orderLead") : status.in_channel ? t("inChannel") : t("lead")}</p>
+      {status.username ? (
+        <p className="muted small">{t(forOrder ? "orderLinked" : "linkedAs", { username: status.username })}</p>
+      ) : null}
       <div className="form-inline">
         <button
           type="button"
-          className={status.in_channel ? "btn btn--line" : "btn"}
+          className={done ? "btn btn--line" : "btn"}
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -42,11 +53,11 @@ export function TelegramAccess({ status }: { status: TelegramStatus }) {
             setError(result.detail ?? common("error"));
           }}
         >
-          {status.in_channel ? t("again") : t("button")}
+          {forOrder ? t("orderButton") : status.in_channel ? t("again") : t("button")}
         </button>
         <Errors messages={error ? [error] : undefined} />
       </div>
-      <p className="muted small">{t("note")}</p>
+      {forOrder ? null : <p className="muted small">{t("note")}</p>}
     </div>
   );
 }

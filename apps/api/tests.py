@@ -118,3 +118,19 @@ class PasswordResetTests(TestCase):
         resp = post(self.client, "/api/auth/password-reset/confirm/", data)
         self.assertEqual(resp.status_code, 400)
         self.assertIn("new_password2", resp.json()["errors"])
+
+    def test_the_old_password_is_refused(self):
+        _, uid, token = self._link()
+        data = {"uid": uid, "token": token, "new_password1": "old-pass-12345", "new_password2": "old-pass-12345"}
+        resp = post(self.client, "/api/auth/password-reset/confirm/", data, HTTP_X_LANGUAGE="ru")
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("Новый пароль должен отличаться от текущего.", resp.json()["errors"]["new_password2"])
+        # The link still works, so a different password can be set right away
+        self.assertTrue(self.client.get("/api/auth/password-reset/check/", {"uid": uid, "token": token}).json()["valid"])
+
+    def test_sign_up_is_not_affected(self):
+        resp = post(self.client, "/api/auth/signup/", {
+            "email": "new@example.com", "password1": "old-pass-12345", "password2": "old-pass-12345",
+            "accept_terms": True,
+        })
+        self.assertEqual(resp.status_code, 201, resp.content)
