@@ -603,3 +603,93 @@ class ServiceOrderTests(TestCase):
             "chat": {"id": -100555, "type": "supergroup"}, "text": "/chatid@lab_bot", "from": {"id": 1},
         }})
         self.assertIn("-100555", self._to(-100555)[0]["text"])
+
+
+@override_settings(
+    TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_CHAT_ID=CHAT, TELEGRAM_BOT_USERNAME="lab_bot",
+    STRIPE_SECRET_KEY="sk_test_x", SITE_URL="https://site.example.com", TELEGRAM_ORDERS_CHAT_ID="",
+)
+class SubscriptionAdminTests(TestCase):
+    """The stylist ends a subscription from the admin: Stripe and the channel follow."""
+
+    def setUp(self):
+        self.tg = FakeTelegram()
+        for target in ("apps.telegram.bot.call", "apps.telegram.services.call", "apps.telegram.menu.call"):
+            patcher = mock.patch(target, self.tg)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.stripe = mock.MagicMock()
+        patcher = mock.patch("apps.billing.services.get_client", return_value=self.stripe)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.product = Product.objects.create(
+            name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, price=9, stripe_price_id="price_x"
+        )
+        self.user = User.objects.create_user("member@example.com", "pass-12345-x")
+        self.end = timezone.now() + timedelta(days=20)
+        self.sub = Subscription.objects.create(
+            user=self.user, product=self.product, stripe_subscription_id="sub_1", stripe_customer_id="cus_1",
+            status="active", current_period_end=self.end,
+        )
+        TelegramMember.objects.create(
+            user=self.user, telegram_id=TG_ID, linked_at=timezone.now(), in_channel=True, language="ru"
+        )
+        self.admin = User.objects.create_superuser("owner@example.com", "pass-12345-x")
+        self.client.force_login(self.admin)
+
+    def _stripe_answers(self, status="active", cancel_at_period_end=False):
+        answer = mock.MagicMock()
+        answer.to_dict.return_value = {
+            "id": "sub_1", "customer": "cus_1", "status": status, "cancel_at_period_end": cancel_at_period_end,
+            "metadata": {"user_id": str(self.user.pk), "product_id": str(self.product.pk)},
+            "items": {"data": [{"current_period_end": int(self.end.timestamp()), "price": "price_x"}]},
+        }
+        return answer
+
+    def _act(self, action, ids, url="/admin/accounts/user/", confirm=True):
+        data = {"action": action, "_selected_action": [str(i) for i in ids]}
+        if confirm:
+            data["post"] = "yes"
+        return self.client.post(url, data, follow=confirm)
+
+    def test_cancel_now_asks_first_then_removes_from_the_channel(self):
+        self.stripe.v1.subscriptions.cancel.return_value = self._stripe_answers(status="canceled")
+        page = self._act("cancel_now", [self.user.pk], confirm=False)
+        self.assertContains(page, "Yes, cancel now")
+        self.assertContains(page, "member@example.com")
+        self.stripe.v1.subscriptions.cancel.assert_not_called()
+
+        with self.captureOnCommitCallbacks(execute=True):
+            done = self._act("cancel_now", [self.user.pk])
+        self.stripe.v1.subscriptions.cancel.assert_called_once_with("sub_1")
+        self.assertEqual(Subscription.objects.get(pk=self.sub.pk).status, "canceled")
+        self.assertIn("banChatMember", self.tg.methods())
+        self.assertFalse(TelegramMember.objects.get(user=self.user).in_channel)
+        self.assertContains(done, "removed from the Telegram channel")
+
+    def test_cancel_at_period_end_keeps_the_channel(self):
+        self.stripe.v1.subscriptions.update.return_value = self._stripe_answers(cancel_at_period_end=True)
+        done = self._act("cancel_at_period_end", [self.sub.pk], url="/admin/billing/subscription/")
+        self.stripe.v1.subscriptions.update.assert_called_once_with("sub_1", params={"cancel_at_period_end": True})
+        self.assertTrue(Subscription.objects.get(pk=self.sub.pk).cancel_at_period_end)
+        self.assertNotIn("banChatMember", self.tg.methods())
+        self.assertContains(done, "won&#x27;t renew")
+
+    def test_resume_undoes_the_cancellation(self):
+        Subscription.objects.filter(pk=self.sub.pk).update(cancel_at_period_end=True)
+        self.stripe.v1.subscriptions.update.return_value = self._stripe_answers()
+        self._act("resume", [self.user.pk])
+        self.stripe.v1.subscriptions.update.assert_called_once_with("sub_1", params={"cancel_at_period_end": False})
+        self.assertFalse(Subscription.objects.get(pk=self.sub.pk).cancel_at_period_end)
+
+    def test_nothing_to_cancel(self):
+        other = User.objects.create_user("free@example.com", "pass-12345-x")
+        done = self._act("cancel_now", [other.pk], confirm=False)
+        self.assertEqual(done.status_code, 302)
+        self.stripe.v1.subscriptions.cancel.assert_not_called()
+
+    def test_a_member_with_an_active_subscription_cant_be_deleted(self):
+        self.assertEqual(self.client.get(f"/admin/accounts/user/{self.user.pk}/delete/").status_code, 403)
+        Subscription.objects.filter(pk=self.sub.pk).update(status="canceled")
+        self.assertEqual(self.client.get(f"/admin/accounts/user/{self.user.pk}/delete/").status_code, 200)

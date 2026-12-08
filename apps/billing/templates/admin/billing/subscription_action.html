@@ -1,0 +1,34 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls l10n static %}
+
+{% block extrahead %}{{ block.super }}<script src="{% static 'admin/js/cancel.js' %}" async></script>{% endblock %}
+{% block bodyclass %}{{ block.super }} delete-confirmation{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<p>{{ explanation }}</p>
+<table>
+  <thead><tr><th>Member</th><th>Plan</th><th>Paid until</th><th>Renews</th><th>Telegram</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr><td>{{ row.user }}</td><td>{{ row.plan }}</td><td>{{ row.until }}</td><td>{{ row.renews }}</td><td>{{ row.telegram }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post">{% csrf_token %}
+  <div>
+  {% for obj in queryset %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk|unlocalize }}">{% endfor %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="post" value="yes">
+  <input type="submit" value="{{ confirm }}">
+  <a href="#" class="button cancel-link">No, go back</a>
+  </div>
+</form>
+{% endblock %}

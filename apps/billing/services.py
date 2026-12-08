@@ -234,6 +234,33 @@ def refresh_subscriptions(user):
         sync_subscription(sub.to_dict())
 
 
+def cancel_subscription(sub: Subscription, *, now: bool) -> Subscription:
+    """Cancels a member's subscription in Stripe (from the admin) and mirrors the result here.
+    now=True ends it at once: saving it fires the signal that removes the member from the
+    channel. now=False stops renewal; access lasts until the paid period ends."""
+    client = get_client()
+    try:
+        if now:
+            data = client.v1.subscriptions.cancel(sub.stripe_subscription_id)
+        else:
+            data = client.v1.subscriptions.update(sub.stripe_subscription_id, params={"cancel_at_period_end": True})
+    except stripe.InvalidRequestError as exc:
+        if getattr(exc, "code", "") != "resource_missing":
+            raise
+        # Already gone in Stripe (e.g. deleted in the Dashboard): mirror that here
+        sub.status = "canceled"
+        sub.save(update_fields=["status", "updated_at"])
+        return sub
+    return sync_subscription(data.to_dict()) or sub
+
+
+def resume_subscription(sub: Subscription) -> Subscription:
+    """Undoes a cancellation at period end: the subscription renews again."""
+    client = get_client()
+    data = client.v1.subscriptions.update(sub.stripe_subscription_id, params={"cancel_at_period_end": False})
+    return sync_subscription(data.to_dict()) or sub
+
+
 def handle_charge_refunded(charge: dict):
     if not charge.get("refunded"):
         return  # partial refund: access stays

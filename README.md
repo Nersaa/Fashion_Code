@@ -82,7 +82,7 @@ Each look has a tier:
 | Email sign-up, sign-in, password reset, account page | `apps/accounts/`, `apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `apps/core/` |
 | Legal pages: terms, privacy, refunds, cookies (drafts) | `frontend/src/app/[locale]/{terms,privacy,refunds,cookies}/` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu (113) | `apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions (118) | `apps/*/tests.py` |
 
 ## Design
 
@@ -251,6 +251,21 @@ events `checkout.session.*`, `customer.subscription.*`, `charge.refunded`.
 After a paid personal styling or one-off service the stylist gets a Telegram message with the
 buyer's Telegram ([Paid services in Telegram](#paid-services-in-telegram)), the owner gets an email
 (`ADMIN_EMAILS`), and the success page offers `BOOKING_URL` if it is set.
+
+### Ending someone's subscription
+
+No need to open Stripe: in the admin, **Users** (or **Subscriptions**), tick the person, pick an
+action and confirm on the next page:
+
+- **Cancel subscription now and remove from the Telegram channel**: Stripe stops charging, access
+  ends, the bot removes the member from the channel and tells them;
+- **Cancel subscription at the end of the paid period**: no renewal, access lasts until “Paid until”,
+  then the bot removes them;
+- **Resume subscription**: undoes the previous one while the period is still running.
+
+Money isn't refunded by these actions; refunds are made in the Stripe Dashboard (the member
+then loses access too). A user with an active subscription can't be deleted: deleting would leave
+Stripe charging and the person in the channel, so cancel first.
 
 ## Email
 

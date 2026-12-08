@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from .admin_actions import actions_for
 from .models import Order, Product, StripeEvent, Subscription
 
 
@@ -52,6 +53,8 @@ class SubscriptionAdmin(admin.ModelAdmin):
     list_filter = ("status", "cancel_at_period_end")
     search_fields = ("user__email", "stripe_subscription_id", "stripe_customer_id")
     readonly_fields = [f.name for f in Subscription._meta.fields]
+    # Tick a subscription, pick an action, confirm: Stripe and the Telegram channel follow
+    actions = actions_for(lambda queryset: queryset)
 
 
 @admin.register(StripeEvent)
