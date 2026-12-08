@@ -42,6 +42,8 @@ TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 TELEGRAM_BOT_USERNAME = env("TELEGRAM_BOT_USERNAME", default="")  # optional: asked from Telegram otherwise
 TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID", default="")  # e.g. -1001234567890; `manage.py telegram_bot --check`
 TELEGRAM_WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET", default="")  # only on the server, with --set-webhook
+# With DEBUG, `manage.py runserver` also runs the bot (long polling); False to run `manage.py telegram_bot` yourself
+TELEGRAM_POLL_WITH_RUNSERVER = env.bool("TELEGRAM_POLL_WITH_RUNSERVER", default=True)
 # Where the bot reports paid services: the stylist's chat with the bot or a private group (/chatid tells the ID)
 TELEGRAM_ORDERS_CHAT_ID = env("TELEGRAM_ORDERS_CHAT_ID", default="")
 TELEGRAM_ORDERS_LANGUAGE = env("TELEGRAM_ORDERS_LANGUAGE", default="ru")  # language of those reports

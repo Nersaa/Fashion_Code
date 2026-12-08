@@ -10,6 +10,10 @@ to it with one subscription, Smart.
 The site speaks English, Russian and Ukrainian. The admin, where the stylist and the editor
 upload content and the owner moderates it, is in English.
 
+**Proprietary.** © 2026 Mykyta Kostiukov, all rights reserved. The code is public to show the
+author's work: you may read it and run it locally to evaluate it, but copying, reusing or hosting
+any part of it needs written permission. See [License](#license).
+
 Two parts:
 
 - **`frontend/`**: the public site, Next.js 16 with TypeScript (App Router, React Server Components).
@@ -20,7 +24,7 @@ Two parts:
 browser ──> Next.js :3000 ──── pages are rendered here, data comes from /api/
                 │
                 └─ /api/, /admin/, /media/, /private-media/, /go/, /static/,
-                   /billing/webhook/, /telegram/webhook/  ──> Django :8000
+                   /billing/webhook/, /telegram/webhook/, /telegram/paid/  ──> Django :8000
 ```
 
 The browser only talks to the site's own address. Next.js passes those paths on to Django, so the
@@ -78,7 +82,7 @@ Each look has a tier:
 | Email sign-up, sign-in, password reset, account page | `apps/accounts/`, `apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `apps/core/` |
 | Legal pages: terms, privacy, refunds, cookies (drafts) | `frontend/src/app/[locale]/{terms,privacy,refunds,cookies}/` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin (92) | `apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu (113) | `apps/*/tests.py` |
 
 ## Design
 
@@ -285,12 +289,34 @@ Setup:
    bot sees: put the channel's ID (`-100…`) into `TELEGRAM_CHAT_ID` and run `--check` again; it checks
    the bot's rights.
 4. Run the bot:
-   - locally: `python manage.py telegram_bot` (long polling; also removes expired members hourly);
+   - locally: nothing to do, `manage.py runserver` runs the bot too (long polling; it also removes
+     expired members hourly). To run it on its own instead, set `TELEGRAM_POLL_WITH_RUNSERVER=False`
+     and start `python manage.py telegram_bot`; only one copy may poll at a time;
    - on the server: set `TELEGRAM_WEBHOOK_SECRET` and run `manage.py telegram_bot --set-webhook` once
      (Telegram then posts to `https://your-domain/telegram/webhook/`), plus a daily cron with
      `manage.py telegram_cleanup`.
 
 The admin shows who is linked and who is in the channel: **Telegram channel > Telegram members**.
+
+### The bot's menu and paying in Telegram
+
+The bot has a menu (Telegram's menu button and `/menu`): **My subscription** (until when, renewal,
+purchases, a new link to the channel), **Plans and services** and **Site and contacts**.
+
+Plans open by section (the channel, personal styling, one-off services). Each plan has a card with
+the price, what's included and the terms. A member whose Telegram is linked to a site account
+presses **I accept, pay**: the bot creates a Stripe Checkout page for that account, the same as the
+site does, and shows a button to it. After paying, Stripe sends the buyer to `/telegram/paid/`,
+which checks the payment with Stripe and sends them back to the bot. For the subscription the bot
+sends the link to the channel at once; services are reported as below. A Telegram that isn't linked
+yet gets a link to the plan's page on the site.
+
+Any signed-in account can link its Telegram: without a purchase the account page shows
+**Connect Telegram**, and after the same one-time `/start` link the bot offers the plans to pay
+right there. The channel invite still needs active access.
+
+Telegram's own payments aren't used: digital goods there must be paid in Telegram Stars, and
+receipts, refunds and the customer portal would no longer be in one place (Stripe).
 
 ### Paid services in Telegram
 
@@ -338,6 +364,15 @@ locale/                   ru and uk translations of the Django texts
 4. Deploy: a VPS (Hetzner / OVH / Netcup, about 5–10 €/month), domain, nginx + Let's Encrypt,
    `PRIVATE_MEDIA_X_ACCEL=True` so nginx serves private photos, Postgres backups.
    nginx can send `/api/`, `/admin/`, `/static/`, `/media/`, `/private-media/`, `/go/` and
-   `/billing/webhook/`, `/telegram/webhook/` straight to Django and everything else to the Next.js server.
+   `/billing/webhook/`, `/telegram/webhook/`, `/telegram/paid/` straight to Django and everything else to the Next.js server.
 5. Email from an address on the domain (Brevo, Postmark or Resend), see [Email](#email).
 6. Digital products (style test and the methodology products) once their content is recorded.
+
+## License
+
+Proprietary: © 2026 Mykyta Kostiukov, all rights reserved. [LICENSE](LICENSE) has the full terms.
+In short, anyone may read the code and run it on their own computer to evaluate the author's work
+(for example when hiring); nobody may copy, change, publish, host or reuse any part of it without
+the author's written permission. People the author brings in to work on it may use it only for that
+work. Open-source libraries keep their own licences, and the stylist's photos, texts and name
+belong to their owners.

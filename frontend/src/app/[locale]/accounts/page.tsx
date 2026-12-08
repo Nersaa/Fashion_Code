@@ -57,6 +57,11 @@ export default async function AccountPage() {
           <div className="patch">
             <TelegramAccess status={account.telegram} purpose="order" />
           </div>
+        ) : !account.has_access && account.telegram.bot_enabled ? (
+          // No purchase yet: linking lets the member see plans and pay in the bot
+          <div className="patch">
+            <TelegramAccess status={account.telegram} purpose="bot" />
+          </div>
         ) : null}
 
         {account.subscriptions.length ? (

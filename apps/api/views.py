@@ -36,7 +36,6 @@ from apps.core.frontend import current_language, frontend_url
 from apps.lookbooks.models import Lookbook
 from apps.pages.models import Profile, Screenshot
 from apps.telegram.bot import TelegramError, bot_configured
-from apps.telegram.orders import has_paid_service, orders_configured
 from apps.telegram.services import link_url, status_for
 
 from .serializers import (
@@ -191,7 +190,7 @@ def checkout(request, slug):
     if not item.is_purchasable:
         return _detail(_("Payments for this plan aren't available yet."), 409, code="not_purchasable")
     try:
-        return Response({"url": create_checkout_session(request, item)})
+        return Response({"url": create_checkout_session(request.user, item)})
     except StripeNotConfigured:
         return _detail(_("Payments aren't available yet. Please try again later."), 503, code="payments_off")
     except stripe.StripeError:
@@ -284,13 +283,11 @@ def portal(request):
 @api_view(["POST"])
 def telegram_link(request):
     """t.me link that opens our bot with a one-time code: the bot ties the Telegram account
-    to this site account, sends the personal invite to the channel and passes the Telegram
-    of a service buyer to the stylist."""
+    to this site account. Any account may link: then the bot shows the subscription and takes
+    payments; it sends the invite to the channel only with active access, and passes the
+    Telegram of a service buyer to the stylist."""
     if not request.user.is_authenticated:
         return _sign_in_first()
-    buyer = orders_configured() and has_paid_service(request.user)
-    if not (has_premium_access(request.user) or buyer):
-        return _detail(_("The channel opens with an active subscription."), 403, code="no_access")
     if not bot_configured():
         return _detail(_("The Telegram bot isn't connected yet. Please try again later."), 503, code="telegram_off")
     try:

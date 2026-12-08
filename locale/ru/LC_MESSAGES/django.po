@@ -24,47 +24,43 @@ msgstr "Новый пароль не может совпадать с текущ
 msgid "The new password must differ from the current one."
 msgstr "Новый пароль должен отличаться от текущего."
 
-#: apps/api/views.py:75
+#: apps/api/views.py:74
 msgid "Sign in to continue."
 msgstr "Войдите, чтобы продолжить."
 
-#: apps/api/views.py:189
+#: apps/api/views.py:188 apps/telegram/menu.py:313
 msgid "Your subscription is already active. You can manage it in your account."
 msgstr "Подписка уже активна. Управлять ей можно в кабинете."
 
-#: apps/api/views.py:192
+#: apps/api/views.py:191 apps/telegram/menu.py:316
 msgid "Payments for this plan aren't available yet."
 msgstr "Оплата этого тарифа пока недоступна."
 
-#: apps/api/views.py:276
+#: apps/api/views.py:275
 msgid "There are no payments yet, so there is nothing to manage."
 msgstr "Оплат пока нет, управлять нечем."
 
-#: apps/api/views.py:293
-msgid "The channel opens with an active subscription."
-msgstr "Канал открывается при активной подписке."
-
-#: apps/api/views.py:295
+#: apps/api/views.py:292
 msgid "The Telegram bot isn't connected yet. Please try again later."
 msgstr "Telegram-бот ещё не подключён. Попробуйте позже."
 
-#: apps/api/views.py:378
+#: apps/api/views.py:375
 msgid "This link was already used or has expired. Request a new one."
 msgstr "Ссылка уже использована или устарела. Запросите новую."
 
-#: apps/api/views.py:196
+#: apps/api/views.py:195 apps/telegram/menu.py:346
 msgid "Payments aren't available yet. Please try again later."
 msgstr "Оплата пока недоступна. Попробуйте позже."
 
-#: apps/api/views.py:199
+#: apps/api/views.py:198 apps/telegram/menu.py:349
 msgid "The payment provider didn't accept the request. Please try again later."
 msgstr "Платёжный сервис не принял запрос. Попробуйте позже."
 
-#: apps/api/views.py:281
+#: apps/api/views.py:280
 msgid "Couldn't open payment management. Please try again later."
 msgstr "Не удалось открыть управление оплатой. Попробуйте позже."
 
-#: apps/api/views.py:300
+#: apps/api/views.py:297
 msgid "Telegram isn't answering right now. Please try again in a few minutes."
 msgstr "Telegram сейчас не отвечает. Попробуйте через несколько минут."
 
@@ -140,6 +136,207 @@ msgstr "Лето"
 msgid "Autumn"
 msgstr "Осень"
 
+#: apps/telegram/menu.py:104
+#, python-format
+msgid "from %(price)s"
+msgstr "от %(price)s"
+
+#: apps/telegram/menu.py:115
+msgid "Hi! What would you like to see?"
+msgstr "Здравствуйте! Что хотите посмотреть?"
+
+#: apps/telegram/menu.py:162
+msgid "Subscription"
+msgstr "Подписка"
+
+#: apps/telegram/menu.py:174
+msgid "No active subscription."
+msgstr "Активной подписки нет."
+
+#: apps/telegram/menu.py:197 apps/telegram/menu.py:149
+msgid "Your account"
+msgstr "Ваш кабинет"
+
+#: apps/telegram/menu.py:203
+msgid "Subscription: the closed channel"
+msgstr "Подписка: закрытый канал"
+
+#: apps/telegram/menu.py:204
+msgid "Personal styling"
+msgstr "Личная работа со стилистом"
+
+#: apps/telegram/menu.py:205
+msgid "One-off services"
+msgstr "Разовые услуги"
+
+#: apps/telegram/menu.py:242
+msgid "Plans on the site"
+msgstr "Тарифы на сайте"
+
+#: apps/telegram/menu.py:93 apps/telegram/menu.py:446
+msgid "Menu"
+msgstr "Меню"
+
+#: apps/telegram/menu.py:117
+#, python-format
+msgid "Hi! I'm the bot of %(name)s. Here you can see the plans and services, pay for them and find the site. After you subscribe, I let you into the closed channel."
+msgstr "Привет! Я бот %(name)s. Здесь можно посмотреть тарифы и услуги, оплатить их и найти сайт. После оформления подписки я впущу вас в закрытый канал."
+
+#: apps/telegram/menu.py:122 apps/telegram/menu.py:155 apps/telegram/menu.py:447
+msgid "My subscription"
+msgstr "Моя подписка"
+
+#: apps/telegram/menu.py:122 apps/telegram/menu.py:278 apps/telegram/menu.py:136
+msgid "Plans and services"
+msgstr "Тарифы и услуги"
+
+#: apps/telegram/menu.py:123 apps/telegram/menu.py:449
+msgid "Site and contacts"
+msgstr "Сайт и контакты"
+
+#: apps/telegram/menu.py:132
+#, python-format
+msgid "Your Telegram is linked to the account %(email)s. Now you can choose a plan and pay right here; after paying for the subscription I'll send you the link to the closed channel."
+msgstr "Ваш Telegram привязан к аккаунту %(email)s. Теперь можно выбрать тариф и оплатить прямо здесь; после оплаты подписки я пришлю ссылку в закрытый канал."
+
+#: apps/telegram/menu.py:144
+msgid "This Telegram account isn't linked to an account on the site yet. Sign in on the site and press the Telegram button in your account: then your subscription shows here and you can pay right in the bot."
+msgstr "Этот Telegram пока не привязан к аккаунту на сайте. Войдите на сайте и нажмите кнопку Telegram в личном кабинете: тогда здесь будет видна ваша подписка и можно будет платить прямо в боте."
+
+#: apps/telegram/menu.py:155
+#, python-format
+msgid "Account: %(email)s"
+msgstr "Аккаунт: %(email)s"
+
+#: apps/telegram/menu.py:164
+#, python-format
+msgid "%(plan)s: active."
+msgstr "%(plan)s: активна."
+
+#: apps/telegram/menu.py:172
+msgid "Access to the channel is open."
+msgstr "Доступ к каналу открыт."
+
+#: apps/telegram/menu.py:185
+msgid "Purchases:"
+msgstr "Покупки:"
+
+#: apps/telegram/menu.py:195 apps/telegram/menu.py:194 apps/telegram/services.py:352
+msgid "Subscribe"
+msgstr "Оформить подписку"
+
+#: apps/telegram/menu.py:196
+msgid "Payments, card, cancellation"
+msgstr "Оплата, карта, отмена"
+
+#: apps/telegram/menu.py:236
+msgid "Digital products (style tests and guides) are coming soon."
+msgstr "Цифровые продукты (тесты стиля и гайды) скоро появятся."
+
+#: apps/telegram/menu.py:238
+msgid "Choose a section to see what's included and pay right here."
+msgstr "Выберите раздел: там описано, что входит, и можно оплатить прямо здесь."
+
+#: apps/telegram/menu.py:240
+msgid "Nothing is on sale right now."
+msgstr "Сейчас ничего не продаётся."
+
+#: apps/telegram/menu.py:257
+msgid "Nothing is on sale in this section right now."
+msgstr "В этом разделе сейчас ничего нет."
+
+#: apps/telegram/menu.py:269
+msgid "What's included:"
+msgstr "Что входит:"
+
+#: apps/telegram/menu.py:278
+msgid "Back"
+msgstr "Назад"
+
+#: apps/telegram/menu.py:306
+msgid "To pay right here, link this Telegram to your account on the site: sign in, open your account and press the Telegram button. Or pay on the site."
+msgstr "Чтобы оплатить прямо здесь, привяжите этот Telegram к аккаунту на сайте: войдите, откройте личный кабинет и нажмите кнопку Telegram. Или оплатите на сайте."
+
+#: apps/telegram/menu.py:310 apps/telegram/menu.py:311
+msgid "Pay on the site"
+msgstr "Оплатить на сайте"
+
+#: apps/telegram/menu.py:372
+#, python-format
+msgid "Site: %(url)s"
+msgstr "Сайт: %(url)s"
+
+#: apps/telegram/menu.py:377
+msgid "Open the site"
+msgstr "Открыть сайт"
+
+#: apps/telegram/menu.py:126 apps/telegram/menu.py:192
+msgid "Get the link to the channel"
+msgstr "Получить ссылку в канал"
+
+#: apps/telegram/menu.py:166
+#, python-format
+msgid "%(plan)s: won't renew, access until %(date)s."
+msgstr "%(plan)s: не продлится, доступ до %(date)s."
+
+#: apps/telegram/menu.py:168
+#, python-format
+msgid "%(plan)s: active, renews on %(date)s."
+msgstr "%(plan)s: активна, продлится %(date)s."
+
+#: apps/telegram/menu.py:171
+#, python-format
+msgid "Access to the channel is open until %(date)s."
+msgstr "Доступ к каналу открыт до %(date)s."
+
+#: apps/telegram/menu.py:178
+msgid "You're in the channel."
+msgstr "Вы в канале."
+
+#: apps/telegram/menu.py:178
+msgid "You haven't joined the channel yet."
+msgstr "Вы ещё не вступили в канал."
+
+#: apps/telegram/menu.py:351
+msgid "The payment page is ready. Pay by card on Stripe's secure page; after paying you come back here. The link is valid for 24 hours."
+msgstr "Страница оплаты готова. Оплатите картой на защищённой странице Stripe, после оплаты вы вернётесь сюда. Ссылка действует 24 часа."
+
+#: apps/telegram/menu.py:376 apps/telegram/orders.py:73
+#, python-format
+msgid "Email: %(email)s"
+msgstr "Email: %(email)s"
+
+#: apps/telegram/menu.py:390
+msgid "You're already in the channel."
+msgstr "Вы уже в канале."
+
+#: apps/telegram/menu.py:151 apps/telegram/services.py:274
+msgid "Open my account"
+msgstr "Открыть мой аккаунт"
+
+#: apps/telegram/menu.py:324
+msgid "By pressing the button below you confirm this."
+msgstr "Нажимая кнопку ниже, вы это подтверждаете."
+
+#: apps/telegram/menu.py:355
+#, python-format
+msgid "Pay %(price)s"
+msgstr "Оплатить %(price)s"
+
+#: apps/telegram/menu.py:319
+#, python-format
+msgid "Write to the stylist: @%(stylist)s"
+msgstr "Напишите стилисту: @%(stylist)s"
+
+#: apps/telegram/menu.py:323
+msgid "Terms of service"
+msgstr "Публичная оферта"
+
+#: apps/telegram/menu.py:325
+#, python-format
+msgid "I accept, pay %(price)s"
+msgstr "Принимаю, оплатить %(price)s"
+
 #: apps/telegram/orders.py:49
 msgid "(no username, they were asked to write first)"
 msgstr "(нет username, клиента попросили написать первым)"
@@ -162,11 +359,6 @@ msgstr "Услуга: %(name)s"
 msgid "Paid: %(amount)s"
 msgstr "Оплачено: %(amount)s"
 
-#: apps/telegram/orders.py:73
-#, python-format
-msgid "Email: %(email)s"
-msgstr "Email: %(email)s"
-
 #: apps/telegram/orders.py:74
 msgid "Telegram:"
 msgstr "Telegram:"
@@ -185,76 +377,62 @@ msgstr "Новый заказ #%(number)s"
 msgid "The client %(email)s linked Telegram (orders %(orders)s):"
 msgstr "Клиент %(email)s привязал Telegram (заказы %(orders)s):"
 
-#: apps/telegram/services.py:177
+#: apps/telegram/services.py:181
 msgid "The stylist has your order and your Telegram and will write to you there soon."
 msgstr "Стилист получил ваш заказ и ваш Telegram и скоро напишет вам."
 
-#: apps/telegram/services.py:116
+#: apps/telegram/services.py:120
 msgid "Here is your personal link to the closed channel. It works only for your Telegram account and is valid for 24 hours."
 msgstr "Вот ваша личная ссылка в закрытый канал. Она работает только для вашего аккаунта Telegram и действует 24 часа."
 
-#: apps/telegram/services.py:293 apps/telegram/services.py:338 apps/telegram/services.py:265
-msgid "Subscribe"
-msgstr "Оформить подписку"
+#: apps/telegram/services.py:206
+msgid "Payment received, thank you! Your access to the closed channel is open."
+msgstr "Оплата прошла, спасибо! Доступ к закрытому каналу открыт."
 
-#: apps/telegram/services.py:134
+#: apps/telegram/services.py:138
 msgid "Renew the subscription"
 msgstr "Продлить подписку"
 
-#: apps/telegram/services.py:184
+#: apps/telegram/services.py:188
 msgid "Write to the stylist"
 msgstr "Написать стилисту"
 
-#: apps/telegram/services.py:290
+#: apps/telegram/services.py:309
 msgid "Your Telegram account is linked. The channel isn't connected yet; we will send the link here as soon as it is."
 msgstr "Ваш аккаунт Telegram привязан. Канал ещё не подключён: пришлём ссылку сюда, как только он заработает."
 
-#: apps/telegram/services.py:296
-#, python-format
-msgid "Your Telegram account is linked, but there is no active subscription. Subscribe on the site and the link will come here: %(url)s"
-msgstr "Ваш аккаунт Telegram привязан, но активной подписки нет. Оформите её на сайте, и ссылка придёт сюда: %(url)s"
-
-#: apps/telegram/services.py:306
+#: apps/telegram/services.py:320
 #, python-format
 msgid "The ID of this chat: %(id)s"
 msgstr "ID этого чата: %(id)s"
 
-#: apps/telegram/services.py:341
+#: apps/telegram/services.py:355
 #, python-format
 msgid "There is no active subscription for this Telegram account, so I couldn't let you in. Subscribe on the site: %(url)s"
 msgstr "У этого аккаунта Telegram нет активной подписки, поэтому впустить вас не получилось. Оформите подписку на сайте: %(url)s"
 
-#: apps/telegram/services.py:112
+#: apps/telegram/services.py:116
 msgid "Something went wrong on our side. Please try again in a few minutes."
 msgstr "У нас что-то пошло не так. Попробуйте через несколько минут."
 
-#: apps/telegram/services.py:118
+#: apps/telegram/services.py:122
 msgid "Join the channel"
 msgstr "Вступить в канал"
 
-#: apps/telegram/services.py:137
+#: apps/telegram/services.py:141
 #, python-format
 msgid "Your subscription has ended, so you have been removed from the closed channel. Renew it on the site and come back the same way: %(url)s"
 msgstr "Ваша подписка закончилась, поэтому вы удалены из закрытого канала. Продлите её на сайте и возвращайтесь так же, как в первый раз: %(url)s"
 
-#: apps/telegram/services.py:180
+#: apps/telegram/services.py:184
 #, python-format
 msgid "Your Telegram has no username, so the stylist can't write first. Please write to them yourself: @%(stylist)s"
 msgstr "В вашем Telegram не указано имя пользователя (username), поэтому стилист не сможет написать первым. Напишите, пожалуйста, сами: @%(stylist)s"
 
-#: apps/telegram/services.py:245
-msgid "Open my account"
-msgstr "Открыть мой аккаунт"
-
-#: apps/telegram/services.py:248
+#: apps/telegram/services.py:277
 #, python-format
-msgid "This link has expired or was already used. Open your account on the site and press “Get the link in Telegram” again: %(url)s"
-msgstr "Эта ссылка устарела или уже использована. Откройте аккаунт на сайте и снова нажмите «Получить ссылку в Telegram»: %(url)s"
-
-#: apps/telegram/services.py:268
-#, python-format
-msgid "Hi! I let subscribers into the closed %(name)s channel. Subscribe on the site, then press “Get the link in Telegram” on the payment page or in your account: %(url)s"
-msgstr "Привет! Я впускаю подписчиц в закрытый канал %(name)s. Оформите подписку на сайте, затем нажмите «Получить ссылку в Telegram» на странице оплаты или в аккаунте: %(url)s"
+msgid "This link has expired or was already used. Open your account on the site and press the Telegram button again: %(url)s"
+msgstr "Ссылка устарела или уже использована. Откройте личный кабинет на сайте и снова нажмите кнопку Telegram: %(url)s"
 
 #: templates/registration/password_reset_email.html:1
 msgid "Hello!"

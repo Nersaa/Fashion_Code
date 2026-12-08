@@ -83,16 +83,17 @@ def ensure_customer(client: stripe.StripeClient, user) -> str:
     return customer.id
 
 
-def create_checkout_session(request, product: Product) -> str:
+def create_checkout_session(user, product: Product, *, success_url=None, cancel_url=None, source="site") -> str:
+    """A Stripe Checkout page for this member and plan. The site sends the buyer back to its
+    success page; the Telegram bot passes its own addresses (source="telegram")."""
     client = get_client()
-    user = request.user
-    meta = {"user_id": str(user.pk), "product_id": str(product.pk)}
+    meta = {"user_id": str(user.pk), "product_id": str(product.pk), "source": source}
     params = {
         "mode": product.checkout_mode,
         "customer": ensure_customer(client, user),
         "line_items": [{"price": product.stripe_price_id, "quantity": 1}],
-        "success_url": frontend_url("billing", "success") + "?session_id={CHECKOUT_SESSION_ID}",
-        "cancel_url": frontend_url("billing", "checkout", product.slug),
+        "success_url": success_url or frontend_url("billing", "success") + "?session_id={CHECKOUT_SESSION_ID}",
+        "cancel_url": cancel_url or frontend_url("billing", "checkout", product.slug),
         "client_reference_id": str(user.pk),
         "metadata": meta,
         "allow_promotion_codes": True,

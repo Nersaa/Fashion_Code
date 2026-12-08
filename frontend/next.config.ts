@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
         ...withSlash("go"),
         ...withSlash("billing/webhook"),
         ...withSlash("telegram/webhook"),
+        // Stripe sends buyers who paid from the bot back here; Django checks the payment
+        ...withSlash("telegram/paid"),
         files("static"),
         files("media"),
         files("private-media"),

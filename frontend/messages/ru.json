@@ -244,7 +244,11 @@
     "expiredText": "Ссылка уже использована или устарела. Запросите новую.",
     "requestLink": "Запросить ссылку",
     "savedTitle": "Пароль сохранён",
-    "savedText": "Теперь можно войти с новым паролем."
+    "savedText": "Теперь можно войти с новым паролем.",
+    "signedInAs": "Вы уже вошли как {email}.",
+    "switchLead": "Чтобы создать другой аккаунт или войти в другой, сначала выйдите из этого.",
+    "toAccount": "В кабинет",
+    "signOutToSwitch": "Выйти"
   },
   "account": {
     "title": "Кабинет",
@@ -303,6 +307,10 @@
     "orderLead": "Нажмите кнопку: бот передаст стилисту ваш Telegram, и стилист напишет вам там.",
     "orderButton": "Связаться со стилистом в Telegram",
     "orderLinked": "Стилист видит ваш Telegram: @{username}",
-    "orderTitle": "Связь в Telegram"
+    "orderTitle": "Связь в Telegram",
+    "botLead": "Подключите наш Telegram-бот: в нём можно смотреть подписку, выбирать тариф и оплачивать, не заходя на сайт.",
+    "botButton": "Подключить Telegram",
+    "botOpen": "Открыть бота",
+    "botLinked": "Telegram привязан: @{username}"
   }
 }

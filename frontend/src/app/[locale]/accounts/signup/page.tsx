@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
+import { redirect as goTo } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
 import { SignupForm } from "@/components/AuthForms";
-import { Link, redirect } from "@/i18n/navigation";
+import { SignedInNotice } from "@/components/SignedInNotice";
+import { Link } from "@/i18n/navigation";
 import { getSite } from "@/lib/api";
 import { safeNext } from "@/lib/client";
 
@@ -13,8 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SignupPage({ searchParams }: PageProps<"/[locale]/accounts/signup">) {
   const next = safeNext((await searchParams).next as string | undefined);
-  const [site, t, locale] = await Promise.all([getSite(), getTranslations("auth"), getLocale()]);
-  if (site.user) return redirect({ href: "/accounts/", locale });
+  const [site, t] = await Promise.all([getSite(), getTranslations("auth")]);
+  if (site.user) {
+    // Came here on the way somewhere (e.g. to pay): carry on there
+    if (next) return goTo(next);
+    return <SignedInNotice title={t("createAccount")} email={site.user.email} />;
+  }
 
   return (
     <section className="section">

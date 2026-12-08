@@ -1,0 +1,90 @@
+Style & Identity Lab: the website, the API and the Telegram bot
+Copyright (c) 2026 Mykyta Kostiukov (https://github.com/Nersaa)
+All rights reserved.
+
+This is proprietary software. It is not open source and it is not free software.
+The code is public so that people can see the author's work, not so that they
+can use it. Nobody receives any licence to it beyond section 2, unless the
+copyright holder grants one in writing.
+
+
+1. What this covers
+
+Everything in this repository that the copyright holder wrote or had written
+for this project: the source code, the database models, the page layouts and
+styles, the texts of the interface, the bot's messages, the translations, the
+documentation and the configuration, and every earlier and later version of
+them. Together they are called "the Software" below.
+
+
+2. What you may do
+
+You may look at the Software: read the code on GitHub, and download or clone it
+to read it and run it on your own computer in order to judge the author's work,
+for example when you consider hiring the author or review the project. Delete
+your copy when you are done.
+
+GitHub's Terms of Service let its users view public repositories and fork them
+on GitHub. A fork made that way carries these terms with it and gives no other
+right.
+
+
+3. What you may not do
+
+Without written permission from the copyright holder, you may not:
+
+  copy the Software, in whole or in part, other than as described in sections 2
+    and 4;
+  change it, translate it, or build anything on top of it;
+  publish it, upload it anywhere, share it, sell it, rent it or give it away;
+  run it for any purpose other than the one in section 2, host it, or offer
+    it to other people as a website or a service;
+  use parts of it, its design or its structure in another project;
+  take it apart to make a similar product;
+  use it to train or evaluate machine-learning models;
+  remove or change this notice or the copyright line in any copy.
+
+These limits apply however you obtained the Software: from this repository, a
+fork, a copy, a backup, an archive or a server.
+
+
+4. People who work on the project
+
+The copyright holder may give someone access to the Software: a developer, a
+designer, a hosting provider, a reviewer. Such a person may use the Software
+only to do that work for the copyright holder, only for as long as the work
+lasts, and only as far as the work needs. Everything they create in this
+repository belongs to the copyright holder unless a written agreement says
+otherwise. When the work ends, they delete the copies they hold, except what
+the law requires them to keep.
+
+Seeing the code, or having access to the repository, grants no other right.
+
+
+5. Parts that belong to others
+
+The Software uses open-source libraries, among them Django, Django REST
+framework, Stripe's library, Next.js, React and next-intl. The full lists are
+in requirements.txt and in frontend/package-lock.json. Each library stays under
+its own licence, and nothing in this notice limits the rights those licences
+give. The Lora and Inter fonts are under the SIL Open Font License.
+
+Photos, looks, texts, the name and the image of the stylist, the posts and the
+reviews shown on the website belong to their authors and the people in them.
+They are used with their permission. This notice gives nobody any right to
+them, and neither the names "Style & Identity Lab" nor the logos may be used
+without permission.
+
+
+6. No warranty
+
+The Software is provided as it is, with no warranty of any kind. The copyright
+holder is not liable for any damage that comes from its use, to the extent the
+law allows.
+
+
+7. Permission
+
+To ask for permission to use any part of the Software, contact the copyright
+holder through https://github.com/Nersaa. Only a written permission signed or
+sent by the copyright holder counts.

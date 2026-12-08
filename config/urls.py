@@ -23,6 +23,7 @@ urlpatterns = [
     path("private-media/<path:path>", lookbook_views.private_media, name="private_media"),
     path("billing/webhook/stripe/", billing_views.stripe_webhook, name="stripe_webhook"),
     path("telegram/webhook/", telegram_views.telegram_webhook, name="telegram_webhook"),
+    path("telegram/paid/", telegram_views.telegram_paid, name="telegram_paid"),
 ]
 
 if settings.DEBUG:

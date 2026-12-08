@@ -32,7 +32,8 @@ class FakeTelegram:
         return [method for method, _ in self.calls]
 
     def messages(self):
-        return [params for method, params in self.calls if method == "sendMessage"]
+        """Messages sent or redrawn (a button press edits the message it belongs to)."""
+        return [params for method, params in self.calls if method in ("sendMessage", "editMessageText")]
 
 
 @override_settings(
@@ -43,7 +44,7 @@ class FakeTelegram:
 class ChannelAccessTests(TestCase):
     def setUp(self):
         self.tg = FakeTelegram()
-        for target in ("apps.telegram.bot.call", "apps.telegram.services.call"):
+        for target in ("apps.telegram.bot.call", "apps.telegram.services.call", "apps.telegram.menu.call"):
             patcher = mock.patch(target, self.tg)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -86,20 +87,27 @@ class ChannelAccessTests(TestCase):
 
     # --- the site gives a one-time code
 
-    def test_link_needs_an_active_subscription(self):
+    def test_any_account_can_link_without_a_subscription(self):
         self.sub.status = "canceled"
         self.sub.save()
         self.client.force_login(self.user)
+        self.assertTrue(self.client.get("/api/account/").json()["telegram"]["bot_enabled"])
         resp = self.client.post("/api/telegram/link/", content_type="application/json")
-        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.status_code, 200)
         self.assertEqual(self.client.post("/api/auth/logout/").status_code, 200)
         self.assertEqual(self.client.post("/api/telegram/link/").status_code, 401)
+
+    @override_settings(TELEGRAM_BOT_TOKEN="")
+    def test_no_link_without_the_bot(self):
+        self.client.force_login(self.user)
+        self.assertFalse(self.client.get("/api/account/").json()["telegram"]["bot_enabled"])
+        self.assertEqual(self.client.post("/api/telegram/link/").status_code, 503)
 
     def test_account_shows_the_telegram_status(self):
         self.client.force_login(self.user)
         telegram = self.client.get("/api/account/").json()["telegram"]
         self.assertEqual(telegram, {
-            "enabled": True, "linked": False, "username": "", "in_channel": False,
+            "enabled": True, "bot_enabled": True, "linked": False, "username": "", "in_channel": False,
             "orders_enabled": False, "has_order": False,
         })
 
@@ -139,7 +147,9 @@ class ChannelAccessTests(TestCase):
         self._start(f"/start {code}")
         self.assertEqual(TelegramMember.objects.get(user=self.user).telegram_id, TG_ID)
         self.assertNotIn("createChatInviteLink", self.tg.methods())
-        self.assertIn("https://site.example.com/uk/tariffs/", self.tg.messages()[-1]["text"])
+        message = self.tg.messages()[-1]
+        self.assertIn("member@example.com", message["text"])
+        self.assertIn("plans", self._actions(message))  # pay right in the bot
 
     def test_a_telegram_account_moves_to_the_last_site_account(self):
         other = User.objects.create_user("second@example.com", "pass-12345-x")
@@ -148,10 +158,182 @@ class ChannelAccessTests(TestCase):
         self.assertEqual(TelegramMember.objects.get(telegram_id=TG_ID).user, self.user)
         self.assertIsNone(TelegramMember.objects.get(user=other).telegram_id)
 
-    def test_plain_start_from_a_stranger_points_to_the_site(self):
+    def test_plain_start_from_a_stranger_shows_the_menu(self):
         self._start("/start", telegram_id=42, language="en")
-        self.assertIn("https://site.example.com/en/tariffs/", self.tg.messages()[-1]["text"])
+        message = self.tg.messages()[-1]
+        self.assertIn("Style & Identity Lab".replace("&", "&amp;"), message["text"])
+        actions = [b["callback_data"] for row in message["reply_markup"]["inline_keyboard"] for b in row]
+        self.assertEqual(actions, ["status", "plans", "site"])
         self.assertFalse(TelegramMember.objects.exists())
+
+    # --- the bot's menu
+
+    def _command(self, text, telegram_id=TG_ID):
+        handle_update({"update_id": 20, "message": {
+            "chat": {"id": telegram_id, "type": "private"}, "text": text,
+            "from": {"id": telegram_id, "language_code": "ru"},
+        }})
+        return self.tg.messages()[-1]
+
+    def _press(self, action, telegram_id=TG_ID, message_id=None):
+        handle_update({"update_id": 21, "callback_query": {
+            "id": "cb1", "data": action, "from": {"id": telegram_id, "language_code": "ru"},
+            "message": {"chat": {"id": telegram_id, "type": "private"}, "message_id": message_id},
+        }})
+        return self.tg.messages()[-1] if self.tg.messages() else None
+
+    @staticmethod
+    def _buttons(message):
+        return [b for row in message["reply_markup"]["inline_keyboard"] for b in row]
+
+    def test_status_shows_the_subscription_and_offers_the_channel(self):
+        self._linked(in_channel=False)
+        message = self._command("/status")
+        self.assertIn("member@example.com", message["text"])
+        self.assertIn("Smart", message["text"])
+        self.assertIn("renews on", message["text"])  # the member's site language is English
+        self.assertIn("invite", [b.get("callback_data") for b in self._buttons(message)])
+
+        self._press("invite")
+        self.assertIn("answerCallbackQuery", self.tg.methods())
+        self.assertIn("createChatInviteLink", self.tg.methods())
+
+    def test_status_of_a_cancelled_subscription(self):
+        self._linked()
+        Subscription.objects.filter(pk=self.sub.pk).update(cancel_at_period_end=True)
+        self.assertIn("won't renew", self._command("/status")["text"])
+        self.assertNotIn("invite", [b.get("callback_data") for b in self._buttons(self.tg.messages()[-1])])
+
+    def test_status_for_an_unlinked_telegram_points_to_the_account(self):
+        message = self._command("/status", telegram_id=999)
+        self.assertIn("не привязан", message["text"])
+        self.assertIn("https://site.example.com/ru/accounts/", [b.get("url") for b in self._buttons(message)])
+
+    def _actions(self, message):
+        return [b.get("callback_data") for b in self._buttons(message)]
+
+    def test_plans_show_sections_with_prices(self):
+        Product.objects.create(name_en="Wardrobe audit", slug="audit", kind=Product.Kind.SERVICE, price=60)
+        Product.objects.create(name_en="Shopping", slug="shopping", kind=Product.Kind.SERVICE, price=90)
+        Product.objects.create(name_en="Test", slug="test", kind=Product.Kind.DIGITAL, price=19, coming_soon=True)
+        message = self._command("/plans", telegram_id=999)
+        self.assertIn("Smart: 9 €", message["text"])
+        self.assertIn("Wardrobe audit: 60 €", message["text"])
+        self.assertNotIn("Test:", message["text"])  # coming soon
+        # One plan in a section opens straight on its card; several open the section
+        self.assertEqual(self._actions(message), ["product:smart", "section:services", "menu"])
+
+        section = self._press("section:services", telegram_id=999)
+        self.assertIn("Shopping", section["text"])
+        self.assertEqual(self._actions(section), ["product:audit", "product:shopping", "plans", "menu"])
+
+    def test_a_button_press_redraws_its_message(self):
+        self._command("/plans", telegram_id=999)
+        sent = len(self.tg.calls)
+        self._press("site", telegram_id=999, message_id=77)
+        edits = [params for method, params in self.tg.calls[sent:] if method == "editMessageText"]
+        self.assertEqual(len(edits), 1)
+        self.assertEqual(edits[0]["message_id"], 77)
+        self.assertNotIn("sendMessage", [method for method, _ in self.tg.calls[sent:]])
+
+    def test_unknown_buttons_are_ignored(self):
+        for data in ("section:nope", "pay:", "product", "nonsense:1"):
+            self._press(data, telegram_id=999)
+        self.assertEqual(self.tg.messages(), [])
+
+    def test_card_for_an_unlinked_telegram_leads_to_the_site(self):
+        card = self._press("product:smart", telegram_id=999)
+        self.assertIn("https://site.example.com/ru/billing/checkout/smart/", [b.get("url") for b in self._buttons(card)])
+        self.assertNotIn("pay:smart", self._actions(card))
+
+    def test_card_when_already_subscribed(self):
+        self._linked()
+        card = self._press("product:smart")
+        self.assertIn("already active", card["text"])
+        self.assertNotIn("pay:smart", self._actions(card))
+        self._press("pay:smart")  # an old button: still no payment page
+        self.assertNotIn("pay:smart", self._actions(self.tg.messages()[-1]))
+
+    def test_card_of_a_plan_without_a_stripe_price(self):
+        Product.objects.create(name_en="Wardrobe audit", slug="audit", kind=Product.Kind.SERVICE, price=60)
+        self._linked()
+        card = self._press("product:audit")
+        self.assertIn("aren't available yet", card["text"])
+        self.assertNotIn("pay:audit", self._actions(card))
+
+    def test_paying_from_the_bot(self):
+        self._linked(in_channel=False)
+        self.sub.delete()
+        Product.objects.filter(pk=self.product.pk).update(features_en="Daily looks\nQ&A")
+        card = self._press("product:smart")
+        self.assertIn("Daily looks", card["text"])
+        self.assertIn("https://site.example.com/en/terms/", card["text"])
+        self.assertIn("pay:smart", self._actions(card))
+
+        with mock.patch("apps.billing.services.create_checkout_session", return_value="https://checkout.stripe.com/c/1") as create:
+            page = self._press("pay:smart", message_id=5)
+        user, product = create.call_args.args
+        self.assertEqual((user, product.slug), (self.user, "smart"))
+        self.assertEqual(create.call_args.kwargs["source"], "telegram")
+        self.assertEqual(
+            create.call_args.kwargs["success_url"],
+            "https://site.example.com/telegram/paid/?session_id={CHECKOUT_SESSION_ID}",
+        )
+        self.assertEqual(create.call_args.kwargs["cancel_url"], "https://t.me/lab_bot")
+        self.assertIn("https://checkout.stripe.com/c/1", [b.get("url") for b in self._buttons(page)])
+        self.assertEqual(self.tg.calls[-1][0], "editMessageText")
+
+    def test_paying_from_the_bot_without_stripe(self):
+        self._linked(in_channel=False)
+        self.sub.delete()
+        page = self._press("pay:smart")
+        self.assertIn("Payments aren't available yet", page["text"])
+
+    # --- back from Stripe
+
+    def _paid(self, session_id, source="telegram"):
+        session = {
+            "id": session_id, "mode": "subscription", "payment_status": "paid",
+            "metadata": {"user_id": str(self.user.pk), "product_id": str(self.product.pk), "source": source},
+        }
+        with override_settings(STRIPE_SECRET_KEY="sk_test_x"), \
+                mock.patch("apps.telegram.views.retrieve_checkout_session", return_value=session), \
+                mock.patch("apps.telegram.views.handle_checkout_session") as handle:
+            resp = self.client.get(f"/telegram/paid/?session_id={session_id}")
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp["Location"], "https://t.me/lab_bot")
+        return handle
+
+    def test_after_paying_in_the_bot_the_member_gets_the_channel(self):
+        self._linked(in_channel=False)
+        handle = self._paid("cs_test_bot_1")
+        handle.assert_called_once()
+        self.assertIn("Payment received", self.tg.messages()[0]["text"])
+        self.assertEqual(self.tg.methods().count("createChatInviteLink"), 1)
+
+        self._paid("cs_test_bot_1")  # the page opened again: no second message
+        self.assertEqual(self.tg.methods().count("createChatInviteLink"), 1)
+
+    def test_payments_from_the_site_are_left_to_the_site(self):
+        self._linked(in_channel=False)
+        handle = self._paid("cs_test_site_1", source="site")
+        handle.assert_not_called()
+        self.assertEqual(self.tg.messages(), [])
+
+    def test_locally_links_go_into_the_text(self):
+        with override_settings(SITE_URL="http://localhost:3000"):
+            message = self._command("/site", telegram_id=999)
+        self.assertIn("http://localhost:3000/ru/", message["text"])
+        self.assertTrue(all(b.get("url", "https://").startswith("https://") for b in self._buttons(message)))
+
+    def test_commands_are_registered_in_every_language(self):
+        from .menu import register_commands
+
+        register_commands()
+        calls = [params for method, params in self.tg.calls if method == "setMyCommands"]
+        self.assertEqual(sorted(str(c.get("language_code")) for c in calls), ["None", "ru", "uk"])
+        russian = next(c for c in calls if c.get("language_code") == "ru")
+        self.assertIn({"command": "status", "description": "Моя подписка"}, russian["commands"])
 
     # --- join requests
 
@@ -221,6 +403,66 @@ class ChannelAccessTests(TestCase):
             self.assertEqual(cleanup(), 1)
         self.assertIn("banChatMember", self.tg.methods())
 
+    def test_a_removed_member_comes_back_after_paying_again(self):
+        self._linked()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.sub.status = "canceled"
+            self.sub.save()
+        self.assertFalse(TelegramMember.objects.get(user=self.user).in_channel)
+
+        Subscription.objects.create(
+            user=self.user, product=self.product, stripe_subscription_id="sub_2", status="active",
+            current_period_end=timezone.now() + timedelta(days=30),
+        )
+        self.tg.calls.clear()
+        self._start(f"/start {self._code()}")  # the same Telegram account presses the button again
+        self.assertIn("createChatInviteLink", self.tg.methods())
+        self._join()
+        self.assertIn("approveChatJoinRequest", self.tg.methods())
+        self.assertTrue(TelegramMember.objects.get(user=self.user).in_channel)
+
+    def test_polling_survives_a_broken_update(self):
+        import threading
+
+        from . import polling
+
+        stop = threading.Event()
+        batches = [[{"update_id": 1, "message": {}}, {"update_id": 2, "message": {}}]]
+        offsets = []
+
+        def fake_call(method, _timeout=15, **params):
+            offsets.append(params.get("offset"))
+            if batches:
+                return batches.pop()
+            stop.set()
+            return []
+
+        handled = []
+
+        def flaky(update):
+            handled.append(update["update_id"])
+            if update["update_id"] == 1:
+                raise RuntimeError("broken update")
+
+        with mock.patch.object(polling, "call", fake_call), mock.patch.object(polling, "handle_update", flaky),                 self.assertLogs("apps.telegram.polling", "ERROR"):
+            polling.poll(cleanup_every=0, stop=stop, report=lambda line: None)
+        self.assertEqual(handled, [1, 2])
+        self.assertEqual(offsets, [None, 3])  # both were confirmed, none is fetched again
+
+    def test_runserver_starts_the_bot_only_where_it_should(self):
+        from .apps import _runserver_should_poll
+
+        cases = [
+            (True, ["manage.py", "runserver"], {"RUN_MAIN": "true"}, True),
+            (True, ["manage.py", "runserver", "--noreload"], {}, True),
+            (True, ["manage.py", "runserver"], {}, False),  # the autoreloader's watcher process
+            (True, ["manage.py", "test"], {"RUN_MAIN": "true"}, False),
+            (False, ["manage.py", "runserver"], {"RUN_MAIN": "true"}, False),  # production
+        ]
+        for debug, argv, environ, expected in cases:
+            with self.subTest(argv=argv, environ=environ, debug=debug), override_settings(DEBUG=debug),                     mock.patch("sys.argv", argv), mock.patch.dict("os.environ", environ, clear=True):
+                self.assertEqual(_runserver_should_poll(), expected)
+
     def test_leaving_on_their_own_is_noticed(self):
         self._linked()
         handle_update({"update_id": 4, "chat_member": {
@@ -259,7 +501,7 @@ class ServiceOrderTests(TestCase):
 
     def setUp(self):
         self.tg = FakeTelegram()
-        for target in ("apps.telegram.bot.call", "apps.telegram.services.call"):
+        for target in ("apps.telegram.bot.call", "apps.telegram.services.call", "apps.telegram.menu.call"):
             patcher = mock.patch(target, self.tg)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -353,7 +595,6 @@ class ServiceOrderTests(TestCase):
         self._pay()
         self.assertEqual(self.tg.calls, [])
         self.client.force_login(self.user)
-        self.assertEqual(self.client.post("/api/telegram/link/").status_code, 403)
         status = self.client.get("/api/account/").json()["telegram"]
         self.assertEqual((status["orders_enabled"], status["has_order"]), (False, True))
 

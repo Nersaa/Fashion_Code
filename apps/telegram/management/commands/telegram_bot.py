@@ -3,19 +3,18 @@ The Telegram bot.
 
     python manage.py telegram_bot --check          # is the bot set up right? which chats does it see?
     (send /chatid to the bot in any chat to learn that chat's ID, e.g. for TELEGRAM_ORDERS_CHAT_ID)
-    python manage.py telegram_bot                  # run the bot by long polling (development)
+    python manage.py telegram_bot                  # run the bot by long polling on its own
+                                                   # (locally `runserver` already starts it)
     python manage.py telegram_bot --set-webhook    # on the server: Telegram posts to SITE_URL/telegram/webhook/
     python manage.py telegram_bot --delete-webhook # back to polling
 """
-import time
-
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.telegram.bot import TelegramError, bot_configured, call
-from apps.telegram.services import cleanup, handle_update
+from apps.telegram.menu import register_commands
+from apps.telegram.polling import ALLOWED_UPDATES, poll
 
-ALLOWED_UPDATES = ["message", "chat_join_request", "chat_member", "my_chat_member"]
 RIGHTS = {
     "can_invite_users": "Invite users via link",
     "can_restrict_members": "Ban users",
@@ -121,6 +120,7 @@ class Command(BaseCommand):
         if not url.startswith("https://"):
             raise CommandError(f"Telegram needs a public https address, got {url}. Use polling locally.")
         call("setWebhook", url=url, secret_token=settings.TELEGRAM_WEBHOOK_SECRET, allowed_updates=ALLOWED_UPDATES)
+        register_commands()
         self.stdout.write(self.style.SUCCESS(f"Telegram will post updates to {url}"))
 
     # --- polling ------------------------------------------------------------------------
@@ -132,30 +132,7 @@ class Command(BaseCommand):
         if not settings.TELEGRAM_CHAT_ID:
             self.stdout.write(self.style.WARNING("TELEGRAM_CHAT_ID is not set: the bot links accounts but can't invite."))
         self.stdout.write(self.style.SUCCESS(f"@{me['username']} is listening. Ctrl+C to stop."))
-
         try:
-            self._loop(cleanup_every)
+            poll(cleanup_every, report=self.stdout.write)
         except KeyboardInterrupt:
             self.stdout.write("Stopped.")
-
-    def _loop(self, cleanup_every):
-        offset = None
-        next_cleanup = time.monotonic() + 60 if cleanup_every else None
-        while True:
-            try:
-                updates = call("getUpdates", _timeout=40, timeout=30, offset=offset, allowed_updates=ALLOWED_UPDATES)
-            except TelegramError as exc:
-                self.stderr.write(f"{exc}; retrying in 5 s")
-                time.sleep(5)
-                continue
-            for update in updates:
-                offset = update["update_id"] + 1
-                kind = next((k for k in update if k != "update_id"), "?")
-                chat = (update.get(kind) or {}).get("chat") or {}
-                self.stdout.write(f"← {kind} in chat {chat.get('id', '?')}")
-                handle_update(update)
-            if next_cleanup and time.monotonic() >= next_cleanup:
-                removed = cleanup()
-                if removed:
-                    self.stdout.write(f"Removed {removed} member(s) whose access ended")
-                next_cleanup = time.monotonic() + cleanup_every

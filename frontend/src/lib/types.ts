@@ -103,7 +103,10 @@ export type LookPage = { look: LookDetail; can_see: boolean; items: LookItem[]; 
 export type ProductPage = { product: Product; consent_label: string; payments_enabled: boolean };
 
 export type TelegramStatus = {
+  /** The channel is set up (invites work) */
   enabled: boolean;
+  /** The bot is set up: any account can link its Telegram */
+  bot_enabled: boolean;
   linked: boolean;
   username: string;
   in_channel: boolean;

@@ -10,13 +10,14 @@ import { Errors } from "./forms";
 
 /** Opens our bot with a one-time code. purpose="channel": the bot sends a personal invite that
  *  lets in only this member's Telegram account. purpose="order": the bot passes the buyer's
- *  Telegram to the stylist, who writes to them there. */
+ *  Telegram to the stylist, who writes to them there. purpose="bot": no purchase yet; the
+ *  linked bot shows the subscription and takes payments. */
 export function TelegramAccess({
   status,
   purpose = "channel",
 }: {
   status: TelegramStatus;
-  purpose?: "channel" | "order";
+  purpose?: "channel" | "order" | "bot";
 }) {
   const t = useTranslations("telegram");
   const common = useTranslations("common");
@@ -25,17 +26,21 @@ export function TelegramAccess({
   const [error, setError] = useState<string | null>(null);
 
   const forOrder = purpose === "order";
-  if (forOrder ? !status.orders_enabled : !status.enabled) {
-    return forOrder ? null : <p className="muted">{t("soon")}</p>;
+  const forBot = purpose === "bot";
+  if (forBot ? !status.bot_enabled : forOrder ? !status.orders_enabled : !status.enabled) {
+    return forOrder || forBot ? null : <p className="muted">{t("soon")}</p>;
   }
-  const done = forOrder ? status.linked : status.in_channel;
+  const done = forOrder || forBot ? status.linked : status.in_channel;
+  const lead = forBot ? t("botLead") : forOrder ? t("orderLead") : status.in_channel ? t("inChannel") : t("lead");
+  const linkedAs = forBot ? "botLinked" : forOrder ? "orderLinked" : "linkedAs";
+  const label = forBot
+    ? status.linked ? t("botOpen") : t("botButton")
+    : forOrder ? t("orderButton") : status.in_channel ? t("again") : t("button");
 
   return (
     <div className="telegram">
-      <p>{forOrder ? t("orderLead") : status.in_channel ? t("inChannel") : t("lead")}</p>
-      {status.username ? (
-        <p className="muted small">{t(forOrder ? "orderLinked" : "linkedAs", { username: status.username })}</p>
-      ) : null}
+      <p>{lead}</p>
+      {status.username ? <p className="muted small">{t(linkedAs, { username: status.username })}</p> : null}
       <div className="form-inline">
         <button
           type="button"
@@ -53,11 +58,11 @@ export function TelegramAccess({
             setError(result.detail ?? common("error"));
           }}
         >
-          {forOrder ? t("orderButton") : status.in_channel ? t("again") : t("button")}
+          {label}
         </button>
         <Errors messages={error ? [error] : undefined} />
       </div>
-      {forOrder ? null : <p className="muted small">{t("note")}</p>}
+      {forOrder || forBot ? null : <p className="muted small">{t("note")}</p>}
     </div>
   );
 }

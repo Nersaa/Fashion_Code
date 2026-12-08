@@ -18,6 +18,7 @@ import logging
 import time
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -26,7 +27,8 @@ from apps.billing.access import has_premium_access
 from apps.core.frontend import frontend_url
 from apps.core.i18n import LANGUAGE_CODES
 
-from .bot import TelegramError, bot_username, call, channel_configured, send_message
+from .bot import TelegramError, bot_configured, bot_username, call, channel_configured, send_message
+from . import menu
 from .models import TelegramMember
 from .orders import has_paid_service, orders_configured, share_contact
 
@@ -79,6 +81,8 @@ def status_for(user) -> dict:
     member = TelegramMember.objects.filter(user=user).first()
     return {
         "enabled": channel_configured(),
+        # Linking itself works for any account once the bot is set up
+        "bot_enabled": bot_configured(),
         "linked": bool(member and member.is_linked),
         "username": member.username if member else "",
         "in_channel": bool(member and member.in_channel),
@@ -185,6 +189,26 @@ def tell_buyer(member):
         _reply(member.telegram_id, text, button=button)
 
 
+def after_bot_payment(session: dict) -> bool:
+    """A buyer paid on the Stripe page the bot gave them (views.telegram_paid). For a plan that
+    opens the channel the bot thanks them and sends the link; a service is reported to the
+    stylist and the buyer by the order_paid signal. Returns False if this session was handled."""
+    if not cache.add(f"telegram_paid:{session.get('id')}", 1, 7 * 24 * 3600):
+        return False  # the success page was opened again
+    meta = session.get("metadata") or {}
+    member = TelegramMember.objects.select_related("user").filter(
+        user_id=meta.get("user_id"), telegram_id__isnull=False
+    ).first()
+    if member is None or not has_premium_access(member.user):
+        return True
+    lang = _language(member)
+    with translation.override(lang):
+        _reply(member.telegram_id, _("Payment received, thank you! Your access to the closed channel is open."))
+    if channel_configured() and not member.in_channel:
+        send_invite(member)
+    return True
+
+
 # --- updates from Telegram ------------------------------------------------------------
 
 def handle_update(update: dict):
@@ -193,10 +217,15 @@ def handle_update(update: dict):
             message = update["message"]
             text = message.get("text") or ""
             command = text.split()[0].split("@")[0] if text.strip() else ""
+            private = message.get("chat", {}).get("type") == "private"
             if command == "/chatid":
                 handle_chat_id(message)
-            elif message.get("chat", {}).get("type") == "private" and command == "/start":
+            elif private and command == "/start":
                 handle_start(message)
+            elif private and command.lstrip("/") in menu.COMMANDS:
+                menu.open_screen(command.lstrip("/"), message["chat"]["id"], message["from"])
+        elif "callback_query" in update:
+            menu.handle_callback(update["callback_query"])
         elif "chat_join_request" in update:
             handle_join_request(update["chat_join_request"])
         elif "chat_member" in update:
@@ -246,7 +275,7 @@ def handle_start(message):
                 _reply(
                     sender["id"],
                     _("This link has expired or was already used. Open your account on the site and press "
-                      "“Get the link in Telegram” again: %(url)s") % {"url": url},
+                      "the Telegram button again: %(url)s") % {"url": url},
                     button=button,
                 )
             return
@@ -258,19 +287,9 @@ def handle_start(message):
             except TelegramError:
                 log.info("Old Telegram account %s was not in the channel", old_id)
     else:
-        member = TelegramMember.objects.select_related("user").filter(telegram_id=sender["id"]).first()
-        if member is None:
-            lang = _language(None, sender)
-            with translation.override(lang):
-                button, url = _site_button(lang, _("Subscribe"), "tariffs")
-                _reply(
-                    sender["id"],
-                    _("Hi! I let subscribers into the closed %(name)s channel. Subscribe on the site, then press "
-                      "“Get the link in Telegram” on the payment page or in your account: %(url)s")
-                    % {"name": settings.SITE_NAME, "url": url},
-                    button=button,
-                )
-            return
+        # A plain /start (someone found the bot in a chat list): the menu
+        menu.open_screen("menu", message["chat"]["id"], sender)
+        return
 
     has_service = orders_configured() and has_paid_service(member.user)
     if has_service:
@@ -284,19 +303,14 @@ def handle_start(message):
         return
     if has_service:
         return
-    lang = _language(member, sender)
-    with translation.override(lang):
-        if not channel_configured():
+    if has_premium_access(member.user):
+        lang = _language(member, sender)
+        with translation.override(lang):
             _reply(sender["id"], _("Your Telegram account is linked. The channel isn't connected yet; "
                                    "we will send the link here as soon as it is."))
-            return
-        button, url = _site_button(lang, _("Subscribe"), "tariffs")
-        _reply(
-            sender["id"],
-            _("Your Telegram account is linked, but there is no active subscription. "
-              "Subscribe on the site and the link will come here: %(url)s") % {"url": url},
-            button=button,
-        )
+        return
+    # No subscription yet: the plans, payable right here
+    menu.open_screen("linked", message["chat"]["id"], sender)
 
 
 def handle_chat_id(message):
