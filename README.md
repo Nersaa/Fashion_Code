@@ -17,8 +17,11 @@ any part of it needs written permission. See [License](#license).
 Two parts:
 
 - **`frontend/`**: the public site, Next.js 16 with TypeScript (App Router, React Server Components).
-- **The repository root**: Django. It keeps the data, the admin, a JSON API for the site,
-  payments (plata by mono) and the protected photos.
+- **`backend/`**: Django. It keeps the data, the admin, a JSON API for the site,
+  payments (plata by mono), the Telegram bot and the protected photos.
+
+The repository root only holds what concerns both: `docker-compose.yml`, the Python virtual
+environment (`.venv/`), this README and the license.
 
 ```
 browser ──> Next.js :3000 ──── pages are rendered here, data comes from /api/
@@ -69,20 +72,21 @@ Each look has a tier:
 |---|---|
 | Public pages: home, looks, plans, legal pages, sign-in, account, checkout | `frontend/src/app/[locale]/` |
 | Shared page parts: header, footer, look card, plans, services table, forms | `frontend/src/components/` |
-| JSON API the pages read and post to (session sign-in, CSRF on every POST) | `apps/api/` |
-| Looks and pieces, tiers, statuses `draft → in review → published / rejected` | `apps/lookbooks/models.py` |
-| Author's workspace and moderation (Django admin, "Editor" group) | `apps/lookbooks/admin.py` |
-| Shop links go through `/go/<id>/`: access check and click counter | `apps/lookbooks/views.py` |
-| Piece photos live in private storage; locked looks' photos are served only to staff | `apps/lookbooks/views.py` → `private_media` |
-| Stylist profile (name, photos, about text, social links) and screenshots (channel posts, reviews) | `apps/pages/models.py`, admin: Pages |
+| JSON API the pages read and post to (session sign-in, CSRF on every POST) | `backend/apps/api/` |
+| Looks and pieces, tiers, statuses `draft → in review → published / rejected` | `backend/apps/lookbooks/models.py` |
+| Author's workspace and moderation (Django admin, "Editor" group) | `backend/apps/lookbooks/admin.py` |
+| Shop links go through `/go/<id>/`: access check and click counter | `backend/apps/lookbooks/views.py` |
+| Piece photos live in private storage; locked looks' photos are served only to staff | `backend/apps/lookbooks/views.py` → `private_media` |
+| Stylist profile (name, photos, about text, social links) and screenshots (channel posts, reviews) | `backend/apps/pages/models.py`, admin: Pages |
 | Home page sections: hero, about, free looks, club, plans, services, reviews, FAQ | `frontend/src/app/[locale]/page.tsx` |
-| Plans, services and products | `apps/billing/models.py`, `frontend/src/components/Plans.tsx`, `Services.tsx` |
-| plata by mono payment page, monthly subscription, signed and idempotent webhooks | `apps/billing/monobank.py`, `services.py`, `views.py` |
-| Telegram bot: account linking, invites by join request, removal when access ends | `apps/telegram/` |
-| Email sign-up, sign-in, password reset, account page | `apps/accounts/`, `apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
-| Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `apps/core/` |
+| Plans, services and products | `backend/apps/billing/models.py`, `frontend/src/components/Plans.tsx`, `Services.tsx` |
+| plata by mono payment page, monthly subscription, signed and idempotent webhooks | `backend/apps/billing/monobank.py`, `services.py`, `views.py` |
+| Telegram bot: account linking, invites by join request, removal when access ends | `backend/apps/telegram/` |
+| Email sign-up, sign-in, password reset, account page | `backend/apps/accounts/`, `backend/apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
+| Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `backend/apps/core/` |
 | Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions (141) | `apps/*/tests.py` |
+| Buying a service asks where the stylist should write (Telegram or WhatsApp, a username or a phone number); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions (145) | `backend/apps/*/tests.py` |
 
 ## Design
 
@@ -114,7 +118,7 @@ All in the admin, in up to three languages:
 - **Lookbooks > Looks:** the looks and their pieces.
 - **Billing > Plans:** names, descriptions, prices, "coming soon".
 
-The brand name and slogan come from `.env` (`SITE_NAME`, `SITE_SLOGAN`).
+The brand name and slogan come from `backend/.env` (`SITE_NAME`, `SITE_SLOGAN`).
 
 ## Languages
 
@@ -123,7 +127,7 @@ The brand name and slogan come from `.env` (`SITE_NAME`, `SITE_SLOGAN`).
   switcher in the header keeps them on the same page and remembers the choice in a cookie.
 - The site asks the API in the page's language (`X-Language` header), so looks, plans, the profile,
   form errors and emails come back in that language.
-- The admin is always English (`apps/core/middleware.py`), whatever language the visitor picked.
+- The admin is always English (`backend/apps/core/middleware.py`), whatever language the visitor picked.
 
 ### Content (looks, pieces, plans, profile)
 
@@ -140,32 +144,34 @@ The URL slug is generated from the first filled title, with Cyrillic translitera
 A test checks that the three files have the same keys and placeholders.
 
 **Django texts** (form errors, API messages, the password reset email) are English strings in Python
-(`gettext`) and in `templates/registration/password_reset_email.html`.
+(`gettext`) and in `backend/templates/registration/password_reset_email.html`.
 GNU gettext isn't needed (handy on Windows): the project has its own command.
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py i18n_sync          # extract strings, update locale/*/django.po, compile .mo
-.\.venv\Scripts\python.exe manage.py i18n_sync --check  # same, and fail if anything is untranslated
+cd backend
+..\.venv\Scripts\python.exe manage.py i18n_sync          # extract strings, update locale/*/django.po, compile .mo
+..\.venv\Scripts\python.exe manage.py i18n_sync --check  # same, and fail if anything is untranslated
 ```
 
 After changing texts: run `i18n_sync`, translate the strings it lists in
-`locale/ru/LC_MESSAGES/django.po` and `locale/uk/LC_MESSAGES/django.po`, run it again to compile.
+`backend/locale/ru/LC_MESSAGES/django.po` and `backend/locale/uk/LC_MESSAGES/django.po`, run it again to compile.
 Commit both `.po` and `.mo` files. A test fails while any string is untranslated.
 
 ## Running on Windows
 
 You need Python 3.14 and Node.js 22 or newer. Two terminals: one for Django, one for the site.
 
-Django (first terminal):
+Django (first terminal, from the repository root; all Django commands run in `backend/`):
 
 ```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+py -3.14 -m venv .venv          # in the repository root
+cd backend
+..\.venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env          # set SECRET_KEY and DEMO_PASSWORD
-.\.venv\Scripts\python.exe manage.py migrate
-.\.venv\Scripts\python.exe manage.py seed_demo --users
-.\.venv\Scripts\python.exe manage.py createsuperuser
-.\.venv\Scripts\python.exe manage.py runserver
+..\.venv\Scripts\python.exe manage.py migrate
+..\.venv\Scripts\python.exe manage.py seed_demo --users
+..\.venv\Scripts\python.exe manage.py createsuperuser
+..\.venv\Scripts\python.exe manage.py runserver
 ```
 
 The site (second terminal):
@@ -179,20 +185,20 @@ npm run dev
 Site: http://localhost:3000, admin: http://localhost:3000/admin/
 
 Open the site at `localhost`, not `127.0.0.1`: Django accepts form posts only from the address in
-`SITE_URL` (`.env`). The site finds Django at `http://127.0.0.1:8000`; set `DJANGO_URL` in the
+`SITE_URL` (`backend/.env`). The site finds Django at `http://127.0.0.1:8000`; set `DJANGO_URL` in the
 environment if it runs elsewhere.
 
 `seed_demo` creates the plans, services and products from the concept, 6 free and 3 locked looks,
 a draft stylist profile and sample screenshots. `seed_demo --reset --users` recreates the demo
 content from scratch (the profile is kept).
-Test users from `seed_demo --users` (password = `DEMO_PASSWORD` from `.env`):
+Test users from `seed_demo --users` (password = `DEMO_PASSWORD` from `backend/.env`):
 - `editor@demo.local`: editor, can create looks but not publish them;
 - `member@demo.local`: member with an active Smart subscription.
 
 Checks:
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py test      # Django: API, payments, access, admin, translations
+cd backend; ..\.venv\Scripts\python.exe manage.py test; cd ..   # Django: API, payments, access, admin, translations
 cd frontend; npm run lint; npx tsc --noEmit; npm run build
 ```
 
@@ -213,7 +219,7 @@ Open http://localhost:3000.
   (`manage.py setup_roles` creates it). The editor adds looks and pieces (photo, shop, price, link),
   edits the stylist profile and screenshots, and saves looks with "Send for review".
   Any edit of a published look sends it back for review.
-  `EDITOR_AUTOPUBLISH=True` in `.env` turns moderation off.
+  `EDITOR_AUTOPUBLISH=True` in `backend/.env` turns moderation off.
 
 ## Payments
 
@@ -226,7 +232,7 @@ With an empty `MONOBANK_TOKEN` the plans are visible but checkout shows "Payment
 nothing is charged. To switch payments on:
 
 1. **Test token.** Open [api.monobank.ua](https://api.monobank.ua/), sign in with the monobank app
-   (scan the QR code) and copy the test token. Put it into `MONOBANK_TOKEN` in `.env` and restart
+   (scan the QR code) and copy the test token. Put it into `MONOBANK_TOKEN` in `backend/.env` and restart
    Django. With it any card number that passes the Luhn check works (e.g. `4242 4242 4242 4242`,
    any future date, any CVV) and no money moves.
 2. **Live token.** The business cabinet [web.monobank.ua](https://web.monobank.ua/): plata by mono >
@@ -293,7 +299,7 @@ mono charging and the person in the channel, so cancel first.
 
 Emails carry password reset links (the site: "Forgot your password?") and alerts to `ADMIN_EMAILS`.
 They go out in the language the visitor used on the site. By default they are only printed to the
-console. To send them for real, set the SMTP block in `.env` (see `.env.example`):
+console. To send them for real, set the SMTP block in `backend/.env` (see `.env.example`):
 
 - before there is a domain: a separate Gmail account for the project with an app password
   (`smtp.gmail.com`, port 587), up to about 500 emails a day;
@@ -381,16 +387,20 @@ frontend/                 the public site (Next.js, TypeScript)
   src/i18n/, proxy.ts     languages in the address, switcher
   src/styles/main.css     the whole design
   messages/               site texts in en, ru, uk
-apps/api/                 JSON API for the site
-apps/core/                languages: content fallback, slugs, admin and API language, i18n_sync
-apps/accounts/            users (email login), sign-up form
-apps/lookbooks/           looks, pieces, clicks, shop redirects, admin and moderation, demo data
-apps/billing/             plans, services, products, orders, subscriptions, plata by mono
-apps/telegram/            the bot: account linking, channel invites, removal when access ends,
+backend/                  Django: data, admin, API, payments, the bot
+  manage.py, requirements.txt, Dockerfile, .env.example
+  config/                 settings, URLs
+  apps/api/               JSON API for the site
+  apps/core/              languages: content fallback, slugs, admin and API language, i18n_sync
+  apps/accounts/          users (email login), sign-up form
+  apps/lookbooks/         looks, pieces, clicks, shop redirects, admin and moderation, demo data
+  apps/billing/           plans, services, products, orders, subscriptions, plata by mono
+  apps/telegram/          the bot: account linking, channel invites, removal when access ends,
                           paid services reported to the stylist
-apps/pages/               stylist profile, screenshots
-templates/registration/   the password reset email
-locale/                   ru and uk translations of the Django texts
+  apps/pages/             stylist profile, screenshots
+  templates/registration/ the password reset email
+  locale/                 ru and uk translations of the Django texts
+docker-compose.yml        Postgres, Django, the bot and the site together
 ```
 
 ## Next steps

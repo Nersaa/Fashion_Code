@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.html import format_html
 
 from .admin_actions import actions_for
 from .models import Order, Payment, Product, Subscription
@@ -28,15 +29,24 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "telegram", "product", "status", "amount", "currency", "paid_at", "access_until")
+    list_display = ("id", "user", "reach", "product", "status", "amount", "currency", "paid_at", "access_until")
     list_filter = ("status", "product")
-    search_fields = ("user__email", "user__telegram__username", "order_id", "payment_id")
+    search_fields = ("user__email", "user__telegram__username", "contact", "order_id", "payment_id")
     date_hierarchy = "created_at"
     readonly_fields = (
-        "user", "telegram", "product", "amount", "currency", "order_id",
+        "user", "reach", "telegram", "contact_method", "contact", "product", "amount", "currency", "order_id",
         "payment_id", "paid_at", "contact_sent_at", "consent", "consented_at", "created_at",
     )
     list_select_related = ("user", "user__telegram", "product")
+
+    @admin.display(description="contact")
+    def reach(self, order):
+        """Where the buyer asked the stylist to write, as a link that opens the chat."""
+        if not order.contact:
+            return self.telegram(order)
+        if order.contact_url:
+            return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>', order.contact_url, order.contact_display)
+        return order.contact_display
 
     @admin.display(description="Telegram")
     def telegram(self, order):

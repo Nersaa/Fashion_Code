@@ -235,7 +235,15 @@
     "soonText": "Online payment for this plan isn't switched on yet. Check back a little later.",
     "continue": "Continue to payment",
     "signInFirst": "To pay, create an account or sign in: access is linked to your email.",
-    "payNote": "You'll go to the secure plata by mono page (monobank). Pay by card from any country, Apple Pay or Google Pay."
+    "payNote": "You'll go to the secure plata by mono page (monobank). Pay by card from any country, Apple Pay or Google Pay.",
+    "contactTitle": "How should the stylist reach you?",
+    "contactLead": "After payment the stylist writes to you to arrange the details.",
+    "telegram": "Telegram",
+    "whatsapp": "WhatsApp",
+    "contactTelegram": "Telegram username or phone number",
+    "contactWhatsapp": "WhatsApp phone number or username",
+    "contactPlaceholder": "@username or +380 67 123 45 67",
+    "contactHelp": "A phone number with the country code, starting with +."
   },
   "success": {
     "title": "Payment",
@@ -251,7 +259,8 @@
     "processingText": "It usually takes a few seconds; this page updates by itself. You can also check your account.",
     "refresh": "Refresh",
     "goToAccount": "Go to account",
-    "channelTitle": "The closed channel"
+    "channelTitle": "The closed channel",
+    "willWriteTo": "The stylist will write to you within a day to arrange a time: {contact}."
   },
   "errors": {
     "notFoundTitle": "Page not found",

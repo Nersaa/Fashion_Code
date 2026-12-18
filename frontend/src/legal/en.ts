@@ -2,7 +2,8 @@ import type { LegalTexts } from "./types";
 
 export const en: LegalTexts = {
   ui: {
-    updated: "Version of {date}",
+    updated: "Last changed: {date}",
+    basis: "Legal basis",
     summary: "In short",
     contents: "Contents",
     related: "Other documents",
@@ -17,6 +18,7 @@ export const en: LegalTexts = {
   },
 
   terms: {
+    updated: "2026-12-18",
     title: "Public offer",
     lead: "The agreement for access to the closed Telegram channel, the stylist's services and the digital products of {brand}.",
     numbered: true,
@@ -26,9 +28,10 @@ export const en: LegalTexts = {
       "The subscription and digital products open right away and aren't refunded. A one-off service can be cancelled within 14 days while it hasn't been provided. Personal: 70% back within the first 24 hours after payment, 50% within the next 24 hours.",
       "The channel's materials are the author's work: they can't be forwarded, copied or passed on to anyone.",
     ],
+    basis: ["Civil Code of Ukraine, Art. 633, 641, 642", "Law of Ukraine “On Electronic Commerce”"],
     intro: [
-      "This document is a public offer within the meaning of Articles 633 and 641 of the Civil Code of Ukraine. It is addressed to every person with full legal capacity who wishes to buy a subscription, a service or a digital product of {brand}.",
-      "By paying for an order you accept all terms of this offer in full and without reservation. This is how the agreement is concluded (Article 642 of the Civil Code of Ukraine, the Law of Ukraine “On Electronic Commerce”). No separate paper contract is signed.",
+      "This document is a public offer. It is addressed to every person with full legal capacity who wishes to buy a subscription, a service or a digital product of {brand}.",
+      "By paying for an order you accept all terms of this offer in full and without reservation. This is how the agreement is concluded. No separate paper contract is signed.",
     ],
     sections: [
       {
@@ -61,12 +64,13 @@ export const en: LegalTexts = {
       {
         id: "payment",
         title: "Ordering and payment",
+        basis: ["Law of Ukraine “On Consumer Rights Protection”, Art. 13(3)"],
         body: [
           "To buy, the Client creates an account on the Site (email and password) or uses the Bot linked to that account.",
           "Before paying, the Client reads the offer, the Refund rules and the Privacy policy and confirms consent by ticking a box. The text of the consent and the time it was given are kept with the order.",
           "Payment is made by bank card, Apple Pay or Google Pay through the plata by mono payment service (JSC Universal Bank). Card details are entered on the bank's page; the Provider neither receives nor stores them.",
           "Prices are in euros. The bank may charge the amount in hryvnias or in the card's currency at its own rate at the time of payment; the final amount is shown on the payment page.",
-          "An order is paid, and the agreement concluded, once the bank has confirmed the payment. Right after that the Client gets a confirmation by email: what was bought, the amount, the date, the text of their consent and links to the offer and the Refund rules. This is the confirmation of information under Article 13(3) of the Law of Ukraine “On Consumer Rights Protection”.",
+          "An order is paid, and the agreement concluded, once the bank has confirmed the payment. Right after that the Client gets a confirmation by email: what was bought, the amount, the date, the text of their consent and links to the offer and the Refund rules.",
           "The Provider may change prices. A new price doesn't affect a period already paid. Subscribers are told about a higher subscription price at least 7 days before the next charge.",
         ],
       },
@@ -103,13 +107,14 @@ export const en: LegalTexts = {
       {
         id: "refunds",
         title: "Refunds",
+        basis: ["Law of Ukraine “On Consumer Rights Protection”, Art. 12(4) and 13", "Civil Code of Ukraine, Art. 907"],
         body: [
-          "The agreement is made at a distance, so the Client may cancel it within 14 days under Article 13 of the Law of Ukraine “On Consumer Rights Protection”, with the exceptions set by that article and described below.",
-          "The Subscription and Digital products are provided electronically right after payment at the Client's request, as the confirmation states. Under Article 13(5)(1) of the Law, the 14-day right to cancel no longer applies after that, so the payment isn't refunded. Cancelling the Subscription in the account stops future charges.",
+          "The agreement is made at a distance, so the Client may cancel it within 14 days, with the exceptions set by law and described below.",
+          "The Subscription and Digital products are provided electronically right after payment at the Client's request, as the confirmation states. After that the 14-day right to cancel no longer applies, so the payment isn't refunded. Cancelling the Subscription in the account stops future charges.",
           "The Client may cancel a one-off Service within 14 days of payment. If the stylist hasn't started yet, the money is refunded in full; if she has, the price less the part already done is refunded. A service fully provided before cancelling isn't refunded. After 14 days there is no refund, but the date can be moved.",
-          "The parties agree on this way of ending Personal (Article 907 of the Civil Code of Ukraine): if the Client cancels within 24 hours after payment, 70% of the price is refunded; within the next 24 hours, 50%. The part kept covers preparation and the stylist's booked time. There is no refund after that.",
+          "For Personal the parties agree on this way of ending the agreement: if the Client cancels within 24 hours after payment, 70% of the price is refunded; within the next 24 hours, 50%. The part kept covers preparation and the stylist's booked time. There is no refund after that.",
           "If the Provider can't provide a paid service through their own fault, or a payment went through by mistake (twice, or because of a technical fault), the money is refunded in full.",
-          "Money is refunded no later than 30 days after the Client gives notice of cancelling (Article 12(4) of the Law).",
+          "Money is refunded no later than 30 days after the Client gives notice of cancelling.",
           "How to make a request and how long a refund takes is described in the Refund rules, which are part of this offer.",
         ],
       },
@@ -202,6 +207,7 @@ export const en: LegalTexts = {
   },
 
   privacy: {
+    updated: "2026-12-18",
     title: "Privacy policy",
     lead: "What data the {brand} site and Telegram bot collect, why, for how long, and what you can do about it.",
     summary: [
@@ -229,7 +235,7 @@ export const en: LegalTexts = {
             "Account: email and password. The password is stored only as a hash; we can't see it.",
             "Purchases: what was bought and when, the amount, the status of the payment and subscription, the bank's payment number, and the consent you ticked before paying with its time.",
             "Telegram: account ID, username, bot language, the dates you joined and left the channel. This exists only if you linked your Telegram to the account yourself.",
-            "For services: what you give the stylist yourself, such as a questionnaire, photos, sizes and wishes.",
+            "For services: how the stylist can reach you (a Telegram or WhatsApp username or phone number) and what you give her yourself, such as a questionnaire, photos, sizes and wishes.",
             "Correspondence: emails and messages you send us.",
             "Clicks on links to pieces: which link a signed-in user opened and when. It shows the stylist which edits are useful.",
             "Technical data: IP address, browser and request time in the server logs; the cookies the site can't work without (see “Cookies”).",
@@ -265,6 +271,7 @@ export const en: LegalTexts = {
           [
             "JSC Universal Bank (monobank, plata by mono): payments and subscriptions;",
             "Telegram: the closed channel and the bot;",
+            "WhatsApp: if you chose it for the stylist to reach you;",
             "the hosting provider: the server running the site and the database;",
             "the email service: service emails, such as password resets.",
           ],
@@ -286,7 +293,7 @@ export const en: LegalTexts = {
             "Account: as long as it exists. After the account is deleted, its data is erased within 30 days, except for what is listed below.",
             "Payment records: 3 years after payment, as Ukrainian tax law requires.",
             "The Telegram link: as long as the account is linked to the bot; it is deleted together with the account.",
-            "Material for services (questionnaire, photos): until the service ends and 6 months after, so the stylist can answer questions; earlier on request.",
+            "Your contact and material for services (questionnaire, photos): until the service ends and 6 months after, so the stylist can answer questions; earlier on request.",
             "Link clicks: 12 months, then only in anonymised form.",
             "Server logs: up to 30 days.",
           ],
@@ -339,6 +346,7 @@ export const en: LegalTexts = {
   },
 
   refunds: {
+    updated: "2026-12-18",
     title: "Refund rules",
     lead: "When money is refunded and how to ask for it. These rules are part of the public offer.",
     summary: [
@@ -351,16 +359,18 @@ export const en: LegalTexts = {
       {
         id: "subscription",
         title: "Smart subscription",
+        basis: ["Law of Ukraine “On Consumer Rights Protection”, Art. 13(5)(1)"],
         body: [
-          "The subscription opens the closed channel right after payment: you ask for that when you tick the consent box, and the confirmation email says so too. Under Article 13(5)(1) of the Law of Ukraine “On Consumer Rights Protection”, the 14-day right to cancel no longer applies after that, so a paid period isn't refunded, in full or in part.",
+          "The subscription opens the closed channel right after payment: you ask for that when you tick the consent box, and the confirmation email says so too. After that the 14-day right to cancel no longer applies, so a paid period isn't refunded, in full or in part.",
           "You can cancel at any time: Account → Cancel subscription. There are no further charges, and the channel stays open until the end of the paid period. If a renewal has already gone through, that period isn't refunded either, but it becomes the last one.",
         ],
       },
       {
         id: "personal",
         title: "Personal: wardrobe styling with shopping",
+        basis: ["Civil Code of Ukraine, Art. 907"],
         body: [
-          "Personal has its own terms, agreed in the offer (Article 907 of the Civil Code of Ukraine):",
+          "Personal has its own terms, agreed in the offer:",
           [
             "within 24 hours after payment, we refund 70% of the price;",
             "24 to 48 hours after payment, we refund 50%;",
@@ -372,8 +382,9 @@ export const en: LegalTexts = {
       {
         id: "services",
         title: "One-off services",
+        basis: ["Law of Ukraine “On Consumer Rights Protection”, Art. 13(4)"],
         body: [
-          "A piece check, an event outfit, a wardrobe review, a consultation, a season capsule, a gift certificate and other one-off services. Under Article 13 of the Law you can cancel them within 14 days of payment:",
+          "A piece check, an event outfit, a wardrobe review, a consultation, a season capsule, a gift certificate and other one-off services. You can cancel them within 14 days of payment:",
           [
             "before the stylist starts, we refund everything;",
             "once work has started, we refund the price less the part already done;",
@@ -385,8 +396,9 @@ export const en: LegalTexts = {
       {
         id: "digital",
         title: "Digital products",
+        basis: ["Law of Ukraine “On Consumer Rights Protection”, Art. 13(5)(1)"],
         body: [
-          "Tests, guides and other digital products open right after payment at your request, so, like the subscription, they aren't refunded (Article 13(5)(1) of the Law). If a product doesn't open because of an error on our side, we'll fix it or refund you.",
+          "Tests, guides and other digital products open right after payment at your request, so, like the subscription, they aren't refunded. If a product doesn't open because of an error on our side, we'll fix it or refund you.",
         ],
       },
       {
@@ -395,21 +407,21 @@ export const en: LegalTexts = {
         body: [
           [
             "the money was charged twice or because of a technical error;",
-            "the stylist can't provide a paid service through their own fault and another date doesn't suit you;",
-            "the law requires it.",
+            "the stylist can't provide a paid service through their own fault and another date doesn't suit you.",
           ],
         ],
       },
       {
         id: "how",
         title: "How to ask for a refund",
+        basis: ["Law of Ukraine “On Consumer Rights Protection”, Art. 12(4)"],
         body: [
           [
             "Write to {email} from the address linked to your account.",
             "Say what you paid for and when, and why you're asking.",
             "We reply within 3 working days.",
           ],
-          "Money goes back only to the card used for the payment, through plata by mono, no later than 30 days after your request (Article 12(4) of the Law). How long it takes to arrive depends on the bank that issued the card. If the payment was charged in hryvnias, the refund is in hryvnias.",
+          "Money goes back only to the card used for the payment, through plata by mono, no later than 30 days after your request. How long it takes to arrive depends on the bank that issued the card. If the payment was charged in hryvnias, the refund is in hryvnias.",
         ],
       },
     ],

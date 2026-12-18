@@ -162,8 +162,28 @@ class Subscription(models.Model):
         return end > timezone.now()
 
 
+class ContactMethod(models.TextChoices):
+    TELEGRAM = "telegram", "Telegram"
+    WHATSAPP = "whatsapp", "WhatsApp"
+
+
+def contact_link(method: str, value: str) -> str:
+    """A link that opens the chat: t.me works with a username or a phone number, wa.me only
+    with a phone number. Empty when there is none."""
+    if not value:
+        return ""
+    if value.startswith("+"):
+        digits = "".join(ch for ch in value if ch.isdigit())
+        return f"https://t.me/+{digits}" if method == ContactMethod.TELEGRAM else f"https://wa.me/{digits}"
+    if method == ContactMethod.TELEGRAM:
+        return f"https://t.me/{value.lstrip('@')}"
+    return ""
+
+
 class Order(models.Model):
     """One-time purchase: a season pass or a service."""
+
+    ContactMethod = ContactMethod
 
     class Status(models.TextChoices):
         PENDING = "pending", _("Awaiting payment")
@@ -184,6 +204,11 @@ class Order(models.Model):
     language = models.CharField("language", max_length=8, blank=True, help_text="Of the confirmation email.")
     paid_at = models.DateTimeField("paid at", null=True, blank=True)
     access_until = models.DateTimeField("access until", null=True, blank=True)
+    contact_method = models.CharField(
+        "contact by", max_length=10, choices=ContactMethod.choices, blank=True,
+        help_text="Services: where the buyer asked the stylist to write.",
+    )
+    contact = models.CharField("contact", max_length=64, blank=True, help_text="A username or a phone number.")
     contact_sent_at = models.DateTimeField(
         "Telegram sent to the stylist", null=True, blank=True,
         help_text="When the bot told the stylist the buyer's Telegram (services only).",
@@ -197,6 +222,17 @@ class Order(models.Model):
 
     def __str__(self):
         return f"#{self.pk} {self.product} · {self.user}"
+
+    @property
+    def contact_display(self) -> str:
+        """"WhatsApp +380 67 123 45 67" — how the buyer asked to be reached (services)."""
+        if not self.contact:
+            return ""
+        return f"{ContactMethod(self.contact_method).label} {self.contact}" if self.contact_method else self.contact
+
+    @property
+    def contact_url(self) -> str:
+        return contact_link(self.contact_method, self.contact)
 
     def mark_paid(self, *, payment_id="", amount=None, currency=""):
         now = timezone.now()

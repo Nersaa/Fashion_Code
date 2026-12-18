@@ -283,6 +283,17 @@ class ChannelAccessTests(TestCase):
         self.assertEqual(body["redirectUrl"], f"https://site.example.com/telegram/paid/?order={sub.order_id}")
         self.assertEqual(self.tg.calls[-1][0], "editMessageText")
 
+    def test_a_service_bought_in_the_bot_keeps_the_buyers_telegram(self):
+        Product.objects.create(name_en="Wardrobe audit", slug="audit", kind=Product.Kind.SERVICE, price=49)
+        member = self._linked(in_channel=False)
+        member.username = "buyer_tg"
+        member.save()
+        mono = FakeMono()
+        with override_settings(MONOBANK_TOKEN="test-token"), mock.patch("apps.billing.monobank.request", mono):
+            self._press("pay:audit")
+        order = Order.objects.get(user=self.user)
+        self.assertEqual((order.contact_method, order.contact), ("telegram", "@buyer_tg"))
+
     def test_paying_from_the_bot_when_mono_refuses(self):
         self._linked(in_channel=False)
         self.sub.delete()
@@ -593,6 +604,13 @@ class ServiceOrderTests(TestCase):
         reply = self._to(TG_ID)[-1]
         self.assertIn("@anna_stylist", reply["text"])
         self.assertEqual(reply["reply_markup"]["inline_keyboard"][0][0]["url"], "https://t.me/anna_stylist")
+
+    def test_the_contact_given_at_checkout_is_in_the_report(self):
+        self.order.contact_method, self.order.contact = "whatsapp", "+380 67 123 45 67"
+        self.order.save()
+        self._pay()
+        report = self._to(ORDERS)[0]["text"]
+        self.assertIn('<a href="https://wa.me/380671234567">WhatsApp +380 67 123 45 67</a>', report)
 
     def test_html_in_names_is_escaped(self):
         self.service.name_ru = "Look <b>& more"

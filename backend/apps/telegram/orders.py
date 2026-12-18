@@ -51,6 +51,14 @@ def _handle(member) -> str:
     )
 
 
+def _contact_line(order) -> str:
+    """"Contact: WhatsApp +380…" with a link that opens the chat when there is one."""
+    shown = html.escape(order.contact_display)
+    if order.contact_url:
+        shown = f'<a href="{html.escape(order.contact_url)}">{shown}</a>'
+    return html.escape(_("Contact:")) + " " + shown
+
+
 def _admin_url(order) -> str:
     return settings.SITE_URL.rstrip("/") + reverse("admin:billing_order_change", args=[order.pk])
 
@@ -70,6 +78,7 @@ def notify_paid(order):
             "<b>" + html.escape(_("New order #%(number)s") % {"number": order.pk}) + "</b>",
             html.escape(_("Service: %(name)s") % {"name": order.product.name}),
             html.escape(_("Paid: %(amount)s") % {"amount": amount}),
+            *([_contact_line(order)] if order.contact else []),
             html.escape(_("Email: %(email)s") % {"email": order.user.email}),
             html.escape(_("Telegram:")) + " " + (
                 _handle(member) if member else html.escape(

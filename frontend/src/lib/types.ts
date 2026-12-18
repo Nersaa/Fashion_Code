@@ -1,4 +1,4 @@
-// Shapes of the Django API answers (apps/api/views.py and serializers.py).
+// Shapes of the Django API answers (backend/apps/api/views.py and serializers.py).
 
 export type User = { email: string; is_staff: boolean };
 
@@ -103,7 +103,17 @@ export type LooksPage = {
 
 export type LookPage = { look: LookDetail; can_see: boolean; items: LookItem[]; more: LookCard[] };
 
-export type ProductPage = { product: Product; consent_label: string; payments_enabled: boolean };
+export type ContactMethod = "telegram" | "whatsapp";
+
+export type ProductPage = {
+  product: Product;
+  consent_label: string;
+  payments_enabled: boolean;
+  /** Services: the buyer says where the stylist should write to them */
+  needs_contact: boolean;
+  /** The contact given last time (or the linked Telegram), to fill the field with */
+  contact: { method: ContactMethod; value: string } | null;
+};
 
 export type TelegramStatus = {
   /** The channel is set up (invites work) */
@@ -121,6 +131,8 @@ export type TelegramStatus = {
 export type PaymentStatus = {
   paid: boolean;
   product: { name: string; is_service: boolean } | null;
+  /** Services: "WhatsApp +380 …", where the stylist will write */
+  contact: string;
   has_access: boolean;
   access_until: string | null;
   booking_url: string;

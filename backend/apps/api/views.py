@@ -170,7 +170,22 @@ def product(request, slug):
         "product": ProductSerializer(item).data,
         "consent_label": consent_label(item),
         "payments_enabled": payments_configured(),
+        "needs_contact": item.is_service,
+        "contact": _last_contact(request.user) if item.is_service else None,
     })
+
+
+def _last_contact(user):
+    """What to fill the contact field with: the last one given, or the linked Telegram."""
+    if not user.is_authenticated:
+        return None
+    last = Order.objects.filter(user=user).exclude(contact="").order_by("-created_at").first()
+    if last is not None:
+        return {"method": last.contact_method, "value": last.contact}
+    member = getattr(user, "telegram", None)
+    if member is not None and member.is_linked and member.username:
+        return {"method": Order.ContactMethod.TELEGRAM, "value": f"@{member.username}"}
+    return None
 
 
 @api_view(["POST"])
@@ -189,7 +204,8 @@ def checkout(request, slug):
     if not item.is_purchasable:
         return _detail(_("Payments for this plan aren't available yet."), 409, code="not_purchasable")
     try:
-        return Response({"url": create_checkout(request.user, item, consent=consent_label(item))})
+        contact = {key: form.cleaned_data[key] for key in ("contact_method", "contact") if key in form.cleaned_data}
+        return Response({"url": create_checkout(request.user, item, consent=consent_label(item), **contact)})
     except MonoNotConfigured:
         return _detail(_("Payments aren't available yet. Please try again later."), 503, code="payments_off")
     except MonoError:
@@ -216,6 +232,7 @@ def payment_status(request):
     return Response({
         "paid": bool(paid),
         "product": {"name": order.product.name, "is_service": order.product.is_service} if order else None,
+        "contact": order.contact_display if order else "",
         "has_access": has_premium_access(request.user),
         "access_until": access_until(request.user),
         "booking_url": settings.BOOKING_URL,

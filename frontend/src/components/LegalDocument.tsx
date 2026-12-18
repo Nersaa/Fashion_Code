@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
 import { legalTexts, type LegalKind } from "@/legal";
-import { LEGAL_UPDATED, type Block } from "@/legal/types";
+import type { Block } from "@/legal/types";
 import { getSite } from "@/lib/api";
 import { longDate } from "@/lib/format";
 
@@ -64,6 +64,12 @@ export async function LegalDocument({ kind }: { kind: LegalKind }) {
     ) : (
       <p key={key}>{fill(block, values)}</p>
     );
+  const basis = (laws: string[] | undefined, indent: boolean) =>
+    laws?.length ? (
+      <p className={indent ? "legal__basis legal__basis--indent" : "legal__basis"}>
+        <span className="legal__basis-label">{ui.basis}:</span> {laws.join("; ")}
+      </p>
+    ) : null;
   const list = (items: string[], key: string) => (
     <ul key={key} className={doc.numbered ? "legal__list legal__list--indent" : "legal__list"}>
       {items.map((item, i) => (
@@ -78,7 +84,7 @@ export async function LegalDocument({ kind }: { kind: LegalKind }) {
         <header className="legal__head">
           <h1 className="h1">{doc.title}</h1>
           <p className="lead">{fill(doc.lead, values)}</p>
-          <p className="legal__updated">{ui.updated.replace("{date}", longDate(LEGAL_UPDATED, locale))}</p>
+          <p className="legal__updated">{ui.updated.replace("{date}", longDate(doc.updated, locale))}</p>
         </header>
 
         <aside className="patch legal__summary">
@@ -93,6 +99,7 @@ export async function LegalDocument({ kind }: { kind: LegalKind }) {
         {sellerPending ? <p className="legal__notice">{ui.pendingNotice}</p> : null}
 
         {doc.intro.map((text, i) => paragraph(text, `intro-${i}`))}
+        {basis(doc.basis, false)}
 
         <nav className="legal__toc" aria-label={ui.contents}>
           <h2 className="legal__toc-title">{ui.contents}</h2>
@@ -118,6 +125,7 @@ export async function LegalDocument({ kind }: { kind: LegalKind }) {
                   ? paragraph(block, `${section.id}-${b}`, doc.numbered ? `${s + 1}.${++clause}` : undefined)
                   : list(block, `${section.id}-${b}`),
               )}
+              {basis(section.basis, Boolean(doc.numbered))}
             </section>
           );
         })}

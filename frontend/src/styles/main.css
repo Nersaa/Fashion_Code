@@ -286,7 +286,7 @@ p { margin: 0 0 14px; }
 
 .form { display: grid; gap: 18px; margin: 28px 0; }
 .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
-.field input:not([type="checkbox"]), .field select, .field textarea {
+.field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea {
   width: 100%; min-height: 48px; padding: 12px 14px; font: inherit; color: inherit;
   background: var(--card); border: 1px solid var(--line); border-radius: 10px;
 }
@@ -307,6 +307,18 @@ p { margin: 0 0 14px; }
 .rows { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--line); }
 .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .form-inline { margin: 24px 0 8px; }
+
+/* Checkout: where the stylist writes to the buyer */
+.contact { border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; margin: 0; background: var(--card); }
+.contact legend { font-weight: 600; font-size: 15px; padding: 0 6px; margin-left: -6px; }
+.contact > .help:first-of-type { margin: 0 0 14px; }
+.contact__methods { display: flex; gap: 8px; margin-bottom: 14px; }
+.contact__method { position: relative; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--cream); }
+.contact__method input { position: absolute; opacity: 0; pointer-events: none; }
+.contact__method.is-on { background: var(--espresso); border-color: var(--espresso); color: var(--cream); }
+.contact__method:has(input:focus-visible) { outline: 2px solid var(--copper); outline-offset: 2px; }
+.field .contact__label { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.contact .help { font-size: 13px; color: var(--mute); margin: 6px 0 0; }
 .telegram .form-inline { margin: 14px 0 10px; }
 
 .prose { line-height: 1.7; }
@@ -317,7 +329,10 @@ p { margin: 0 0 14px; }
 /* --- Legal documents (offer, privacy, refunds) -------------------------------- */
 .legal { line-height: 1.7; }
 .legal__head .lead { color: var(--mute); margin-bottom: 10px; }
-.legal__updated { font-size: 14px; color: var(--mute-2); margin: 0; }
+.legal__updated { display: inline-block; font-size: 14px; color: var(--espresso); background: var(--tint); border-radius: 999px; padding: 4px 12px; margin: 4px 0 0; }
+.legal__basis { font-size: 13px; line-height: 1.55; color: var(--mute); border-left: 2px solid var(--line); padding: 2px 0 2px 12px; margin: 4px 0 18px; }
+.legal__basis--indent { margin-left: 3.2em; }
+.legal__basis-label { color: var(--copper); font-weight: 600; }
 .legal__summary { margin: 32px 0 18px; }
 .legal__summary .legal__list { margin: 0; }
 .legal__notice { font-size: 14px; color: var(--mute); margin: 0 0 24px; }
@@ -342,7 +357,7 @@ p { margin: 0 0 14px; }
 .legal__related ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; }
 @media (max-width: 560px) {
   .legal__clause { grid-template-columns: 2.6em 1fr; }
-  .legal__list--indent { margin-left: 2.6em; }
+  .legal__list--indent, .legal__basis--indent { margin-left: 2.6em; }
 }
 
 /* --- Footer ---------------------------------------------------------------- */

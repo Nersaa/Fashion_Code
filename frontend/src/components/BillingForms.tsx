@@ -5,13 +5,23 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { post } from "@/lib/client";
+import type { ContactMethod } from "@/lib/types";
 
-import { CheckField, Errors } from "./forms";
+import { CheckField, Errors, formValues } from "./forms";
 
 type Answer = { ok: boolean; errors: Record<string, string[]>; detail?: string };
 
+type CheckoutProps = {
+  slug: string;
+  consentLabel: string;
+  loginUrl: string;
+  /** Services ask where the stylist should write; `contact` fills it in */
+  needsContact?: boolean;
+  contact?: { method: ContactMethod; value: string } | null;
+};
+
 /** Sends the buyer to mono's payment page. The consent box is the legal text Django gives for this product. */
-export function CheckoutForm({ slug, consentLabel, loginUrl }: { slug: string; consentLabel: string; loginUrl: string }) {
+export function CheckoutForm({ slug, consentLabel, loginUrl, needsContact = false, contact = null }: CheckoutProps) {
   const t = useTranslations("checkout");
   const common = useTranslations("common");
   const locale = useLocale();
@@ -25,8 +35,7 @@ export function CheckoutForm({ slug, consentLabel, loginUrl }: { slug: string; c
       onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);
-        const consent = (event.currentTarget.elements.namedItem("consent") as HTMLInputElement).checked;
-        const result = await post<{ url: string }>(`checkout/${slug}/`, { consent }, locale);
+        const result = await post<{ url: string }>(`checkout/${slug}/`, formValues(event.currentTarget), locale);
         if (result.ok) {
           window.location.assign(result.data.url);
           return;
@@ -41,6 +50,9 @@ export function CheckoutForm({ slug, consentLabel, loginUrl }: { slug: string; c
       }}
     >
       <Errors messages={answer?.detail ? [answer.detail] : undefined} />
+      {needsContact ? (
+        <ContactField initial={contact} errors={answer?.errors} />
+      ) : null}
       <CheckField name="consent" label={consentLabel} errors={answer?.errors.consent} />
       <button type="submit" className="btn btn--block" disabled={busy}>
         {t("continue")}
@@ -51,6 +63,61 @@ export function CheckoutForm({ slug, consentLabel, loginUrl }: { slug: string; c
 }
 
 /** Stops the monthly mono payments; asks once more before doing it. The channel stays open until `until`. */
+const METHODS: ContactMethod[] = ["telegram", "whatsapp"];
+
+/** Where the stylist writes after payment: a messenger, then a username or a phone number. */
+function ContactField({
+  initial,
+  errors,
+}: {
+  initial: { method: ContactMethod; value: string } | null;
+  errors?: Record<string, string[]>;
+}) {
+  const t = useTranslations("checkout");
+  const [method, setMethod] = useState<ContactMethod>(initial?.method ?? "telegram");
+  const fieldErrors = [...(errors?.contact_method ?? []), ...(errors?.contact ?? [])];
+  return (
+    <fieldset className={`field contact${fieldErrors.length ? " has-error" : ""}`}>
+      <legend>{t("contactTitle")}</legend>
+      <p className="help">{t("contactLead")}</p>
+      <div className="contact__methods" role="radiogroup">
+        {METHODS.map((item) => (
+          <label key={item} className={`contact__method${method === item ? " is-on" : ""}`}>
+            <input
+              type="radio"
+              name="contact_method"
+              value={item}
+              checked={method === item}
+              onChange={() => setMethod(item)}
+            />
+            {t(item)}
+          </label>
+        ))}
+      </div>
+      <label htmlFor="id_contact" className="contact__label">
+        {t(method === "telegram" ? "contactTelegram" : "contactWhatsapp")}
+      </label>
+      <input
+        id="id_contact"
+        name="contact"
+        type="text"
+        inputMode="text"
+        autoComplete="tel"
+        maxLength={64}
+        required
+        defaultValue={initial?.value ?? ""}
+        placeholder={t("contactPlaceholder")}
+        aria-invalid={fieldErrors.length ? true : undefined}
+        aria-describedby="id_contact_help"
+      />
+      <p className="help" id="id_contact_help">
+        {t("contactHelp")}
+      </p>
+      <Errors messages={fieldErrors.length ? fieldErrors : undefined} />
+    </fieldset>
+  );
+}
+
 export function CancelSubscription({ until }: { until: string }) {
   const t = useTranslations("account");
   const common = useTranslations("common");

@@ -72,6 +72,10 @@ export function formValues(form: HTMLFormElement): Record<string, string | boole
   const values: Record<string, string | boolean> = {};
   for (const element of Array.from(form.elements)) {
     if (!(element instanceof HTMLInputElement) || !element.name) continue;
+    if (element.type === "radio") {
+      if (element.checked) values[element.name] = element.value;
+      continue;
+    }
     values[element.name] = element.type === "checkbox" ? element.checked : element.value;
   }
   return values;

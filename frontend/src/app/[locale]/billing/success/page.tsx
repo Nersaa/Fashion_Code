@@ -45,9 +45,14 @@ export default async function PaymentSuccessPage({ searchParams }: PageProps<"/[
                     </a>
                   </>
                 ) : (
-                  <p>{t("willWrite", { email: status.email })}</p>
+                  <p>
+                    {status.contact
+                      ? t("willWriteTo", { contact: status.contact })
+                      : t("willWrite", { email: status.email })}
+                  </p>
                 )}
-                {status.telegram.orders_enabled ? (
+                {/* Without a contact the buyer passes their Telegram to the stylist through the bot */}
+                {status.telegram.orders_enabled && !status.contact ? (
                   <div className="patch">
                     <h2 className="h3">{tg("orderTitle")}</h2>
                     <TelegramAccess status={status.telegram} purpose="order" />

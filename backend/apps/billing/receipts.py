@@ -39,6 +39,8 @@ def send_receipt(record) -> bool:
             _("Date: %(date)s") % {"date": formats.date_format(paid, "DATETIME_FORMAT")},
             _("Order: %(order)s") % {"order": record.order_id},
         ]
+        if not is_subscription and record.contact:
+            lines += ["", _("The stylist will write to you: %(contact)s") % {"contact": record.contact_display}]
         if is_subscription:
             lines += ["", _("The subscription renews every month. You can cancel it at any time in your account: %(url)s")
                       % {"url": frontend_url("accounts", lang=lang)}]

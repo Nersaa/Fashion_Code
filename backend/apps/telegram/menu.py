@@ -334,11 +334,13 @@ def start_payment(chat_id, member, lang, slug):
     if product is None or _why_not(product, member):
         show_product(chat_id, member, lang, slug)  # the card says why
         return
+    # Bought in Telegram: the stylist writes to this Telegram (without a username the report links it by id)
+    contact = {"contact_method": "telegram", "contact": f"@{member.username}"} if product.is_service and member.username else {}
     try:
         with translation.override(lang):  # the plan's name in the member's language
             url = create_checkout(
                 member.user, product, source="telegram", consent=consent_label(product),
-                result_url=settings.SITE_URL + "/telegram/paid/?order={order_id}",
+                result_url=settings.SITE_URL + "/telegram/paid/?order={order_id}", **contact,
             )
     except MonoNotConfigured:
         error = _("Payments aren't available yet. Please try again later.")

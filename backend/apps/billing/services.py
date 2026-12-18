@@ -68,11 +68,14 @@ def webhook_url():
 
 # --- starting a payment ------------------------------------------------------
 
-def create_checkout(user, product: Product, *, consent="", result_url=None, source="site") -> str:
+def create_checkout(
+    user, product: Product, *, consent="", contact_method="", contact="", result_url=None, source="site"
+) -> str:
     """A link to mono's payment page for this member and plan. After paying, mono sends the buyer
     to result_url (default: the site's "thank you" page); "{order_id}" in it is filled in.
     The Telegram bot passes its own address (source="telegram"). `consent` is the text the buyer
-    agreed to; it is kept with the order as proof."""
+    agreed to; it is kept with the order as proof. Services keep how the buyer wants the stylist to
+    write to them (contact_method + contact)."""
     if not monobank.configured():
         raise MonoNotConfigured("MONOBANK_TOKEN is not set")
     is_subscription = product.kind == Product.Kind.SUBSCRIPTION
@@ -94,7 +97,7 @@ def create_checkout(user, product: Product, *, consent="", result_url=None, sour
         )
         Order.objects.create(
             user=user, product=product, order_id=order_id, payment_id=answer["invoiceId"],
-            amount=product.price, currency=product.currency,
+            amount=product.price, currency=product.currency, contact_method=contact_method, contact=contact,
             consent=consent, consented_at=timezone.now() if consent else None,
             language=(get_language() or settings.LANGUAGE_CODE).split("-")[0],
         )
@@ -162,7 +165,8 @@ def _order_result(order: Order, status: str, data: dict):
         if order.product.is_service:
             mail_admins(
                 f"Service paid: {order.product}",
-                f"{order.user.email} paid for “{order.product}” (order #{order.pk}). Get in touch to book a time.",
+                f"{order.user.email} paid for “{order.product}” (order #{order.pk}). Get in touch to book a time."
+                + (f"\nContact: {order.contact_display} {order.contact_url}".rstrip() if order.contact else ""),
                 fail_silently=True,
             )
         order_paid.send(sender=Order, order=order)

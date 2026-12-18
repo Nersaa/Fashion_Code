@@ -447,6 +447,41 @@ class CheckoutTests(MonoTestCase):
         self.assertEqual(order.language, "ru")
         self.assertAlmostEqual((timezone.now() - order.consented_at).total_seconds(), 0, delta=60)
 
+    def test_a_service_asks_where_the_stylist_should_write(self):
+        Product.objects.create(name_en="Event outfit", slug="event", kind=Product.Kind.SERVICE, price=35)
+        self.client.force_login(self.user)
+        self.assertTrue(self.client.get("/api/products/event/").json()["needs_contact"])
+        self.assertFalse(self.client.get("/api/products/season/").json()["needs_contact"])
+
+        resp = post_json(self.client, "/api/checkout/event/", {"consent": True})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("contact_method", resp.json()["errors"])
+        self.assertIn("contact", resp.json()["errors"])
+        for method, value in (("whatsapp", "067 123 45 67"), ("telegram", "@ab"), ("telegram", "+38 0")):
+            resp = post_json(self.client, "/api/checkout/event/", {"consent": True, "contact_method": method, "contact": value})
+            self.assertIn("contact", resp.json()["errors"], value)
+        self.assertFalse(Order.objects.exists())
+
+        resp = post_json(self.client, "/api/checkout/event/",
+                         {"consent": True, "contact_method": "whatsapp", "contact": " +380 67  123-45-67 "})
+        self.assertEqual(resp.status_code, 200)
+        order = Order.objects.get()
+        self.assertEqual((order.contact_method, order.contact), ("whatsapp", "+380 67 123-45-67"))
+        self.assertEqual(order.contact_url, "https://wa.me/380671234567")
+        self.assertEqual(order.contact_display, "WhatsApp +380 67 123-45-67")
+        # Next time the field is filled in
+        self.assertEqual(self.client.get("/api/products/event/").json()["contact"],
+                         {"method": "whatsapp", "value": "+380 67 123-45-67"})
+
+        post_json(self.client, "/api/checkout/event/", {"consent": True, "contact_method": "telegram", "contact": "anna_style"})
+        order = Order.objects.latest("created_at")
+        self.assertEqual((order.contact, order.contact_url), ("@anna_style", "https://t.me/anna_style"))
+
+    def test_non_services_dont_ask_for_a_contact(self):
+        self.client.force_login(self.user)
+        self.assertEqual(post_json(self.client, self.url, {"consent": True}).status_code, 200)
+        self.assertEqual(Order.objects.get().contact, "")
+
     def test_coming_soon_cannot_be_bought(self):
         Product.objects.create(name_en="Style DNA", slug="style-dna", kind=Product.Kind.DIGITAL, price=59, coming_soon=True)
         self.client.force_login(self.user)

@@ -17,8 +17,8 @@ services:
       retries: 10
 
   web:
-    build: .
-    env_file: .env
+    build: ./backend
+    env_file: ./backend/.env
     environment:
       DATABASE_URL: postgres://style:style@db:5432/style
       # "web" is how the site container reaches Django
@@ -36,9 +36,9 @@ services:
   # The Telegram bot by long polling. Only one copy may poll a bot at a time, so it starts
   # only when asked: docker compose --profile telegram up
   bot:
-    build: .
+    build: ./backend
     command: python manage.py telegram_bot
-    env_file: .env
+    env_file: ./backend/.env
     environment:
       DATABASE_URL: postgres://style:style@db:5432/style
       SITE_URL: http://localhost:3000

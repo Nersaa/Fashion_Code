@@ -235,7 +235,15 @@
     "soonText": "Онлайн-оплату цього тарифу ще не ввімкнено. Зазирніть трохи пізніше.",
     "continue": "Перейти до оплати",
     "signInFirst": "Щоб оплатити, створіть акаунт або увійдіть: доступ прив'язується до email.",
-    "payNote": "Відкриється захищена сторінка plata by mono (monobank). Оплата карткою будь-якої країни, Apple Pay або Google Pay."
+    "payNote": "Відкриється захищена сторінка plata by mono (monobank). Оплата карткою будь-якої країни, Apple Pay або Google Pay.",
+    "contactTitle": "Як стилістці з вами зв’язатися?",
+    "contactLead": "Після оплати стилістка напише вам, щоб обговорити деталі.",
+    "telegram": "Telegram",
+    "whatsapp": "WhatsApp",
+    "contactTelegram": "Ім’я користувача в Telegram або номер телефону",
+    "contactWhatsapp": "Номер телефону або ім’я користувача у WhatsApp",
+    "contactPlaceholder": "@username або +380 67 123 45 67",
+    "contactHelp": "Номер телефону — з кодом країни, починаючи з +."
   },
   "success": {
     "title": "Оплата",
@@ -251,7 +259,8 @@
     "processingText": "Зазвичай це триває кілька секунд, сторінка оновиться сама. Можна також зазирнути в кабінет.",
     "refresh": "Оновити",
     "goToAccount": "До кабінету",
-    "channelTitle": "Закритий канал"
+    "channelTitle": "Закритий канал",
+    "willWriteTo": "Стилістка напише вам протягом дня, щоб домовитися про час: {contact}."
   },
   "errors": {
     "notFoundTitle": "Сторінку не знайдено",

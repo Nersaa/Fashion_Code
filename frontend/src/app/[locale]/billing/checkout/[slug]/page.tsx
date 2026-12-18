@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/billing/
 
 export default async function CheckoutPage({ params }: PageProps<"/[locale]/billing/checkout/[slug]">) {
   const { slug } = await params;
-  const [{ product, consent_label, payments_enabled }, site, t, auth, locale] = await Promise.all([
+  const [{ product, consent_label, payments_enabled, needs_contact, contact }, site, t, auth, locale] = await Promise.all([
     getProduct(slug),
     getSite(),
     getTranslations("checkout"),
@@ -54,6 +54,8 @@ export default async function CheckoutPage({ params }: PageProps<"/[locale]/bill
           <CheckoutForm
             slug={product.slug}
             consentLabel={consent_label}
+            needsContact={needs_contact}
+            contact={contact}
             loginUrl={getPathname({ href: withNext("/accounts/login/"), locale })}
           />
         ) : (

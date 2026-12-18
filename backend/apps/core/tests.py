@@ -13,7 +13,7 @@ from apps.pages.models import Profile, Screenshot
 from .frontend import frontend_path, frontend_url
 from .i18n import slugify_any
 
-MESSAGES_DIR = settings.BASE_DIR / "frontend" / "messages"
+MESSAGES_DIR = settings.BASE_DIR.parent / "frontend" / "messages"
 # {name}, {count, plural, ...} and <link>…</link> in site texts
 MARKS = re.compile(r"\{(\w+)[,}]|<(\w+)>")
 

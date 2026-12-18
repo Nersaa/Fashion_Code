@@ -1,6 +1,6 @@
 """
-Project settings. Everything that differs between a laptop and a server comes from .env
-(see .env.example).
+Project settings. Everything that differs between a laptop and a server comes from backend/.env
+(see backend/.env.example). BASE_DIR is backend/, the Django half of the repository.
 """
 from pathlib import Path
 
@@ -105,7 +105,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
-    # Empty DATABASE_URL = SQLite file next to the project (fine for development)
+    # Empty DATABASE_URL = SQLite file backend/db.sqlite3 (fine for development)
     "default": env.db_url_config(env("DATABASE_URL", default="") or f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
 }
 
