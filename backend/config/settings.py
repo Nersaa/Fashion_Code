@@ -110,6 +110,8 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+# The usual sign-in, plus a limit on wrong passwords per email and per address (apps.core.ratelimit)
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.LimitedModelBackend"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -184,11 +186,37 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 ADMINS = env.list("ADMIN_EMAILS", default=[])
 
 # --- Server security ----------------------------------------------------------
+# Rate limits keep their counters here. Locally the memory of one process is enough; on a server
+# use a cache all workers share: dbcache://django_cache (then `manage.py createcachetable`) or redis://…
+CACHES = {"default": env.cache_url("CACHE_URL", default="locmemcache://")}
+# The header nginx puts the visitor's address into (X-Real-IP). Empty: the address is unknown and
+# only the per-account limits apply. Never set it without a proxy that overwrites the header.
+CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="")
+
+INSECURE_KEYS = {"", "dev-insecure-change-me", "change-me", "build"}
+if not DEBUG and (SECRET_KEY in INSECURE_KEYS or len(SECRET_KEY) < 40):
+    # Sessions, password reset links and Telegram codes are signed with it
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured(
+        "SECRET_KEY must be a long random value on a server (50+ characters). Generate one with: "
+        "python -c \"from django.core.management.utils import get_random_secret_key as k; print(k())\""
+    )
+
+X_FRAME_OPTIONS = "DENY"  # no page of Django's (the admin included) may be shown in someone else's frame
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = env.bool("SECURE_COOKIES", default=True)
     CSRF_COOKIE_SECURE = env.bool("SECURE_COOKIES", default=True)
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    # Browsers remember to use HTTPS only (the site sends the same header for its pages)
+    SECURE_HSTS_SECONDS = env.int("HSTS_SECONDS", default=60 * 60 * 24 * 365)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -2,6 +2,7 @@ import re
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 
 User = get_user_model()
@@ -40,6 +41,9 @@ class CsrfTests(TestCase):
 
 
 class SignUpAndSignInTests(TestCase):
+    def setUp(self):
+        cache.clear()  # rate limit counters
+
     payload = {
         "email": "  New@Example.com ",
         "password1": "pass-12345-x!",
@@ -80,6 +84,7 @@ class SignUpAndSignInTests(TestCase):
 @override_settings(SITE_URL="https://site.example.com")
 class PasswordResetTests(TestCase):
     def setUp(self):
+        cache.clear()  # rate limit counters
         self.user = User.objects.create_user("member@example.com", "old-pass-12345")
 
     def _link(self, lang="uk"):
@@ -134,3 +139,64 @@ class PasswordResetTests(TestCase):
             "accept_terms": True,
         })
         self.assertEqual(resp.status_code, 201, resp.content)
+
+
+@override_settings(SITE_URL="https://site.example.com")
+class RateLimitTests(TestCase):
+    """Guessing passwords, creating accounts in bulk and flooding someone with reset emails stop
+    after a few tries."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user("member@example.com", "pass-12345-x")
+
+    def _login(self, password, client=None, **extra):
+        return post(client or self.client, "/api/auth/login/", {"email": "member@example.com", "password": password}, **extra)
+
+    def test_wrong_passwords_lock_the_account_for_a_while(self):
+        for _ in range(10):
+            self.assertEqual(self._login("wrong").status_code, 400)
+        locked = self._login("pass-12345-x", HTTP_X_LANGUAGE="ru")
+        self.assertEqual(locked.status_code, 429)  # even the right password waits now
+        self.assertIn("Слишком много попыток", locked.json()["detail"])
+        self.assertTrue(int(locked["Retry-After"]) > 0)
+        # The admin's sign-in form is behind the same lock
+        admin = self.client.post("/admin/login/", {"username": "member@example.com", "password": "pass-12345-x"})
+        self.assertEqual(admin.status_code, 200)  # the form again, not a redirect
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_a_right_password_clears_the_count(self):
+        for _ in range(9):
+            self._login("wrong")
+        self.assertEqual(self._login("pass-12345-x").status_code, 200)
+        post(self.client, "/api/auth/logout/")
+        for _ in range(9):
+            self.assertEqual(self._login("wrong").status_code, 400)
+
+    def test_without_a_trusted_header_addresses_are_not_counted(self):
+        """Behind the Next.js server every request comes from 127.0.0.1: counting it would lock everyone out."""
+        for n in range(15):
+            post(self.client, "/api/auth/login/", {"email": f"guess{n}@example.com", "password": "x"})
+        self.assertEqual(self._login("pass-12345-x").status_code, 200)
+
+    @override_settings(CLIENT_IP_HEADER="X-Real-IP")
+    def test_one_address_guessing_many_accounts(self):
+        for n in range(30):
+            post(self.client, "/api/auth/login/", {"email": f"guess{n}@example.com", "password": "x"}, HTTP_X_REAL_IP="203.0.113.9")
+        self.assertEqual(self._login("pass-12345-x", HTTP_X_REAL_IP="203.0.113.9").status_code, 429)
+        self.assertEqual(self._login("pass-12345-x", client=Client(), HTTP_X_REAL_IP="198.51.100.7").status_code, 200)
+
+    @override_settings(CLIENT_IP_HEADER="X-Real-IP")
+    def test_sign_ups_from_one_address(self):
+        for n in range(10):
+            data = {"email": f"new{n}@example.com", "password1": "pass-12345-x!", "password2": "pass-12345-x!", "accept_terms": True}
+            self.assertEqual(post(Client(), "/api/auth/signup/", data, HTTP_X_REAL_IP="203.0.113.9").status_code, 201)
+        data = {"email": "new11@example.com", "password1": "pass-12345-x!", "password2": "pass-12345-x!", "accept_terms": True}
+        self.assertEqual(post(Client(), "/api/auth/signup/", data, HTTP_X_REAL_IP="203.0.113.9").status_code, 429)
+
+    def test_reset_emails_to_one_address_are_capped_quietly(self):
+        for _ in range(5):
+            resp = post(self.client, "/api/auth/password-reset/", {"email": "member@example.com"})
+            self.assertEqual(resp.json(), {"sent": True})  # the same answer, so nothing is revealed
+        self.assertEqual(len(mail.outbox), 3)
+

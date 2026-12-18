@@ -86,7 +86,7 @@ Each look has a tier:
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `backend/apps/core/` |
 | Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
 | Buying a service asks where the stylist should write (Telegram or WhatsApp, a username or a phone number); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions (145) | `backend/apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits (152) | `backend/apps/*/tests.py` |
 
 ## Design
 
@@ -376,6 +376,28 @@ payments would split between two providers.
 Setup: the stylist presses Start in the bot (or creates a private group with the bot), sends
 `/chatid` there and puts the answer into `TELEGRAM_ORDERS_CHAT_ID`. `TELEGRAM_ORDERS_LANGUAGE` sets
 the language of these posts (`ru` by default). `manage.py telegram_bot --check` shows where they go.
+
+## Security
+
+- **Wrong passwords.** 10 wrong passwords for one email lock it for 15 minutes, on the site and in the
+  admin alike, even for the right password (`backend/apps/accounts/backends.py`). With the visitor's
+  address known, 30 wrong passwords from one address lock it too.
+- **Other limits** (`backend/apps/core/ratelimit.py`): 10 sign-ups per address an hour, 3 reset emails per
+  account and 10 per address an hour (over the limit the answer stays "sent", so nobody learns who has
+  an account), 10 payment pages per member in 10 minutes. The answer is 429 with `Retry-After`.
+- **The visitor's address.** Requests reach Django through Next.js, so Django only trusts the header
+  named in `CLIENT_IP_HEADER`, and only a proxy that overwrites it may set it: in nginx
+  `proxy_set_header X-Real-IP $remote_addr;` and `CLIENT_IP_HEADER=X-Real-IP`. Without it only the
+  per-account limits work.
+- **Counters** live in the cache (`CACHE_URL`). On a server with several gunicorn workers use a shared one:
+  `dbcache://django_cache` (Docker does `createcachetable` on start) or Redis.
+- **Headers.** The site's pages send a Content-Security-Policy (everything from the site itself, no
+  frames, no foreign scripts), `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy,
+  a Permissions-Policy and, in production, HSTS (`frontend/next.config.ts`). Django sends its own for
+  the admin and the API; with `DEBUG=False` cookies are HTTPS-only and HSTS is on (`HSTS_SECONDS`).
+- **SECRET_KEY.** With `DEBUG=False` Django refuses to start with the default or a short key.
+- Also: CSRF on every POST, mono and Telegram webhooks are checked by signature and secret,
+  passwords are hashed, protected photos are served only to staff, card data never reaches the site.
 
 ## Project layout
 

@@ -5,6 +5,7 @@ The browser talks to Next.js only; Next.js forwards /api/… here, so the sessio
 cookies are first-party and no CORS is needed. Texts come in the language of the X-Language header.
 """
 import logging
+import math
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, login, logout
@@ -21,7 +22,7 @@ from rest_framework.response import Response
 
 from apps.accounts.forms import SignupForm
 from apps.billing.access import access_until, has_premium_access
-from apps.billing.forms import CheckoutForm, consent_label
+from apps.billing.forms import CheckoutForm, consent_label, consent_markup
 from apps.billing.models import Order, Product, Subscription
 from apps.billing.services import (
     MonoError,
@@ -31,6 +32,7 @@ from apps.billing.services import (
     payments_configured,
     sync_status,
 )
+from apps.core import ratelimit
 from apps.core.frontend import current_language, frontend_url
 from apps.lookbooks.models import Lookbook
 from apps.pages.models import Profile, Screenshot
@@ -67,6 +69,16 @@ def _errors(form, status=400):
 
 def _detail(message, status, **extra):
     return Response({"detail": str(message), **extra}, status=status)
+
+
+def _too_many(seconds):
+    """429 with the wait in minutes; Retry-After tells the same to scripts."""
+    minutes = max(1, math.ceil(seconds / 60))
+    response = _detail(
+        _("Too many attempts. Please try again in %(minutes)s min.") % {"minutes": minutes}, 429, code="too_many_attempts"
+    )
+    response["Retry-After"] = str(seconds)
+    return response
 
 
 def _sign_in_first():
@@ -168,7 +180,8 @@ def product(request, slug):
     item = get_object_or_404(Product, slug=slug, is_active=True)
     return Response({
         "product": ProductSerializer(item).data,
-        "consent_label": consent_label(item),
+        # <terms>, <refunds> and <privacy> mark the words the site turns into links
+        "consent_label": consent_markup(item),
         "payments_enabled": payments_configured(),
         "needs_contact": item.is_service,
         "contact": _last_contact(request.user) if item.is_service else None,
@@ -203,6 +216,10 @@ def checkout(request, slug):
         )
     if not item.is_purchasable:
         return _detail(_("Payments for this plan aren't available yet."), 409, code="not_purchasable")
+    wait = ratelimit.wait_seconds((ratelimit.CHECKOUT_ACCOUNT, request.user.pk))
+    if wait:
+        return _too_many(wait)
+    ratelimit.hit(ratelimit.CHECKOUT_ACCOUNT, request.user.pk)
     try:
         contact = {key: form.cleaned_data[key] for key in ("contact_method", "contact") if key in form.cleaned_data}
         return Response({"url": create_checkout(request.user, item, consent=consent_label(item), **contact)})
@@ -322,10 +339,11 @@ def csrf(request):
 
 @api_view(["POST"])
 def sign_in(request):
-    form = AuthenticationForm(
-        request._request,
-        data={"username": str(request.data.get("email", "")).strip().lower(), "password": request.data.get("password", "")},
-    )
+    email = str(request.data.get("email", "")).strip().lower()
+    wait = ratelimit.wait_seconds(*ratelimit.login_checks(request._request, email))
+    if wait:
+        return _too_many(wait)
+    form = AuthenticationForm(request._request, data={"username": email, "password": request.data.get("password", "")})
     if not form.is_valid():
         return _errors(form)
     login(request._request, form.get_user())
@@ -340,6 +358,11 @@ def sign_out(request):
 
 @api_view(["POST"])
 def sign_up(request):
+    address = ratelimit.client_ip(request._request)
+    wait = ratelimit.wait_seconds((ratelimit.SIGNUP_ADDRESS, address))
+    if wait:
+        return _too_many(wait)
+    ratelimit.hit(ratelimit.SIGNUP_ADDRESS, address)
     form = SignupForm(data={
         "email": request.data.get("email", ""),
         "password1": request.data.get("password1", ""),
@@ -349,7 +372,7 @@ def sign_up(request):
     if not form.is_valid():
         return _errors(form)
     user = form.save()
-    login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
+    login(request._request, user, backend="apps.accounts.backends.LimitedModelBackend")
     return Response({"user": _user(user)}, status=201)
 
 
@@ -357,9 +380,18 @@ def sign_up(request):
 def password_reset(request):
     """Emails a link to /<lang>/accounts/reset/<uid>/<token>/. Answers the same whether
     or not the email is registered, so nobody can check who has an account."""
+    address = ratelimit.client_ip(request._request)
+    wait = ratelimit.wait_seconds((ratelimit.RESET_ADDRESS, address))
+    if wait:
+        return _too_many(wait)
     form = PasswordResetForm(data={"email": request.data.get("email", "")})
     if not form.is_valid():
         return _errors(form)
+    email = form.cleaned_data["email"]
+    ratelimit.hit(ratelimit.RESET_ADDRESS, address)
+    if ratelimit.wait_seconds((ratelimit.RESET_ACCOUNT, email)):
+        return Response({"sent": True})  # enough emails to this address for now; the answer stays the same
+    ratelimit.hit(ratelimit.RESET_ACCOUNT, email)
     form.save(
         request=request._request,
         use_https=request.is_secure(),

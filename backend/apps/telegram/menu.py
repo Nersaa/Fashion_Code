@@ -26,7 +26,7 @@ from django.utils import formats, timezone, translation
 from django.utils.translation import gettext as _
 
 from apps.billing.access import access_until, has_premium_access
-from apps.billing.forms import consent_label
+from apps.billing.forms import CONSENT_LINK, consent_markup
 from apps.billing.models import Order, Product, Subscription
 from apps.core.frontend import frontend_url
 from apps.core.i18n import LANGUAGE_CODES
@@ -70,6 +70,17 @@ def _send(chat_id, lines, rows=()):
                 return
             # Too old to edit, or deleted: send it as a new message
     call("sendMessage", **params)
+
+
+def _consent_html(product, lang):
+    """The consent with the document names as links (the bot writes HTML)."""
+    text = consent_markup(product)
+    parts, last = [], 0
+    for match in CONSENT_LINK.finditer(text):
+        url = frontend_url(match.group(1), lang=lang)
+        parts += [esc(text[last:match.start()]), f'<a href="{esc(url)}">{esc(match.group(2))}</a>']
+        last = match.end()
+    return "".join(parts + [esc(text[last:])])
 
 
 def _link(label, url):
@@ -316,9 +327,7 @@ def show_product(chat_id, member, lang, slug):
         if stylist:
             lines.append(esc(_("Write to the stylist: @%(stylist)s") % {"stylist": stylist}))
     else:
-        terms = frontend_url("terms", lang=lang)
-        lines.append(esc(consent_label(product)))
-        lines.append(f'{esc(_("Terms of service"))}: {esc(terms)}')
+        lines.append(_consent_html(product, lang))
         lines.append(esc(_("By pressing the button below you confirm this.")))
         rows.append([_button(_("I accept, pay %(price)s") % {"price": price_text(product)}, f"pay:{product.slug}")])
     rows += _back_rows(product)

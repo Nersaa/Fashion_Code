@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Link } from "@/i18n/navigation";
 import { post } from "@/lib/client";
 import type { ContactMethod } from "@/lib/types";
 
@@ -53,7 +54,7 @@ export function CheckoutForm({ slug, consentLabel, loginUrl, needsContact = fals
       {needsContact ? (
         <ContactField initial={contact} errors={answer?.errors} />
       ) : null}
-      <CheckField name="consent" label={consentLabel} errors={answer?.errors.consent} />
+      <CheckField name="consent" label={<ConsentText text={consentLabel} />} errors={answer?.errors.consent} />
       <button type="submit" className="btn btn--block" disabled={busy}>
         {t("continue")}
       </button>
@@ -63,6 +64,27 @@ export function CheckoutForm({ slug, consentLabel, loginUrl, needsContact = fals
 }
 
 /** Stops the monthly mono payments; asks once more before doing it. The channel stays open until `until`. */
+const DOCUMENTS = { terms: "/terms/", refunds: "/refunds/", privacy: "/privacy/" } as const;
+
+/** Django marks the document names: "I accept the <terms>public offer</terms>, …". They open in a new
+ * tab, so the form stays filled in. */
+function ConsentText({ text }: { text: string }) {
+  const parts = text.split(/(<(?:terms|refunds|privacy)>.*?<\/(?:terms|refunds|privacy)>)/);
+  return (
+    <>
+      {parts.map((part, i) => {
+        const match = /^<(terms|refunds|privacy)>(.*)<\/\1>$/.exec(part);
+        if (!match) return part;
+        return (
+          <Link key={i} href={DOCUMENTS[match[1] as keyof typeof DOCUMENTS]} target="_blank" rel="noopener">
+            {match[2]}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
 const METHODS: ContactMethod[] = ["telegram", "whatsapp"];
 
 /** Where the stylist writes after payment: a messenger, then a username or a phone number. */

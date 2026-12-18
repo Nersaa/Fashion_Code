@@ -21,6 +21,8 @@ services:
     env_file: ./backend/.env
     environment:
       DATABASE_URL: postgres://style:style@db:5432/style
+      # Rate limits shared by all gunicorn workers
+      CACHE_URL: dbcache://django_cache
       # "web" is how the site container reaches Django
       ALLOWED_HOSTS: localhost,127.0.0.1,web
       SITE_URL: http://localhost:3000

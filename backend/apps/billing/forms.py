@@ -5,30 +5,29 @@ from django.utils.translation import gettext_lazy
 
 from .models import ContactMethod
 
-CONSENT_DIGITAL = gettext_lazy(
-    "I accept the public offer and ask for access right after payment. I've been told that once access is "
-    "given, I can no longer cancel the contract within 14 days (Art. 13 of the Law of Ukraine “On Consumer "
-    "Rights Protection”), so the payment isn't refunded."
-)
-CONSENT_PERSONAL = gettext_lazy(
-    "I accept the public offer and ask to start right after payment. If I cancel, I get back 70% within "
-    "24 hours of payment, 50% within 48 hours, and nothing after that."
+# The box the buyer ticks. The conditions themselves are in the linked documents; the box records
+# that the buyer accepted them and asked to start at once (for digital content and services that
+# start right away this is what the 14-day cancellation rule turns on). <terms>…</terms> and the
+# like become links on the site and in the bot; the text kept with the order has no tags.
+CONSENT_ACCESS = gettext_lazy(
+    "I accept the <terms>public offer</terms>, the <refunds>refund rules</refunds> and the "
+    "<privacy>privacy policy</privacy>, and ask for access right after payment."
 )
 CONSENT_SERVICE = gettext_lazy(
-    "I accept the public offer and ask to start right after payment. I can cancel within 14 days: before "
-    "work starts I get everything back, after that the price less the part already done; a service "
-    "fully provided isn't refunded."
+    "I accept the <terms>public offer</terms>, the <refunds>refund rules</refunds> and the "
+    "<privacy>privacy policy</privacy>, and ask to start right after payment."
 )
+CONSENT_LINK = re.compile(r"<(terms|refunds|privacy)>(.*?)</\1>")
+
+
+def consent_markup(product) -> str:
+    """The consent with <terms>/<refunds>/<privacy> tags around the words that link to the documents."""
+    return str(CONSENT_SERVICE if product.is_service else CONSENT_ACCESS)
 
 
 def consent_label(product) -> str:
-    """The legal text the buyer ticks (and that is kept with the order): digital content waives the
-    14-day withdrawal; only personal styling (with the shopping) can be partly refunded."""
-    if product.is_digital:
-        return str(CONSENT_DIGITAL)
-    if product.kind == product.Kind.PERSONAL:
-        return str(CONSENT_PERSONAL)
-    return str(CONSENT_SERVICE)
+    """The consent as plain text: what is kept with the order as proof."""
+    return CONSENT_LINK.sub(r"\2", consent_markup(product))
 
 
 PHONE = re.compile(r"^\+[\d\s()-]{8,24}$")

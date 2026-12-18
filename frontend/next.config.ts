@@ -13,6 +13,38 @@ const withSlash = (prefix: string) => [
 ];
 const files = (prefix: string) => ({ source: `/${prefix}/:path*`, destination: `${DJANGO_URL}/${prefix}/:path*` });
 
+const isDev = process.env.NODE_ENV !== "production";
+
+// What the site's pages may load. Everything comes from this server: fonts are self-hosted by
+// next/font, photos come from Django's /media/ through this server. Inline scripts and styles are
+// Next.js's own (no nonce for now); `eval` and the live-reload socket are needed only by `next dev`.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
+];
+
+// Paths Django answers itself: it sends its own headers there (the admin has its own scripts)
+const DJANGO_PATHS = "api|admin|static|media|private-media|go|billing/mono|telegram";
+
 const nextConfig: NextConfig = {
   // Django URLs end with a slash; the site keeps the same addresses
   trailingSlash: true,
@@ -28,6 +60,14 @@ const nextConfig: NextConfig = {
     // Covers and profile photos come from Django's /media/ and are resized here.
     // Photos of pieces in paid looks need the visitor's session, so they are shown unoptimized.
     localPatterns: [{ pathname: "/media/**", search: "" }],
+  },
+  async headers() {
+    return [
+      {
+        source: `/((?!${DJANGO_PATHS}).*)`,
+        headers: [...SECURITY_HEADERS, { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY }],
+      },
+    ];
   },
   async rewrites() {
     return {

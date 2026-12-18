@@ -80,7 +80,7 @@ class MonoTestCase(TestCase):
 
     def setUp(self):
         super().setUp()
-        cache.delete(monobank.PUBKEY_CACHE_KEY)
+        cache.clear()  # mono's key and the rate limit counters
         self.mono = FakeMono()
         patcher = mock.patch("apps.billing.monobank.request", self.mono)
         patcher.start()
@@ -346,13 +346,17 @@ class CheckoutTests(MonoTestCase):
         self.assertTrue(data["payments_enabled"])
         self.assertEqual(data["product"]["price"], "29.00")
         self.assertTrue(data["product"]["is_purchasable"])
-        self.assertIn("cancel the contract within 14 days", data["consent_label"])
+        # The words that link to the documents are tagged; the site turns them into links
+        self.assertIn("<terms>public offer</terms>", data["consent_label"])
+        self.assertIn("<refunds>refund rules</refunds>", data["consent_label"])
+        self.assertIn("<privacy>privacy policy</privacy>", data["consent_label"])
+        self.assertIn("access right after payment", data["consent_label"])
         self.assertEqual(self.client.get("/api/products/nope/").status_code, 404)
 
     def test_product_in_russian(self):
         data = self.client.get("/api/products/season/", HTTP_X_LANGUAGE="ru").json()
         self.assertEqual(data["product"]["name"], "Сезон")
-        self.assertNotIn("withdrawal", data["consent_label"])
+        self.assertIn("<terms>публичную оферту</terms>", data["consent_label"])
 
     def test_anonymous_has_to_sign_in(self):
         resp = post_json(self.client, self.url, {"consent": True})
@@ -430,10 +434,10 @@ class CheckoutTests(MonoTestCase):
     def test_service_has_its_own_consent(self):
         Product.objects.create(name_en="Personal", slug="personal", kind=Product.Kind.PERSONAL, price=250, price_from=True)
         data = self.client.get("/api/products/personal/").json()
-        self.assertIn("70% within 24 hours", data["consent_label"])  # only Personal is partly refunded
+        self.assertIn("start right after payment", data["consent_label"])  # services start at once
         self.assertEqual((data["product"]["price"], data["product"]["price_from"]), ("250.00", True))
         Product.objects.create(name_en="Event outfit", slug="event", kind=Product.Kind.SERVICE, price=35)
-        self.assertIn("isn't refunded", self.client.get("/api/products/event/").json()["consent_label"])
+        self.assertIn("<refunds>", self.client.get("/api/products/event/").json()["consent_label"])
         ru = self.client.get("/api/products/event/", HTTP_X_LANGUAGE="ru").json()["consent_label"]
         self.assertIn("публичную оферту", ru)
 
@@ -443,7 +447,8 @@ class CheckoutTests(MonoTestCase):
         post_json(self.client, self.url, {"consent": True}, HTTP_X_LANGUAGE="ru")
         order = Order.objects.get()
         self.assertIn("публичную оферту", order.consent)
-        self.assertIn("14", order.consent)
+        self.assertIn("правила возврата", order.consent)
+        self.assertNotIn("<", order.consent)  # kept as plain text
         self.assertEqual(order.language, "ru")
         self.assertAlmostEqual((timezone.now() - order.consented_at).total_seconds(), 0, delta=60)
 
@@ -481,6 +486,15 @@ class CheckoutTests(MonoTestCase):
         self.client.force_login(self.user)
         self.assertEqual(post_json(self.client, self.url, {"consent": True}).status_code, 200)
         self.assertEqual(Order.objects.get().contact, "")
+
+    def test_too_many_payment_pages_are_refused_for_a_while(self):
+        self.client.force_login(self.user)
+        for _ in range(10):
+            self.assertEqual(post_json(self.client, self.url, {"consent": True}).status_code, 200)
+        resp = post_json(self.client, self.url, {"consent": True})
+        self.assertEqual(resp.status_code, 429)
+        self.assertEqual(resp.json()["code"], "too_many_attempts")
+        self.assertTrue(int(resp["Retry-After"]) > 0)
 
     def test_coming_soon_cannot_be_bought(self):
         Product.objects.create(name_en="Style DNA", slug="style-dna", kind=Product.Kind.DIGITAL, price=59, coming_soon=True)
