@@ -178,7 +178,7 @@ class LookbookAccessTests(TempPrivateStorageMixin, TestCase):
         self.assertEqual(self.free.get_absolute_url(), "/en/looks/open/")
 
 
-@override_settings(STORAGES=STORAGES_TMP, EDITOR_AUTOPUBLISH=False)
+@override_settings(STORAGES=STORAGES_TMP, EDITOR_AUTOPUBLISH=False, ADMIN_2FA=False)  # the code step: core tests
 class ModerationAdminTests(TempPrivateStorageMixin, TestCase):
     def setUp(self):
         super().setUp()

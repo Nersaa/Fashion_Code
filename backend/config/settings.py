@@ -55,13 +55,15 @@ TELEGRAM_ORDERS_LANGUAGE = env("TELEGRAM_ORDERS_LANGUAGE", default="ru")  # lang
 TELEGRAM_STYLIST_USERNAME = env("TELEGRAM_STYLIST_USERNAME", default="")
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "apps.core.admin_config.StudioAdminConfig",  # the admin with two-step sign-in
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
     "apps.core",
     "apps.accounts",
     "apps.lookbooks",
@@ -81,6 +83,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",  # request.user.is_verified(): the admin's second step was passed
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -192,6 +195,13 @@ CACHES = {"default": env.cache_url("CACHE_URL", default="locmemcache://")}
 # The header nginx puts the visitor's address into (X-Real-IP). Empty: the address is unknown and
 # only the per-account limits apply. Never set it without a proxy that overwrites the header.
 CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="")
+
+# The admin: its address and the second sign-in step (a code from an authenticator app,
+# apps/core/admin_site.py). On a server pick an address that is hard to guess, e.g. "studio-k7f3q",
+# and give the Next.js site the same ADMIN_PATH (it passes that path on to Django).
+ADMIN_PATH = env("ADMIN_PATH", default="admin").strip("/") or "admin"
+ADMIN_2FA = env.bool("ADMIN_2FA", default=True)
+OTP_TOTP_ISSUER = SITE_NAME  # the name the authenticator app shows
 
 INSECURE_KEYS = {"", "dev-insecure-change-me", "change-me", "build"}
 if not DEBUG and (SECRET_KEY in INSECURE_KEYS or len(SECRET_KEY) < 40):

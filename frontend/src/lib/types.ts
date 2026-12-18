@@ -1,6 +1,7 @@
 // Shapes of the Django API answers (backend/apps/api/views.py and serializers.py).
 
-export type User = { email: string; is_staff: boolean };
+/** `admin_url` only for staff: the admin's address is configurable (ADMIN_PATH) and not shown to others. */
+export type User = { email: string; is_staff: boolean; admin_url?: string };
 
 export type Profile = {
   name: string;

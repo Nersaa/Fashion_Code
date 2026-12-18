@@ -23,6 +23,7 @@ services:
       DATABASE_URL: postgres://style:style@db:5432/style
       # Rate limits shared by all gunicorn workers
       CACHE_URL: dbcache://django_cache
+      ADMIN_PATH: ${ADMIN_PATH:-admin}
       # "web" is how the site container reaches Django
       ALLOWED_HOSTS: localhost,127.0.0.1,web
       SITE_URL: http://localhost:3000
@@ -57,6 +58,8 @@ services:
         DJANGO_URL: http://web:8000
     environment:
       DJANGO_URL: http://web:8000
+      # The admin's address, the same as Django's
+      ADMIN_PATH: ${ADMIN_PATH:-admin}
     ports:
       - "3000:3000"
     depends_on:

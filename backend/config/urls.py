@@ -2,6 +2,8 @@
 Django serves the admin, the JSON API for the Next.js site, shop redirects, protected photos,
 mono and Telegram webhooks. The public pages themselves are the Next.js app in frontend/.
 """
+import re
+
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
@@ -17,7 +19,7 @@ admin.site.site_title = settings.SITE_NAME
 admin.site.index_title = "Content and payments"
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(f"{settings.ADMIN_PATH}/", admin.site.urls),
     path("api/", include("apps.api.urls")),
     path("go/<int:pk>/", lookbook_views.go, name="go"),
     path("private-media/<path:path>", lookbook_views.private_media, name="private_media"),
@@ -34,4 +36,5 @@ if settings.DEBUG:
         query = f"?{request.META['QUERY_STRING']}" if request.META.get("QUERY_STRING") else ""
         return HttpResponseRedirect(f"{settings.SITE_URL}/{rest}{query}")
 
-    urlpatterns += [re_path(r"^(?P<rest>(?!api/|admin/|static/|media/).*)$", to_site)]
+    admin_prefix = re.escape(settings.ADMIN_PATH)
+    urlpatterns += [re_path(rf"^(?P<rest>(?!api/|{admin_prefix}/|static/|media/).*)$", to_site)]

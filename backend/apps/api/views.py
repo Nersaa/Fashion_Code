@@ -14,6 +14,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -59,7 +60,10 @@ PAGE_SIZE = 12
 def _user(user):
     if not user.is_authenticated:
         return None
-    return {"email": user.email, "is_staff": user.is_staff}
+    data = {"email": user.email, "is_staff": user.is_staff}
+    if user.is_staff:
+        data["admin_url"] = reverse("admin:index")  # ADMIN_PATH: only staff learn where the admin is
+    return data
 
 
 def _errors(form, status=400):

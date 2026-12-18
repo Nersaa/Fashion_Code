@@ -64,11 +64,10 @@ export async function Footer({ site }: { site: Site }) {
         <span>
           {user ? (
             <>
-              {user.is_staff ? (
+              {user.is_staff && user.admin_url ? (
                 <>
                   {/* The admin is a Django page, not part of this app */}
-                  {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                  <a href="/admin/">{t("admin")}</a>&emsp;
+                  <a href={user.admin_url}>{t("admin")}</a>&emsp;
                 </>
               ) : null}
               <Link href="/accounts/">{t("account")}</Link>&emsp;

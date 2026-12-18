@@ -3,6 +3,7 @@ import re
 
 import polib
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import translation
 
@@ -12,6 +13,8 @@ from apps.pages.models import Profile, Screenshot
 
 from .frontend import frontend_path, frontend_url
 from .i18n import slugify_any
+
+User = get_user_model()
 
 MESSAGES_DIR = settings.BASE_DIR.parent / "frontend" / "messages"
 # {name}, {count, plural, ...} and <link>…</link> in site texts
@@ -127,3 +130,86 @@ class TranslationTests(SimpleTestCase):
                 # Placeholders like {name} and tags like <link> must survive the translation
                 for key, text in english.items():
                     self.assertEqual(set(MARKS.findall(text)), set(MARKS.findall(other[key])), f"{code}: {key}")
+
+
+@override_settings(ADMIN_2FA=True)
+class AdminTwoStepTests(TestCase):
+    """The admin asks for a code from an authenticator app after the password."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.staff = User.objects.create_user("stylist@example.com", "pass-12345-x", is_staff=True, is_superuser=True)
+
+    def _password(self):
+        return self.client.post("/admin/login/", {"username": "stylist@example.com", "password": "pass-12345-x"})
+
+    def _code(self, device, offset=0):
+        from django_otp.oath import totp
+
+        return f"{totp(device.bin_key, step=device.step, t0=device.t0, digits=device.digits, drift=offset):06d}"
+
+    def test_first_sign_in_adds_the_app_then_asks_for_codes(self):
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        self.assertRedirects(self._password(), "/admin/login/code/", fetch_redirect_response=False)
+        # The password alone doesn't open the admin
+        self.assertRedirects(self.client.get("/admin/"), "/admin/login/?next=/admin/", fetch_redirect_response=False)
+        self.assertRedirects(self.client.get("/admin/login/"), "/admin/login/code/", fetch_redirect_response=False)
+
+        page = self.client.get("/admin/login/code/")
+        self.assertContains(page, 'class="otp-qr"')  # the QR code to scan
+        device = TOTPDevice.objects.get(user=self.staff)
+        self.assertFalse(device.confirmed)
+        self.assertContains(self.client.post("/admin/login/code/", {"code": "000000"}), "This code")
+
+        device.refresh_from_db()
+        device.throttle_reset()
+        done = self.client.post("/admin/login/code/", {"code": self._code(device)})
+        self.assertRedirects(done, "/admin/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+        device.refresh_from_db()
+        self.assertTrue(device.confirmed)
+
+        # Next time: the code only, no QR
+        self.client.post("/admin/logout/")
+        self._password()
+        again = self.client.get("/admin/login/code/")
+        self.assertNotContains(again, 'class="otp-qr"')
+        self.assertContains(again, "6-digit code")
+
+    def test_someone_elses_next_address_is_ignored(self):
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        self._password()
+        self.client.get("/admin/login/code/")
+        device = TOTPDevice.objects.get(user=self.staff)
+        done = self.client.post("/admin/login/code/", {"code": self._code(device), "next": "https://evil.example.com/"})
+        self.assertRedirects(done, "/admin/", fetch_redirect_response=False)
+
+    def test_a_member_never_reaches_the_code_step(self):
+        User.objects.create_user("member@example.com", "pass-12345-x")
+        resp = self.client.post("/admin/login/", {"username": "member@example.com", "password": "pass-12345-x"})
+        self.assertEqual(resp.status_code, 200)  # the admin's own "not a staff account" message
+        self.assertRedirects(self.client.get("/admin/login/code/"), "/admin/login/", fetch_redirect_response=False)
+
+    def test_lost_phone(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        TOTPDevice.objects.create(user=self.staff, name="Phone", confirmed=True)
+        out = StringIO()
+        call_command("reset_2fa", "Stylist@Example.com", stdout=out)
+        self.assertIn("1 authenticator", out.getvalue())
+        self.assertFalse(TOTPDevice.objects.filter(user=self.staff).exists())
+
+    def test_only_staff_learn_the_admin_address(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get("/api/site/").json()["user"]["admin_url"], "/admin/")
+        member = User.objects.create_user("member@example.com", "pass-12345-x")
+        self.client.force_login(member)
+        self.assertNotIn("admin_url", self.client.get("/api/site/").json()["user"])
+

@@ -646,7 +646,7 @@ class ServiceOrderTests(TestCase):
 @override_settings(
     TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_CHAT_ID=CHAT, TELEGRAM_BOT_USERNAME="lab_bot",
     MONOBANK_TOKEN="test-token", SITE_URL="https://site.example.com",
-    TELEGRAM_ORDERS_CHAT_ID="",
+    TELEGRAM_ORDERS_CHAT_ID="", ADMIN_2FA=False,  # the code step has its own tests (core)
 )
 class SubscriptionAdminTests(TestCase):
     """The stylist ends a subscription from the admin: mono and the channel follow."""

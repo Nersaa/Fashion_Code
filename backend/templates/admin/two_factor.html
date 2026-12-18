@@ -1,0 +1,43 @@
+{% extends "admin/login.html" %}
+{% comment %}The second step of the admin sign-in (apps/core/admin_site.py).{% endcomment %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .otp-lead { margin: 0 0 14px; line-height: 1.5; }
+  .otp-qr { display: flex; justify-content: center; margin: 6px 0 12px; }
+  .otp-qr svg { border-radius: 8px; }
+  .otp-secret { font-family: ui-monospace, monospace; font-size: 13px; letter-spacing: .04em; word-break: break-all; }
+  .otp-code { font-size: 20px !important; letter-spacing: .3em; text-align: center; }
+  .otp-other { margin-top: 16px; text-align: center; }
+  .otp-other button { background: none; border: 0; color: var(--link-fg); cursor: pointer; padding: 0; font-size: 13px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% if enrolling %}
+    <p class="otp-lead">Two-step sign-in protects the admin. Add it once: scan this code with an authenticator app
+      (Google Authenticator, Microsoft Authenticator, 1Password), then enter the 6-digit code it shows.</p>
+    <div class="otp-qr">{{ qr|safe }}</div>
+    <p class="otp-lead">Can't scan? Add a key by hand: <span class="otp-secret">{{ secret }}</span></p>
+  {% else %}
+    <p class="otp-lead">Enter the 6-digit code from your authenticator app.</p>
+  {% endif %}
+
+  {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+
+  <form method="post" id="login-form">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="form-row">
+      <label for="id_code" class="required">Code:</label>
+      <input type="text" name="code" id="id_code" class="otp-code" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="7" required autofocus>
+    </div>
+    <div class="submit-row"><input type="submit" value="{% if enrolling %}Confirm and sign in{% else %}Sign in{% endif %}"></div>
+  </form>
+
+  <form method="post" action="{% url 'admin:logout' %}" class="otp-other">{% csrf_token %}
+    <button type="submit">Sign in with another account</button>
+  </form>
+</div>
+{% endblock %}

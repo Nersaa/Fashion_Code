@@ -86,7 +86,7 @@ Each look has a tier:
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `backend/apps/core/` |
 | Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
 | Buying a service asks where the stylist should write (Telegram or WhatsApp, a username or a phone number); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits (152) | `backend/apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in (157) | `backend/apps/*/tests.py` |
 
 ## Design
 
@@ -379,6 +379,14 @@ the language of these posts (`ru` by default). `manage.py telegram_bot --check` 
 
 ## Security
 
+- **The admin** asks for two things: the password, then a 6-digit code from an authenticator app on
+  the phone (Google Authenticator, Microsoft Authenticator, 1Password). The first sign-in shows a QR
+  code to add the app (`backend/apps/core/admin_site.py`). Lost phone:
+  `manage.py reset_2fa <email>`, then the next sign-in shows a new QR code. `ADMIN_2FA=False` turns the
+  code off (never on a server).
+- **The admin's address** is `ADMIN_PATH` (default `admin`). On a server pick one that is hard to guess,
+  the same for Django (`backend/.env`) and the site (the frontend's environment), e.g. `studio-k7f3q`.
+  Only staff see the link to it.
 - **Wrong passwords.** 10 wrong passwords for one email lock it for 15 minutes, on the site and in the
   admin alike, even for the right password (`backend/apps/accounts/backends.py`). With the visitor's
   address known, 30 wrong passwords from one address lock it too.

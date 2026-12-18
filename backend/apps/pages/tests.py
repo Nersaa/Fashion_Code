@@ -3,7 +3,7 @@ import io
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 
@@ -15,6 +15,7 @@ from .models import Profile, Screenshot
 User = get_user_model()
 
 
+@override_settings(ADMIN_2FA=False)  # the code step has its own tests (core)
 class AdminSmokeTests(TestCase):
     """The admin pages for the stylist's content open for the owner and the editor."""
 

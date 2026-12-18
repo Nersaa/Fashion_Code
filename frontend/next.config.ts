@@ -6,6 +6,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 // so cookies stay first-party and no CORS is needed. On a server nginx can route them
 // to Django directly instead (see README).
 const DJANGO_URL = (process.env.DJANGO_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
+// The admin's address: the same ADMIN_PATH as Django's (backend/.env). On a server, hard to guess.
+const ADMIN_PATH = (process.env.ADMIN_PATH ?? "admin").replace(/^\/+|\/+$/g, "") || "admin";
 
 const withSlash = (prefix: string) => [
   { source: `/${prefix}/`, destination: `${DJANGO_URL}/${prefix}/` },
@@ -43,7 +45,7 @@ const SECURITY_HEADERS = [
 ];
 
 // Paths Django answers itself: it sends its own headers there (the admin has its own scripts)
-const DJANGO_PATHS = "api|admin|static|media|private-media|go|billing/mono|telegram";
+const DJANGO_PATHS = `api|${ADMIN_PATH}|static|media|private-media|go|billing/mono|telegram`;
 
 const nextConfig: NextConfig = {
   // Django URLs end with a slash; the site keeps the same addresses
@@ -73,7 +75,7 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         ...withSlash("api"),
-        ...withSlash("admin"),
+        ...withSlash(ADMIN_PATH),
         ...withSlash("go"),
         ...withSlash("billing/mono"),
         ...withSlash("telegram/webhook"),
