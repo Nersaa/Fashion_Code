@@ -18,26 +18,26 @@ Two parts:
 
 - **`frontend/`**: the public site, Next.js 16 with TypeScript (App Router, React Server Components).
 - **The repository root**: Django. It keeps the data, the admin, a JSON API for the site,
-  payments (Stripe) and the protected photos.
+  payments (plata by mono) and the protected photos.
 
 ```
 browser ──> Next.js :3000 ──── pages are rendered here, data comes from /api/
                 │
                 └─ /api/, /admin/, /media/, /private-media/, /go/, /static/,
-                   /billing/webhook/, /telegram/webhook/, /telegram/paid/  ──> Django :8000
+                   /billing/mono/, /telegram/webhook/, /telegram/paid/    ──> Django :8000
 ```
 
 The browser only talks to the site's own address. Next.js passes those paths on to Django, so the
 session and CSRF cookies are first-party and no CORS setup is needed.
 
-Payments run on Stripe ([Payments](#payments)); a Telegram bot lets subscribers into the channel
+Payments run on plata by mono from monobank ([Payments](#payments)); a Telegram bot lets subscribers into the channel
 and removes them when the subscription ends ([Telegram channel](#telegram-channel)).
 
 ## How the project works
 
 1. A visitor sees a look on Instagram and follows the link to the site.
 2. They get to know the stylist, browse the free looks and pick a plan.
-3. They pay on the site (Stripe: card, Apple Pay, Google Pay).
+3. They pay on the site (plata by mono: card, Apple Pay, Google Pay).
 4. On the payment page (or later in their account) they press "Get the link in Telegram". Our bot
    ties their Telegram account to the site account and sends a personal invite to the closed channel.
 5. Inside are all the looks and edits. If the subscription isn't renewed, the bot removes them.
@@ -77,12 +77,12 @@ Each look has a tier:
 | Stylist profile (name, photos, about text, social links) and screenshots (channel posts, reviews) | `apps/pages/models.py`, admin: Pages |
 | Home page sections: hero, about, free looks, club, plans, services, reviews, FAQ | `frontend/src/app/[locale]/page.tsx` |
 | Plans, services and products | `apps/billing/models.py`, `frontend/src/components/Plans.tsx`, `Services.tsx` |
-| Stripe Checkout, Customer Portal, signed and idempotent webhooks | `apps/billing/services.py`, `views.py` |
+| plata by mono payment page, monthly subscription, signed and idempotent webhooks | `apps/billing/monobank.py`, `services.py`, `views.py` |
 | Telegram bot: account linking, invites by join request, removal when access ends | `apps/telegram/` |
 | Email sign-up, sign-in, password reset, account page | `apps/accounts/`, `apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `apps/core/` |
-| Legal pages: terms, privacy, refunds, cookies (drafts) | `frontend/src/app/[locale]/{terms,privacy,refunds,cookies}/` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions (118) | `apps/*/tests.py` |
+| Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions (141) | `apps/*/tests.py` |
 
 ## Design
 
@@ -217,36 +217,59 @@ Open http://localhost:3000.
 
 ## Payments
 
-With empty `STRIPE_SECRET_KEY` the plans are visible but checkout shows "Payments open soon"
-and nothing is charged. To switch payments on (test mode is free):
+Payments go through [plata by mono](https://monobank.ua/api-docs/acquiring) (monobank acquiring):
+the seller is a Ukrainian sole trader (ФОП) or company with a monobank business account, buyers pay
+by card from any country, Apple Pay or Google Pay. Prices are charged in their currency from the
+admin (EUR); mono credits the seller's account in hryvnias.
 
-1. Sign up at stripe.com. Test mode is on from the start.
-2. Dashboard > Developers > API keys: copy `sk_test_...` into `STRIPE_SECRET_KEY`.
-3. Product catalog: create the products and prices:
-   - Smart: recurring, monthly;
-   - Personal, the services and the digital products: one-off.
+With an empty `MONOBANK_TOKEN` the plans are visible but checkout shows "Payments open soon" and
+nothing is charged. To switch payments on:
 
-   Copy each `price_...` into the admin: **Billing > Plans > Stripe price ID**.
-4. Settings > Billing > Customer portal: the settings must be saved once (needed for "Manage payments
-   and receipts"). In the test account this is already done.
-5. Settings > Business > Public details: the business name shown on the Stripe pages.
-6. Pay with the test card `4242 4242 4242 4242`, any future date, any CVC.
+1. **Test token.** Open [api.monobank.ua](https://api.monobank.ua/), sign in with the monobank app
+   (scan the QR code) and copy the test token. Put it into `MONOBANK_TOKEN` in `.env` and restart
+   Django. With it any card number that passes the Luhn check works (e.g. `4242 4242 4242 4242`,
+   any future date, any CVV) and no money moves.
+2. **Live token.** The business cabinet [web.monobank.ua](https://web.monobank.ua/): plata by mono >
+   the shop > API / integration. Swap it into `MONOBANK_TOKEN` when going live; payments are then real.
+3. Prices come from the admin (**Billing > Plans**): there is nothing to create in mono. A plan with
+   a price of 0 or marked "coming soon" can't be bought.
+4. Before going live, check with mono support that the shop accepts payments in EUR (and the monthly
+   subscriptions in EUR) and cards issued abroad.
 
-**Webhooks.** The success page asks Stripe about the payment itself, so access opens at once even
-without webhooks. Renewals and cancellations come by webhook. Locally that needs the
-[Stripe CLI](https://docs.stripe.com/stripe-cli):
+How it works:
 
-```powershell
-stripe login
-stripe listen --forward-to localhost:8000/billing/webhook/stripe/
-```
+- "Pay" makes an Order (one-time) or a Subscription with our own `order_id` and asks mono for a
+  payment page: an invoice (`/api/merchant/invoice/create`) or a monthly subscription
+  (`/api/merchant/subscription/create`, `interval=1m`). mono answers with `pageUrl`, a plain link, so
+  the bot uses it too. The invoice ID / subscription ID is kept with the order.
+- mono charges the card every month by itself (its "1m" is 30 days). "Paid until" is mono's next
+  charge date (or a month after the latest successful charge if mono doesn't give one); access stays
+  open 3 days past it unless the subscription was cancelled. Right after paying mono needs up to half
+  a minute to confirm a subscription; the "thank you" page checks again by itself meanwhile.
+- In EUR the buyer sees the price in euros and is charged the hryvnia equivalent at mono's rate.
+- mono posts every change to `/billing/mono/`, signed in the `X-Sign` header (ECDSA over SHA-256,
+  checked with mono's public key from `/api/merchant/pubkey`, cached for a day). An invoice webhook
+  is acted on directly; for a subscription the site asks mono for its status and charges. Each result
+  is stored once in **Billing > mono payments**, so a repeated webhook changes nothing.
+- The "thank you" page (and `/telegram/paid/` for the bot) asks mono about the order itself, so
+  access opens at once even when the webhook is late. Locally mono can't reach your computer (no
+  webhook address is even sent then), so this is how payments arrive in development;
+  `manage.py mono_sync` asks about unfinished payments and overdue renewals and closes payment pages
+  left unpaid for 2 days. The Telegram cleanup also asks mono before removing anyone.
+- A member cancels in their account (**Cancel subscription**): mono stops charging
+  (`/api/merchant/subscription/edit`, `action=cancel`), access lasts until "Paid until". A stopped
+  subscription can't be restarted: to come back they subscribe again.
+- Refunds are made in the mono business cabinet; a refunded one-time payment comes back as
+  `reversed` and its access ends. For a refunded subscription month use **Cancel subscription now**
+  below.
 
-The CLI prints `whsec_...`: put it into `STRIPE_WEBHOOK_SECRET`. Without the CLI,
-`manage.py stripe_sync` asks Stripe for every member's subscriptions; the Telegram cleanup also asks
-Stripe before removing anyone, so a lost webhook never removes a paying member.
+On the server `SITE_URL/billing/mono/` must reach Django (or set `MONOBANK_WEBHOOK_URL`). Run
+`manage.py mono_sync` daily together with `telegram_cleanup`.
 
-On the server: Dashboard > Developers > Webhooks, endpoint `https://your-domain/billing/webhook/stripe/`,
-events `checkout.session.*`, `customer.subscription.*`, `charge.refunded`.
+Checked with the test token (2026-12-18): invoices and subscriptions in EUR (`ccy=978`) are
+accepted, and a test subscription went through end to end. Still unseen: the body of the
+subscription webhooks (the docs don't show it; the site only reads `subscriptionId` from it and asks
+mono for the rest), which needs a public address.
 
 After a paid personal styling or one-off service the stylist gets a Telegram message with the
 buyer's Telegram ([Paid services in Telegram](#paid-services-in-telegram)), the owner gets an email
@@ -254,18 +277,17 @@ buyer's Telegram ([Paid services in Telegram](#paid-services-in-telegram)), the 
 
 ### Ending someone's subscription
 
-No need to open Stripe: in the admin, **Users** (or **Subscriptions**), tick the person, pick an
+No need to open the mono cabinet: in the admin, **Users** (or **Subscriptions**), tick the person, pick an
 action and confirm on the next page:
 
-- **Cancel subscription now and remove from the Telegram channel**: Stripe stops charging, access
+- **Cancel subscription now and remove from the Telegram channel**: mono stops charging, access
   ends, the bot removes the member from the channel and tells them;
-- **Cancel subscription at the end of the paid period**: no renewal, access lasts until “Paid until”,
-  then the bot removes them;
-- **Resume subscription**: undoes the previous one while the period is still running.
+- **Cancel subscription at the end of the paid period**: mono stops charging, access lasts until
+  “Paid until”, then the bot removes them.
 
-Money isn't refunded by these actions; refunds are made in the Stripe Dashboard (the member
+Money isn't refunded by these actions; refunds are made in the mono business cabinet (the member
 then loses access too). A user with an active subscription can't be deleted: deleting would leave
-Stripe charging and the person in the channel, so cancel first.
+mono charging and the person in the channel, so cancel first.
 
 ## Email
 
@@ -292,8 +314,8 @@ How a member gets in:
 3. The link only *asks* to join. The bot approves the request if that Telegram account belongs to
    a member with active access, declines anyone else, and revokes the link. A forwarded link is useless.
 4. When access ends (cancelled, unpaid, refunded), the bot removes the member (ban + unban, so they
-   can come back after paying again) and tells them how to renew. This happens right after Stripe
-   reports it, and once a day from `manage.py telegram_cleanup`, which asks Stripe first.
+   can come back after paying again) and tells them how to renew. This happens right after mono
+   reports it, and once a day from `manage.py telegram_cleanup`, which asks mono first.
 
 Setup:
 
@@ -320,9 +342,9 @@ purchases, a new link to the channel), **Plans and services** and **Site and con
 
 Plans open by section (the channel, personal styling, one-off services). Each plan has a card with
 the price, what's included and the terms. A member whose Telegram is linked to a site account
-presses **I accept, pay**: the bot creates a Stripe Checkout page for that account, the same as the
-site does, and shows a button to it. After paying, Stripe sends the buyer to `/telegram/paid/`,
-which checks the payment with Stripe and sends them back to the bot. For the subscription the bot
+presses **I accept, pay**: the bot makes a mono payment page for that account, the same as the
+site does, and shows a button to it. After paying, mono sends the buyer to `/telegram/paid/`,
+which checks the payment with mono and sends them back to the bot. For the subscription the bot
 sends the link to the channel at once; services are reported as below. A Telegram that isn't linked
 yet gets a link to the plan's page on the site.
 
@@ -331,7 +353,7 @@ Any signed-in account can link its Telegram: without a purchase the account page
 right there. The channel invite still needs active access.
 
 Telegram's own payments aren't used: digital goods there must be paid in Telegram Stars, and
-receipts, refunds and the customer portal would no longer be in one place (Stripe).
+payments would split between two providers.
 
 ### Paid services in Telegram
 
@@ -363,7 +385,7 @@ apps/api/                 JSON API for the site
 apps/core/                languages: content fallback, slugs, admin and API language, i18n_sync
 apps/accounts/            users (email login), sign-up form
 apps/lookbooks/           looks, pieces, clicks, shop redirects, admin and moderation, demo data
-apps/billing/             plans, services, products, orders, subscriptions, Stripe
+apps/billing/             plans, services, products, orders, subscriptions, plata by mono
 apps/telegram/            the bot: account linking, channel invites, removal when access ends,
                           paid services reported to the stylist
 apps/pages/               stylist profile, screenshots
@@ -374,12 +396,12 @@ locale/                   ru and uk translations of the Django texts
 ## Next steps
 
 1. Real content from the stylist: photos, "About me" text, screenshots of posts and reviews, prices.
-2. Final texts of the terms, privacy and refund policies (with an accountant or a lawyer).
-3. Live Stripe keys once the seller (company or sole trader) is decided.
+2. Legal texts: fill in the seller (admin > Stylist profile > Seller) and the contact email, and have a lawyer check the offer, privacy policy and refund rules before going live.
+3. plata by mono: the stylist's ФОП opens the shop in the monobank business cabinet; test with the test token, then the live one.
 4. Deploy: a VPS (Hetzner / OVH / Netcup, about 5–10 €/month), domain, nginx + Let's Encrypt,
    `PRIVATE_MEDIA_X_ACCEL=True` so nginx serves private photos, Postgres backups.
    nginx can send `/api/`, `/admin/`, `/static/`, `/media/`, `/private-media/`, `/go/` and
-   `/billing/webhook/`, `/telegram/webhook/`, `/telegram/paid/` straight to Django and everything else to the Next.js server.
+   `/billing/mono/`, `/telegram/webhook/`, `/telegram/paid/` straight to Django and everything else to the Next.js server.
 5. Email from an address on the domain (Brevo, Postmark or Resend), see [Email](#email).
 6. Digital products (style test and the methodology products) once their content is recorded.
 

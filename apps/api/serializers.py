@@ -31,6 +31,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         fields = [
             "name", "photo", "about_photo", "about_paragraphs", "points",
             "instagram_url", "instagram_handle", "tiktok_url", "telegram_url", "email",
+            "seller_name", "seller_tax_id", "seller_address",
         ]
 
 

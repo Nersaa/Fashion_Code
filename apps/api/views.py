@@ -6,7 +6,6 @@ cookies are first-party and no CORS is needed. Texts come in the language of the
 """
 import logging
 
-import stripe
 from django.conf import settings
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm
@@ -25,12 +24,12 @@ from apps.billing.access import access_until, has_premium_access
 from apps.billing.forms import CheckoutForm, consent_label
 from apps.billing.models import Order, Product, Subscription
 from apps.billing.services import (
-    StripeNotConfigured,
-    create_checkout_session,
-    create_portal_session,
-    handle_checkout_session,
-    retrieve_checkout_session,
-    stripe_configured,
+    MonoError,
+    MonoNotConfigured,
+    cancel_subscription,
+    create_checkout,
+    payments_configured,
+    sync_status,
 )
 from apps.core.frontend import current_language, frontend_url
 from apps.lookbooks.models import Lookbook
@@ -100,7 +99,7 @@ def site(request):
         "slogan": settings.SITE_SLOGAN,
         "profile": ProfileSerializer(Profile.load()).data,
         "user": _user(request.user),
-        "payments_enabled": stripe_configured(),
+        "payments_enabled": payments_configured(),
     })
 
 
@@ -170,13 +169,13 @@ def product(request, slug):
     return Response({
         "product": ProductSerializer(item).data,
         "consent_label": consent_label(item),
-        "payments_enabled": stripe_configured(),
+        "payments_enabled": payments_configured(),
     })
 
 
 @api_view(["POST"])
 def checkout(request, slug):
-    """Starts a Stripe Checkout session and returns its URL; the frontend sends the buyer there."""
+    """Returns a link to mono's payment page for this plan; the frontend sends the buyer there."""
     item = get_object_or_404(Product, slug=slug, is_active=True)
     if not request.user.is_authenticated:
         return _sign_in_first()
@@ -190,37 +189,32 @@ def checkout(request, slug):
     if not item.is_purchasable:
         return _detail(_("Payments for this plan aren't available yet."), 409, code="not_purchasable")
     try:
-        return Response({"url": create_checkout_session(request.user, item)})
-    except StripeNotConfigured:
+        return Response({"url": create_checkout(request.user, item, consent=consent_label(item))})
+    except MonoNotConfigured:
         return _detail(_("Payments aren't available yet. Please try again later."), 503, code="payments_off")
-    except stripe.StripeError:
-        log.exception("Stripe checkout error")
-        return _detail(_("The payment provider didn't accept the request. Please try again later."), 502)
+    except MonoError:
+        log.exception("mono refused a payment page for %s", item)
+        return _detail(_("Couldn't open the payment page. Please try again later."), 503, code="payment_error")
 
 
 @api_view(["GET"])
 def payment_status(request):
-    """The page Stripe sends the buyer back to. Asks Stripe itself, so access opens
-    at once even if the webhook is still on its way."""
+    """The page mono sends the buyer back to (?order=…). Asks mono itself, so access opens
+    at once even if the webhook is late or can't reach us."""
     if not request.user.is_authenticated:
         return _sign_in_first()
-    session_id = request.GET.get("session_id", "")
-    paid = False
-    if session_id and stripe_configured():
-        try:
-            data = retrieve_checkout_session(session_id)
-        except stripe.StripeError:
-            log.exception("Could not retrieve checkout session %s", session_id)
+    order_id = request.GET.get("order", "")
+    order = Order.objects.filter(user=request.user, order_id=order_id).select_related("product").first() if order_id else None
+    sub = Subscription.objects.filter(user=request.user, order_id=order_id).first() if order_id and not order else None
+    if (order and order.status == Order.Status.PENDING) or (sub and sub.status == Subscription.Status.PENDING):
+        sync_status(order_id)
+        if order:
+            order.refresh_from_db()
         else:
-            if (data.get("metadata") or {}).get("user_id") == str(request.user.pk):
-                handle_checkout_session(data)
-                paid = data.get("payment_status") in ("paid", "no_payment_required")
-    order = (
-        Order.objects.filter(user=request.user, stripe_checkout_session_id=session_id).select_related("product").first()
-        if session_id else None
-    )
+            sub.refresh_from_db()
+    paid = (order and order.status == Order.Status.PAID) or (sub and sub.status == Subscription.Status.ACTIVE)
     return Response({
-        "paid": bool(paid or (order and order.status == Order.Status.PAID)),
+        "paid": bool(paid),
         "product": {"name": order.product.name, "is_service": order.product.is_service} if order else None,
         "has_access": has_premium_access(request.user),
         "access_until": access_until(request.user),
@@ -261,23 +255,26 @@ def account(request):
             }
             for order in orders
         ],
-        "can_manage_payments": bool(user.stripe_customer_id),
+        "can_cancel": any(sub.is_active and not sub.cancel_at_period_end for sub in subscriptions),
         "telegram": status_for(user),
     })
 
 
 @api_view(["POST"])
-def portal(request):
-    """Stripe page where members change their card, cancel and download receipts."""
+def cancel(request):
+    """The member stops their subscription: no more monthly charges, access lasts until the paid date."""
     if not request.user.is_authenticated:
         return _sign_in_first()
-    if not request.user.stripe_customer_id:
-        return _detail(_("There are no payments yet, so there is nothing to manage."), 400)
+    subs = [s for s in Subscription.objects.filter(user=request.user) if s.is_active and not s.cancel_at_period_end]
+    if not subs:
+        return _detail(_("There is no subscription to cancel."), 400)
     try:
-        return Response({"url": create_portal_session(request)})
-    except (StripeNotConfigured, stripe.StripeError):
-        log.exception("Stripe portal error")
-        return _detail(_("Couldn't open payment management. Please try again later."), 503)
+        for sub in subs:
+            cancel_subscription(sub, now=False)
+    except (MonoNotConfigured, MonoError):
+        log.exception("Could not cancel the subscription of %s", request.user)
+        return _detail(_("Couldn't cancel the subscription. Please try again later or write to us."), 503)
+    return Response({"access_until": access_until(request.user)})
 
 
 @api_view(["POST"])

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
-import { PortalButton } from "@/components/BillingForms";
+import { CancelSubscription } from "@/components/BillingForms";
 import { SignOutButton } from "@/components/SignOutButton";
 import { TelegramAccess } from "@/components/TelegramAccess";
 import { Link, redirect } from "@/i18n/navigation";
@@ -103,10 +103,10 @@ export default async function AccountPage() {
           </>
         ) : null}
 
-        {account.can_manage_payments ? (
+        {account.can_cancel ? (
           <>
-            <PortalButton label={t("manage")} />
-            <p className="muted small">{t("manageNote")}</p>
+            <CancelSubscription until={date(account.access_until)} />
+            <p className="muted small">{t("cancelNote")}</p>
           </>
         ) : null}
       </div>

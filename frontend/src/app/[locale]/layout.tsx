@@ -39,10 +39,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
 
   return (
     <html lang={locale} className={`${lora.variable} ${inter.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Lets the CSS fold the mobile menu only when the script that opens it can run */}
-        <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.classList.add("js")' }} />
-      </head>
       <body>
         <NextIntlClientProvider>
           <a className="skip" href="#main">

@@ -13,6 +13,9 @@ export type Profile = {
   tiktok_url: string;
   telegram_url: string;
   email: string;
+  seller_name: string;
+  seller_tax_id: string;
+  seller_address: string;
 };
 
 export type Site = {
@@ -138,6 +141,6 @@ export type Account = {
     status_label: string;
     paid_at: string | null;
   }[];
-  can_manage_payments: boolean;
+  can_cancel: boolean;
   telegram: TelegramStatus;
 };

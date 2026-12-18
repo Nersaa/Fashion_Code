@@ -1,7 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { post } from "@/lib/client";
 
@@ -9,7 +10,7 @@ import { CheckField, Errors } from "./forms";
 
 type Answer = { ok: boolean; errors: Record<string, string[]>; detail?: string };
 
-/** Sends the buyer to Stripe. The consent box is the legal text Django gives for this product. */
+/** Sends the buyer to mono's payment page. The consent box is the legal text Django gives for this product. */
 export function CheckoutForm({ slug, consentLabel, loginUrl }: { slug: string; consentLabel: string; loginUrl: string }) {
   const t = useTranslations("checkout");
   const common = useTranslations("common");
@@ -44,37 +45,70 @@ export function CheckoutForm({ slug, consentLabel, loginUrl }: { slug: string; c
       <button type="submit" className="btn btn--block" disabled={busy}>
         {t("continue")}
       </button>
-      <p className="muted small">{t("stripeNote")}</p>
+      <p className="muted small">{t("payNote")}</p>
     </form>
   );
 }
 
-/** Opens the Stripe page where members change their card, cancel and download receipts. */
-export function PortalButton({ label }: { label: string }) {
+/** Stops the monthly mono payments; asks once more before doing it. The channel stays open until `until`. */
+export function CancelSubscription({ until }: { until: string }) {
+  const t = useTranslations("account");
   const common = useTranslations("common");
   const locale = useLocale();
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="form-inline">
-      <button
-        type="button"
-        className="btn btn--line"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          const result = await post<{ url: string }>("account/portal/", {}, locale);
-          if (result.ok) {
-            window.location.assign(result.data.url);
-            return;
-          }
-          setBusy(false);
-          setError(result.detail ?? common("error"));
-        }}
-      >
-        {label}
+
+  if (!asking) {
+    return (
+      <button type="button" className="btn btn--line" onClick={() => setAsking(true)}>
+        {t("cancel")}
       </button>
+    );
+  }
+  return (
+    <div className="patch">
+      <p>{t("cancelConfirm", { date: until })}</p>
+      <div className="actions">
+        <button
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const result = await post("account/cancel/", {}, locale);
+            if (result.ok) {
+              setAsking(false);
+              router.refresh();
+              return;
+            }
+            setBusy(false);
+            setError(result.detail ?? common("error"));
+          }}
+        >
+          {t("cancelYes")}
+        </button>
+        <button type="button" className="btn btn--line" disabled={busy} onClick={() => setAsking(false)}>
+          {t("cancelNo")}
+        </button>
+      </div>
       <Errors messages={error ? [error] : undefined} />
     </div>
   );
+}
+
+/** While mono is still confirming a payment, asks the server again every few seconds (for about two minutes). */
+export function RefreshWhilePending({ every = 4000, times = 30 }: { every?: number; times?: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    let left = times;
+    const timer = window.setInterval(() => {
+      left -= 1;
+      if (left <= 0) window.clearInterval(timer);
+      router.refresh();
+    }, every);
+    return () => window.clearInterval(timer);
+  }, [router, every, times]);
+  return null;
 }

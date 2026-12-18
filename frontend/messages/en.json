@@ -100,7 +100,7 @@
       "renewQ": "What happens if I don't renew?",
       "renewA": "When the paid period ends, the bot removes you from the channel. Renew and you stay; rejoining later works the same way as the first time.",
       "payQ": "How do I pay?",
-      "payA": "By card, Apple Pay or Google Pay. Card details are entered on the Stripe page; this site never sees or stores them.",
+      "payA": "By card, Apple Pay or Google Pay, from any country. Card details are entered on the plata by mono page (monobank); this site never sees or stores them.",
       "cancelQ": "Can I cancel the subscription?",
       "cancelA": "Yes, at any time. The channel stays open until the end of the month you have paid for.",
       "installQ": "Do I need to install anything?",
@@ -162,45 +162,6 @@
     "more": "More free looks"
   },
   "legal": {
-    "terms": {
-      "title": "Terms of service",
-      "draft": "Draft. The final text has to be prepared with an accountant or a lawyer before payments go live.",
-      "mustCover": "What the document must cover",
-      "seller": "Seller: name or company, address, tax number, contacts.",
-      "what": "What is being bought: a subscription to the closed Telegram channel, personal styling, a one-off service or a digital product.",
-      "prices": "Prices, currency, how payment and subscription renewal work.",
-      "access": "How access works: a personal link from our Telegram bot, removal from the channel when the subscription ends.",
-      "start": "When access starts and the consent to start a digital service right away.",
-      "withdrawal": "The 14-day right of withdrawal and when it does not apply to digital content.",
-      "rules": "Channel rules: no forwarding, copying or sharing the materials with third parties.",
-      "refunds": "Refunds and complaints."
-    },
-    "privacy": {
-      "title": "Privacy policy",
-      "draft": "Draft. The final GDPR text has to be agreed before launch.",
-      "stores": "What the site stores",
-      "email": "Your email, to send receipts and answer questions.",
-      "history": "Purchase history and subscription status.",
-      "telegram": "Your Telegram account ID, to let you into the closed channel and remove access when the subscription ends.",
-      "clicks": "Clicks on links to pieces (statistics for the stylist).",
-      "notStores": "What the site does not store",
-      "cards": "Bank card details. Payment happens on Stripe's side; the site only receives the result.",
-      "who": "Who receives the data",
-      "whoText": "Stripe (payments), Telegram (the closed channel) and the server hosting provider. Still to be added: the data controller's contact, retention periods, the right to access and delete data."
-    },
-    "refunds": {
-      "title": "Refund policy",
-      "draft": "Draft. The terms below are a starting point and have to be agreed before payments go live.",
-      "subscriptions": "Subscriptions",
-      "subscriptionsText": "You can cancel at any time: the subscription won't renew and the channel stays open until the end of the paid month. Once you have joined the channel, the current month is not refunded, because the digital content has already been provided.",
-      "services": "Personal styling and one-off services",
-      "servicesText": "If you cancel before the work starts or before the agreed date, the payment is refunded in full. Work that has already been done is not refunded.",
-      "digital": "Digital products",
-      "digitalText": "After you get access, a digital product is not refunded, unless it doesn't work for technical reasons.",
-      "how": "How to ask for a refund",
-      "howEmail": "Write to {email} with the email you paid with. We reply within three working days.",
-      "howNoEmail": "Write to us with the email you paid with. We reply within three working days."
-    },
     "cookies": {
       "title": "Cookies",
       "lead": "The site uses only the cookies it needs to work. There are no analytics or advertising cookies, so there is no consent banner.",
@@ -261,17 +222,20 @@
     "renewsOn": "renews on {date}",
     "inactive": "inactive",
     "purchases": "Purchases",
-    "manage": "Manage payments and receipts",
-    "manageNote": "Changing your card, cancelling the subscription and receipts open on a Stripe page.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "cancel": "Cancel subscription",
+    "cancelConfirm": "Stop the monthly payments? The channel stays open until {date}.",
+    "cancelYes": "Yes, cancel",
+    "cancelNo": "Keep it",
+    "cancelNote": "Payments go through plata by mono (monobank). Need a receipt? Write to us."
   },
   "checkout": {
     "allPlans": "All plans",
     "soonTitle": "Payments open soon",
     "soonText": "Online payment for this plan isn't switched on yet. Check back a little later.",
     "continue": "Continue to payment",
-    "stripeNote": "You'll go to a secure Stripe page. Pay by card, Apple Pay or Google Pay.",
-    "signInFirst": "To pay, create an account or sign in: access is linked to your email."
+    "signInFirst": "To pay, create an account or sign in: access is linked to your email.",
+    "payNote": "You'll go to the secure plata by mono page (monobank). Pay by card from any country, Apple Pay or Google Pay."
   },
   "success": {
     "title": "Payment",
@@ -284,7 +248,7 @@
     "open": "Access is open.",
     "receipt": "The receipt will arrive at {email}.",
     "processing": "Payment is processing",
-    "processingText": "It usually takes a few seconds. Refresh the page or check your account.",
+    "processingText": "It usually takes a few seconds; this page updates by itself. You can also check your account.",
     "refresh": "Refresh",
     "goToAccount": "Go to account",
     "channelTitle": "The closed channel"

@@ -66,7 +66,7 @@ class LookbookAccessTests(TempPrivateStorageMixin, TestCase):
         )
         self.subscriber = User.objects.create_user("member@example.com", "pass-12345-x")
         Subscription.objects.create(
-            user=self.subscriber, product=product, stripe_subscription_id="sub_x", status="active",
+            user=self.subscriber, product=product, order_id="sub_x", status="active",
             current_period_end=timezone.now() + timedelta(days=10),
         )
         self.stranger = User.objects.create_user("stranger@example.com", "pass-12345-x")

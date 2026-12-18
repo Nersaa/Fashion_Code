@@ -18,7 +18,8 @@ ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 SITE_NAME = env("SITE_NAME", default="Style & Identity Lab")
 SITE_SLOGAN = env("SITE_SLOGAN", default="Discover your identity through fashion.")
 # The stylist's name, photos, "About me" and social links are edited in the admin (Pages > Stylist profile).
-# Address of the public site (the Next.js app): links in emails and Stripe redirects lead there.
+# Address of the public site (the Next.js app): links in emails and the payment page's
+# "back to the shop" link lead there.
 SITE_URL = env("SITE_URL", default="http://localhost:3000").rstrip("/")
 
 # The browser reaches Django through the Next.js server (same origin), so form posts carry
@@ -32,9 +33,12 @@ BOOKING_URL = env("BOOKING_URL", default="")  # Cal.com / Calendly link for cons
 # Publish the editor's lookbooks without moderation (by default the owner approves them)
 EDITOR_AUTOPUBLISH = env.bool("EDITOR_AUTOPUBLISH", default=False)
 
-# --- Stripe -------------------------------------------------------------------
-STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
-STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
+# --- plata by mono ---------------------------------------------------------------
+# The token from the business cabinet (web.monobank.ua > plata by mono > API), or a test token from
+# api.monobank.ua (any card number that passes the Luhn check, no money moves).
+MONOBANK_TOKEN = env("MONOBANK_TOKEN", default="")
+# Where mono posts payment changes. Must be reachable from the internet; by default SITE_URL + /billing/mono/.
+MONOBANK_WEBHOOK_URL = env("MONOBANK_WEBHOOK_URL", default="")
 
 # --- Telegram -----------------------------------------------------------------
 # The bot lets subscribers into the closed channel and removes them when access ends.

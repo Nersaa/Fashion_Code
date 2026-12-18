@@ -1,14 +1,14 @@
 """
-Admin actions that end or resume a member's subscription without opening Stripe.
+Admin actions that end a member's subscription without opening the mono cabinet.
 
 They live on two lists: Users (pick the person) and Subscriptions. Each asks for
-confirmation first, changes the subscription in Stripe and mirrors it here. Cancelling at
+confirmation first, stops the monthly charges in mono and mirrors it here. Cancelling at
 once also removes the member from the Telegram channel (the bot tells them). No money is
-refunded here: refunds are made in the Stripe Dashboard.
+refunded here: refunds are made in the mono business cabinet. A stopped mono subscription
+can't be restarted: the member subscribes again.
 """
 import logging
 
-import stripe
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
 from django.template.response import TemplateResponse
@@ -16,34 +16,29 @@ from django.utils import formats, timezone
 
 from .access import access_until, has_premium_access
 from .models import Subscription
-from .services import StripeNotConfigured, cancel_subscription, resume_subscription
+from .monobank import MonoError, MonoNotConfigured
+from .services import cancel_subscription
 
 log = logging.getLogger(__name__)
 
-NOW, AT_END, RESUME = "now", "end", "resume"
+NOW, AT_END = "now", "end"
 
 MODES = {
     NOW: {
         "title": "Cancel the subscription now and remove from the channel",
-        "explanation": "The subscription ends right away: Stripe stops charging, the member loses access "
+        "explanation": "The subscription ends right away: mono stops charging, the member loses access "
                        "and the bot removes them from the closed Telegram channel and tells them. "
-                       "No money is refunded; refunds are made in the Stripe Dashboard.",
+                       "No money is refunded; refunds are made in the mono business cabinet.",
         "confirm": "Yes, cancel now",
         "applies": lambda sub: sub.is_active,
     },
     AT_END: {
         "title": "Cancel the subscription at the end of the paid period",
-        "explanation": "The subscription won't renew. The member keeps access until the date in “Paid until”, "
-                       "then the bot removes them from the channel. This can be undone until then.",
+        "explanation": "mono stops the monthly charges. The member keeps access until the date in “Paid until”, "
+                       "then the bot removes them from the channel. This can't be undone: to come back, "
+                       "the member subscribes again.",
         "confirm": "Yes, don't renew",
         "applies": lambda sub: sub.is_active and not sub.cancel_at_period_end,
-    },
-    RESUME: {
-        "title": "Resume the subscription (undo the cancellation)",
-        "explanation": "The subscription renews again as usual. Only subscriptions set to end at the paid period "
-                       "and not ended yet can be resumed.",
-        "confirm": "Yes, resume",
-        "applies": lambda sub: sub.is_active and sub.cancel_at_period_end,
     },
 }
 
@@ -105,20 +100,15 @@ def run(modeladmin, request, queryset, subscriptions, mode):
             try:
                 if mode == NOW:
                     text = _cancel_now(modeladmin, request, sub)
-                elif mode == AT_END:
+                else:
                     sub = cancel_subscription(sub, now=False)
                     text = f"{sub.user}: won't renew; access until {_date(sub.current_period_end)}."
-                else:
-                    sub = resume_subscription(sub)
-                    text = f"{sub.user}: subscription resumed; renews on {_date(sub.current_period_end)}."
-            except StripeNotConfigured:
-                modeladmin.message_user(request, "Stripe isn't set up (STRIPE_SECRET_KEY).", messages.ERROR)
+            except MonoNotConfigured:
+                modeladmin.message_user(request, "plata by mono isn't set up (MONOBANK_TOKEN).", messages.ERROR)
                 return None
-            except stripe.StripeError as exc:
-                log.exception("Stripe refused to change %s", sub)
-                modeladmin.message_user(
-                    request, f"{sub.user}: Stripe refused: {exc.user_message or exc}", messages.ERROR
-                )
+            except MonoError as exc:
+                log.exception("mono refused to stop %s", sub)
+                modeladmin.message_user(request, f"{sub.user}: mono refused: {exc}", messages.ERROR)
                 continue
             if text:
                 modeladmin.message_user(request, text, messages.SUCCESS)
@@ -144,7 +134,7 @@ def run(modeladmin, request, queryset, subscriptions, mode):
 
 
 def actions_for(subscriptions_of):
-    """The three actions for a list; subscriptions_of(queryset) gives the subscriptions."""
+    """The two actions for a list; subscriptions_of(queryset) gives the subscriptions."""
 
     @admin.action(description="Cancel subscription now and remove from the Telegram channel")
     def cancel_now(modeladmin, request, queryset):
@@ -154,11 +144,7 @@ def actions_for(subscriptions_of):
     def cancel_at_period_end(modeladmin, request, queryset):
         return run(modeladmin, request, queryset, subscriptions_of(queryset), AT_END)
 
-    @admin.action(description="Resume subscription (undo “cancel at the end of the period”)")
-    def resume(modeladmin, request, queryset):
-        return run(modeladmin, request, queryset, subscriptions_of(queryset), RESUME)
-
-    return [cancel_now, cancel_at_period_end, resume]
+    return [cancel_now, cancel_at_period_end]
 
 
 def active_subscription(user):

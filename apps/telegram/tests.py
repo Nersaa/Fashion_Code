@@ -6,6 +6,8 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.billing.models import Order, Product, Subscription
+from apps.billing.monobank import MonoError
+from apps.billing.tests import FakeMono, charge
 
 from .models import CODE_LIFETIME, TelegramMember
 from .services import cleanup, handle_update
@@ -38,7 +40,7 @@ class FakeTelegram:
 
 @override_settings(
     TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_CHAT_ID=CHAT, TELEGRAM_BOT_USERNAME="lab_bot",
-    STRIPE_SECRET_KEY="", SITE_URL="https://site.example.com", TELEGRAM_WEBHOOK_SECRET="hook-secret",
+    MONOBANK_TOKEN="", SITE_URL="https://site.example.com", TELEGRAM_WEBHOOK_SECRET="hook-secret",
     TELEGRAM_ORDERS_CHAT_ID="",
 )
 class ChannelAccessTests(TestCase):
@@ -50,11 +52,11 @@ class ChannelAccessTests(TestCase):
             self.addCleanup(patcher.stop)
 
         self.product = Product.objects.create(
-            name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, price=9, stripe_price_id="price_x"
+            name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, price=9
         )
         self.user = User.objects.create_user("member@example.com", "pass-12345-x")
         self.sub = Subscription.objects.create(
-            user=self.user, product=self.product, stripe_subscription_id="sub_1", status="active",
+            user=self.user, product=self.product, order_id="sub_1", status="active",
             current_period_end=timezone.now() + timedelta(days=30),
         )
 
@@ -254,8 +256,8 @@ class ChannelAccessTests(TestCase):
         self._press("pay:smart")  # an old button: still no payment page
         self.assertNotIn("pay:smart", self._actions(self.tg.messages()[-1]))
 
-    def test_card_of_a_plan_without_a_stripe_price(self):
-        Product.objects.create(name_en="Wardrobe audit", slug="audit", kind=Product.Kind.SERVICE, price=60)
+    def test_card_of_a_plan_without_a_price(self):
+        Product.objects.create(name_en="Wardrobe audit", slug="audit", kind=Product.Kind.SERVICE, price=0)
         self._linked()
         card = self._press("product:audit")
         self.assertIn("aren't available yet", card["text"])
@@ -270,54 +272,69 @@ class ChannelAccessTests(TestCase):
         self.assertIn("https://site.example.com/en/terms/", card["text"])
         self.assertIn("pay:smart", self._actions(card))
 
-        with mock.patch("apps.billing.services.create_checkout_session", return_value="https://checkout.stripe.com/c/1") as create:
+        mono = FakeMono()
+        with override_settings(MONOBANK_TOKEN="test-token"), mock.patch("apps.billing.monobank.request", mono):
             page = self._press("pay:smart", message_id=5)
-        user, product = create.call_args.args
-        self.assertEqual((user, product.slug), (self.user, "smart"))
-        self.assertEqual(create.call_args.kwargs["source"], "telegram")
-        self.assertEqual(
-            create.call_args.kwargs["success_url"],
-            "https://site.example.com/telegram/paid/?session_id={CHECKOUT_SESSION_ID}",
-        )
-        self.assertEqual(create.call_args.kwargs["cancel_url"], "https://t.me/lab_bot")
-        self.assertIn("https://checkout.stripe.com/c/1", [b.get("url") for b in self._buttons(page)])
+        sub = Subscription.objects.get(user=self.user)
+        self.assertEqual((sub.product, sub.status), (self.product, Subscription.Status.PENDING))
+        self.assertIn(f"https://pay.mbnk.biz/{sub.subscription_id}", [b.get("url") for b in self._buttons(page)])
+        body = mono.bodies("/api/merchant/subscription/create")[0]
+        self.assertEqual((body["amount"], body["interval"]), (900, "1m"))
+        self.assertEqual(body["redirectUrl"], f"https://site.example.com/telegram/paid/?order={sub.order_id}")
         self.assertEqual(self.tg.calls[-1][0], "editMessageText")
 
-    def test_paying_from_the_bot_without_stripe(self):
+    def test_paying_from_the_bot_when_mono_refuses(self):
+        self._linked(in_channel=False)
+        self.sub.delete()
+        mono = FakeMono()
+        mono.fail = MonoError("Invalid ccy", "", 400)
+        with override_settings(MONOBANK_TOKEN="test-token"), mock.patch("apps.billing.monobank.request", mono):
+            page = self._press("pay:smart")
+        self.assertIn("Couldn't open the payment page", page["text"])
+        self.assertFalse(Subscription.objects.filter(user=self.user).exists())
+
+    def test_paying_from_the_bot_without_mono(self):
         self._linked(in_channel=False)
         self.sub.delete()
         page = self._press("pay:smart")
         self.assertIn("Payments aren't available yet", page["text"])
 
-    # --- back from Stripe
+    # --- back from mono
 
-    def _paid(self, session_id, source="telegram"):
-        session = {
-            "id": session_id, "mode": "subscription", "payment_status": "paid",
-            "metadata": {"user_id": str(self.user.pk), "product_id": str(self.product.pk), "source": source},
-        }
-        with override_settings(STRIPE_SECRET_KEY="sk_test_x"), \
-                mock.patch("apps.telegram.views.retrieve_checkout_session", return_value=session), \
-                mock.patch("apps.telegram.views.handle_checkout_session") as handle:
-            resp = self.client.get(f"/telegram/paid/?session_id={session_id}")
+    def _back(self, order_id, mono):
+        with override_settings(MONOBANK_TOKEN="test-token"), mock.patch("apps.billing.monobank.request", mono):
+            resp = self.client.get(f"/telegram/paid/?order={order_id}")
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp["Location"], "https://t.me/lab_bot")
-        return handle
 
     def test_after_paying_in_the_bot_the_member_gets_the_channel(self):
         self._linked(in_channel=False)
-        handle = self._paid("cs_test_bot_1")
-        handle.assert_called_once()
+        self.sub.delete()
+        pending = Subscription.objects.create(
+            user=self.user, product=self.product, order_id="sub-bot-1", subscription_id="s2_bot"
+        )
+        mono = FakeMono()
+        mono.subscriptions["s2_bot"] = {"status": "active"}
+        mono.charges["s2_bot"] = [charge(timezone.now())]
+        self._back("sub-bot-1", mono)
+        self.assertIn("/api/merchant/subscription/status", mono.paths())
+        pending.refresh_from_db()
+        self.assertEqual(pending.status, Subscription.Status.ACTIVE)
         self.assertIn("Payment received", self.tg.messages()[0]["text"])
         self.assertEqual(self.tg.methods().count("createChatInviteLink"), 1)
 
-        self._paid("cs_test_bot_1")  # the page opened again: no second message
+        self._back("sub-bot-1", mono)  # the page opened again: no second message
         self.assertEqual(self.tg.methods().count("createChatInviteLink"), 1)
 
-    def test_payments_from_the_site_are_left_to_the_site(self):
+    def test_back_without_paying_sends_nothing(self):
         self._linked(in_channel=False)
-        handle = self._paid("cs_test_site_1", source="site")
-        handle.assert_not_called()
+        self.sub.delete()
+        Subscription.objects.create(user=self.user, product=self.product, order_id="sub-bot-2", subscription_id="s2_x")
+        mono = FakeMono()
+        mono.subscriptions["s2_x"] = {"status": "active"}
+        self._back("sub-bot-2", mono)
+        self.assertEqual(self.tg.messages(), [])
+        self._back("nonexistent", mono)
         self.assertEqual(self.tg.messages(), [])
 
     def test_locally_links_go_into_the_text(self):
@@ -364,7 +381,7 @@ class ChannelAccessTests(TestCase):
 
     # --- removal
 
-    def test_member_is_removed_when_stripe_cancels_the_subscription(self):
+    def test_member_is_removed_when_the_subscription_ends(self):
         self._linked()
         with self.captureOnCommitCallbacks(execute=True):
             self.sub.status = "canceled"
@@ -379,7 +396,7 @@ class ChannelAccessTests(TestCase):
         self._linked()
         season = Product.objects.create(name_en="Season", slug="season", kind=Product.Kind.PASS, price=29)
         Order.objects.create(
-            user=self.user, product=season, status=Order.Status.PAID, stripe_checkout_session_id="cs_1",
+            user=self.user, product=season, status=Order.Status.PAID, order_id="ord_1",
             access_until=timezone.now() + timedelta(days=10),
         )
         with self.captureOnCommitCallbacks(execute=True):
@@ -387,9 +404,9 @@ class ChannelAccessTests(TestCase):
             self.sub.save()
         self.assertNotIn("banChatMember", self.tg.methods())
 
-    def test_daily_cleanup_asks_stripe_before_removing(self):
+    def test_daily_cleanup_asks_mono_before_removing(self):
         self._linked()
-        Subscription.objects.filter(pk=self.sub.pk).update(current_period_end=timezone.now() - timedelta(hours=1))
+        Subscription.objects.filter(pk=self.sub.pk).update(current_period_end=timezone.now() - timedelta(days=4))
 
         def renewed(user):
             Subscription.objects.filter(pk=self.sub.pk).update(current_period_end=timezone.now() + timedelta(days=30))
@@ -398,7 +415,7 @@ class ChannelAccessTests(TestCase):
             self.assertEqual(cleanup(), 0)
         self.assertNotIn("banChatMember", self.tg.methods())
 
-        Subscription.objects.filter(pk=self.sub.pk).update(current_period_end=timezone.now() - timedelta(hours=1))
+        Subscription.objects.filter(pk=self.sub.pk).update(current_period_end=timezone.now() - timedelta(days=4))
         with mock.patch("apps.billing.services.refresh_subscriptions"):
             self.assertEqual(cleanup(), 1)
         self.assertIn("banChatMember", self.tg.methods())
@@ -411,7 +428,7 @@ class ChannelAccessTests(TestCase):
         self.assertFalse(TelegramMember.objects.get(user=self.user).in_channel)
 
         Subscription.objects.create(
-            user=self.user, product=self.product, stripe_subscription_id="sub_2", status="active",
+            user=self.user, product=self.product, order_id="sub_2", status="active",
             current_period_end=timezone.now() + timedelta(days=30),
         )
         self.tg.calls.clear()
@@ -494,7 +511,7 @@ ORDERS = "-1009876543210"
 @override_settings(
     TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_CHAT_ID=CHAT, TELEGRAM_BOT_USERNAME="lab_bot",
     TELEGRAM_ORDERS_CHAT_ID=ORDERS, TELEGRAM_ORDERS_LANGUAGE="ru", TELEGRAM_STYLIST_USERNAME="",
-    STRIPE_SECRET_KEY="", SITE_URL="https://site.example.com",
+    MONOBANK_TOKEN="", SITE_URL="https://site.example.com",
 )
 class ServiceOrderTests(TestCase):
     """A paid service is reported to the stylist's chat with the buyer's Telegram."""
@@ -509,14 +526,17 @@ class ServiceOrderTests(TestCase):
             name_en="Wardrobe audit", name_ru="Разбор гардероба", slug="audit", kind=Product.Kind.SERVICE, price=49,
         )
         self.user = User.objects.create_user("buyer@example.com", "pass-12345-x")
-        self.order = Order.objects.create(user=self.user, product=self.service, stripe_checkout_session_id="cs_1")
+        self.order = Order.objects.create(user=self.user, product=self.service, order_id="ord_1")
 
     def _pay(self, order=None):
-        from apps.billing.services import fulfill_order
+        from apps.billing.services import handle_invoice
 
         order = order or self.order
         with self.captureOnCommitCallbacks(execute=True):
-            fulfill_order({"id": order.stripe_checkout_session_id, "amount_total": 4900, "currency": "eur"}, self.user)
+            handle_invoice({
+                "invoiceId": f"inv-{order.pk}", "status": "success", "reference": order.order_id,
+                "amount": 4900, "ccy": 978,
+            })
         order.refresh_from_db()
         return order
 
@@ -582,7 +602,7 @@ class ServiceOrderTests(TestCase):
 
     def test_passes_and_subscriptions_are_not_reported(self):
         season = Product.objects.create(name_en="Season", slug="season", kind=Product.Kind.PASS, price=29)
-        self._pay(Order.objects.create(user=self.user, product=season, stripe_checkout_session_id="cs_2"))
+        self._pay(Order.objects.create(user=self.user, product=season, order_id="ord_2"))
         self.assertEqual(self._to(ORDERS), [])
 
     def test_paying_twice_reports_once(self):
@@ -607,10 +627,11 @@ class ServiceOrderTests(TestCase):
 
 @override_settings(
     TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_CHAT_ID=CHAT, TELEGRAM_BOT_USERNAME="lab_bot",
-    STRIPE_SECRET_KEY="sk_test_x", SITE_URL="https://site.example.com", TELEGRAM_ORDERS_CHAT_ID="",
+    MONOBANK_TOKEN="test-token", SITE_URL="https://site.example.com",
+    TELEGRAM_ORDERS_CHAT_ID="",
 )
 class SubscriptionAdminTests(TestCase):
-    """The stylist ends a subscription from the admin: Stripe and the channel follow."""
+    """The stylist ends a subscription from the admin: mono and the channel follow."""
 
     def setUp(self):
         self.tg = FakeTelegram()
@@ -618,34 +639,23 @@ class SubscriptionAdminTests(TestCase):
             patcher = mock.patch(target, self.tg)
             patcher.start()
             self.addCleanup(patcher.stop)
-        self.stripe = mock.MagicMock()
-        patcher = mock.patch("apps.billing.services.get_client", return_value=self.stripe)
+        self.mono = FakeMono()
+        patcher = mock.patch("apps.billing.monobank.request", self.mono)
         patcher.start()
         self.addCleanup(patcher.stop)
 
-        self.product = Product.objects.create(
-            name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, price=9, stripe_price_id="price_x"
-        )
+        self.product = Product.objects.create(name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, price=9)
         self.user = User.objects.create_user("member@example.com", "pass-12345-x")
         self.end = timezone.now() + timedelta(days=20)
         self.sub = Subscription.objects.create(
-            user=self.user, product=self.product, stripe_subscription_id="sub_1", stripe_customer_id="cus_1",
-            status="active", current_period_end=self.end,
+            user=self.user, product=self.product, order_id="sub_1", subscription_id="s2_1", status="active",
+            current_period_end=self.end,
         )
         TelegramMember.objects.create(
             user=self.user, telegram_id=TG_ID, linked_at=timezone.now(), in_channel=True, language="ru"
         )
         self.admin = User.objects.create_superuser("owner@example.com", "pass-12345-x")
         self.client.force_login(self.admin)
-
-    def _stripe_answers(self, status="active", cancel_at_period_end=False):
-        answer = mock.MagicMock()
-        answer.to_dict.return_value = {
-            "id": "sub_1", "customer": "cus_1", "status": status, "cancel_at_period_end": cancel_at_period_end,
-            "metadata": {"user_id": str(self.user.pk), "product_id": str(self.product.pk)},
-            "items": {"data": [{"current_period_end": int(self.end.timestamp()), "price": "price_x"}]},
-        }
-        return answer
 
     def _act(self, action, ids, url="/admin/accounts/user/", confirm=True):
         data = {"action": action, "_selected_action": [str(i) for i in ids]}
@@ -654,40 +664,42 @@ class SubscriptionAdminTests(TestCase):
         return self.client.post(url, data, follow=confirm)
 
     def test_cancel_now_asks_first_then_removes_from_the_channel(self):
-        self.stripe.v1.subscriptions.cancel.return_value = self._stripe_answers(status="canceled")
         page = self._act("cancel_now", [self.user.pk], confirm=False)
         self.assertContains(page, "Yes, cancel now")
         self.assertContains(page, "member@example.com")
-        self.stripe.v1.subscriptions.cancel.assert_not_called()
+        self.assertEqual(self.mono.calls, [])
 
         with self.captureOnCommitCallbacks(execute=True):
             done = self._act("cancel_now", [self.user.pk])
-        self.stripe.v1.subscriptions.cancel.assert_called_once_with("sub_1")
+        self.assertEqual(self.mono.bodies("/api/merchant/subscription/edit"), [{"action": "cancel", "subscriptionId": "s2_1"}])
         self.assertEqual(Subscription.objects.get(pk=self.sub.pk).status, "canceled")
         self.assertIn("banChatMember", self.tg.methods())
         self.assertFalse(TelegramMember.objects.get(user=self.user).in_channel)
         self.assertContains(done, "removed from the Telegram channel")
 
     def test_cancel_at_period_end_keeps_the_channel(self):
-        self.stripe.v1.subscriptions.update.return_value = self._stripe_answers(cancel_at_period_end=True)
         done = self._act("cancel_at_period_end", [self.sub.pk], url="/admin/billing/subscription/")
-        self.stripe.v1.subscriptions.update.assert_called_once_with("sub_1", params={"cancel_at_period_end": True})
+        self.assertEqual(self.mono.bodies("/api/merchant/subscription/edit"), [{"action": "cancel", "subscriptionId": "s2_1"}])
         self.assertTrue(Subscription.objects.get(pk=self.sub.pk).cancel_at_period_end)
         self.assertNotIn("banChatMember", self.tg.methods())
         self.assertContains(done, "won&#x27;t renew")
 
-    def test_resume_undoes_the_cancellation(self):
-        Subscription.objects.filter(pk=self.sub.pk).update(cancel_at_period_end=True)
-        self.stripe.v1.subscriptions.update.return_value = self._stripe_answers()
-        self._act("resume", [self.user.pk])
-        self.stripe.v1.subscriptions.update.assert_called_once_with("sub_1", params={"cancel_at_period_end": False})
+    def test_mono_refusing_is_reported(self):
+        self.mono.fail = MonoError("Access denied", "", 403)
+        done = self._act("cancel_at_period_end", [self.sub.pk], url="/admin/billing/subscription/")
+        self.assertContains(done, "mono refused: Access denied")
         self.assertFalse(Subscription.objects.get(pk=self.sub.pk).cancel_at_period_end)
+
+    def test_a_subscription_unknown_to_mono_is_still_cancelled_here(self):
+        self.mono.fail = MonoError("not found", "", 404)
+        self._act("cancel_at_period_end", [self.sub.pk], url="/admin/billing/subscription/")
+        self.assertTrue(Subscription.objects.get(pk=self.sub.pk).cancel_at_period_end)
 
     def test_nothing_to_cancel(self):
         other = User.objects.create_user("free@example.com", "pass-12345-x")
         done = self._act("cancel_now", [other.pk], confirm=False)
         self.assertEqual(done.status_code, 302)
-        self.stripe.v1.subscriptions.cancel.assert_not_called()
+        self.assertEqual(self.mono.calls, [])
 
     def test_a_member_with_an_active_subscription_cant_be_deleted(self):
         self.assertEqual(self.client.get(f"/admin/accounts/user/{self.user.pk}/delete/").status_code, 403)

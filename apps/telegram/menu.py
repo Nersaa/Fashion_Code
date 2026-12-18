@@ -8,11 +8,11 @@ The bot's own menu: what a member can find out in Telegram without opening the s
   /site                       the site's address and the stylist's social links
 
 Paying from the bot: the card shows what is included and the terms. A member whose Telegram
-is linked to a site account presses "I accept, pay", and the bot creates a Stripe Checkout
-page for that account, the same as the site does. Stripe sends the buyer back to
+is linked to a site account presses "I accept, pay", and the bot gives a link to mono's
+payment page for that account, the same as the site does. mono sends the buyer back to
 /telegram/paid/ (views.py), which checks the payment and carries on in the chat. Telegram's
-own payments aren't used: digital goods there must be paid in Stars, and the site's Stripe
-flow (receipts, refunds, the customer portal) would split in two.
+own payments aren't used: digital goods there must be paid in Stars, and payments would
+split between two providers.
 
 Screens open from the commands that `register_commands()` puts into Telegram's menu button
 and from inline buttons (callback_query); a button press redraws the message it belongs to.
@@ -20,8 +20,6 @@ and from inline buttons (callback_query); a button press redraws the message it 
 import contextvars
 import html
 import logging
-
-import stripe
 
 from django.conf import settings
 from django.utils import formats, timezone, translation
@@ -328,29 +326,28 @@ def show_product(chat_id, member, lang, slug):
 
 
 def start_payment(chat_id, member, lang, slug):
-    """The buyer accepted the terms on the card: a Stripe Checkout page for their site account."""
-    from apps.billing.services import StripeNotConfigured, create_checkout_session
+    """The buyer accepted the terms on the card: mono's payment page for their site account."""
+    from apps.billing.forms import consent_label
+    from apps.billing.services import MonoError, MonoNotConfigured, create_checkout
 
     product = _on_sale().filter(slug=slug).first()
     if product is None or _why_not(product, member):
         show_product(chat_id, member, lang, slug)  # the card says why
         return
-    back = _bot_link() or frontend_url("billing", "checkout", product.slug, lang=lang)
     try:
-        url = create_checkout_session(
-            member.user, product, source="telegram",
-            success_url=settings.SITE_URL + "/telegram/paid/?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url=back,
-        )
-    except StripeNotConfigured:
+        with translation.override(lang):  # the plan's name in the member's language
+            url = create_checkout(
+                member.user, product, source="telegram", consent=consent_label(product),
+                result_url=settings.SITE_URL + "/telegram/paid/?order={order_id}",
+            )
+    except MonoNotConfigured:
         error = _("Payments aren't available yet. Please try again later.")
-    except stripe.StripeError:
-        log.exception("Stripe checkout from the bot failed")
-        error = _("The payment provider didn't accept the request. Please try again later.")
+    except MonoError:
+        log.exception("mono refused a payment page for %s", product)
+        error = _("Couldn't open the payment page. Please try again later.")
     else:
         lines = _card_lines(product) + ["", esc(_(
-            "The payment page is ready. Pay by card on Stripe's secure page; after paying you come back here. "
-            "The link is valid for 24 hours."
+            "The payment page is ready. Pay by card on the secure monobank page; after paying you come back here."
         ))]
         rows = [[{"text": _("Pay %(price)s") % {"price": price_text(product)}, "url": url}]] + _back_rows(product)
         _send(chat_id, lines, rows)

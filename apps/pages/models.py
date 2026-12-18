@@ -31,6 +31,14 @@ class Profile(models.Model):
     telegram_url = models.URLField("Telegram", blank=True, help_text="Public channel or contact, not the closed groups.")
     email = models.EmailField("contact email", blank=True)
 
+    # The seller named in the public offer and the privacy policy
+    seller_name = models.CharField(
+        "seller", max_length=200, blank=True,
+        help_text="As registered, e.g. “ФОП Іваненко Анна Петрівна”. Until it is filled in, the legal pages say it will be added.",
+    )
+    seller_tax_id = models.CharField("tax number (РНОКПП / ЄДРПОУ)", max_length=20, blank=True)
+    seller_address = models.CharField("registered address", max_length=255, blank=True)
+
     class Meta:
         verbose_name = "stylist profile"
         verbose_name_plural = "stylist profile"

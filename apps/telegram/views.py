@@ -2,13 +2,13 @@ import json
 import logging
 import secrets
 
-import stripe
 from django.conf import settings
 from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.billing.services import handle_checkout_session, retrieve_checkout_session, stripe_configured
+from apps.billing.models import Order, Subscription
+from apps.billing.services import sync_status
 from apps.core.frontend import frontend_url
 
 from .bot import TelegramError, bot_username
@@ -36,23 +36,20 @@ def telegram_webhook(request):
 
 @require_GET
 def telegram_paid(request):
-    """Where Stripe sends a buyer who paid from the bot. That browser is usually not signed in
-    to the site, so the payment is checked with Stripe here (as the site's success page does;
-    handling is idempotent), and the buyer goes back to the chat with the bot."""
-    session_id = request.GET.get("session_id", "")
-    if session_id.startswith("cs_") and stripe_configured():
-        try:
-            data = retrieve_checkout_session(session_id)
-        except stripe.StripeError:
-            log.exception("Could not retrieve checkout session %s", session_id)
-        else:
-            if (data.get("metadata") or {}).get("source") == "telegram":
-                handle_checkout_session(data)
-                if data.get("payment_status") in ("paid", "no_payment_required"):
-                    try:
-                        after_bot_payment(data)
-                    except TelegramError:
-                        log.exception("Could not message the buyer of session %s", session_id)
+    """Where mono sends a buyer who paid from the bot (?order=…). That browser is usually not
+    signed in to the site, so the payment is checked with mono here (as the site's success page
+    does; handling is idempotent), and the buyer goes back to the chat with the bot."""
+    order_id = request.GET.get("order", "")
+    record = (Order.objects.filter(order_id=order_id).first() or Subscription.objects.filter(order_id=order_id).first()
+              if order_id else None)
+    if record is not None:
+        sync_status(order_id)
+        record.refresh_from_db()
+        if record.status in (Order.Status.PAID, Subscription.Status.ACTIVE):
+            try:
+                after_bot_payment(record)
+            except TelegramError:
+                log.exception("Could not message the buyer of %s", order_id)
     try:
         return HttpResponseRedirect(f"https://t.me/{bot_username()}")
     except TelegramError:

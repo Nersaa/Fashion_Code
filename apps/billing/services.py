@@ -1,286 +1,303 @@
 """
-Everything that talks to Stripe, plus granting access.
+Payments through plata by mono (monobank acquiring), plus granting access.
 
 Flow:
-  1. The member clicks "Pay" -> create_checkout_session() -> redirect to the Stripe page.
-  2. Stripe charges the card (every month for subscriptions) and sends webhooks.
-  3. Webhook -> handle_checkout_session() / sync_subscription() -> order paid, access open.
-  4. The success page also asks Stripe about the session itself, so access opens at once
-     even if the webhook is still on its way. Handling is idempotent: running twice is harmless.
+  1. The member clicks "Pay" -> create_checkout() makes an Order (one-time) or a Subscription with
+     our own order_id, asks mono for an invoice or a monthly subscription and returns mono's
+     payment page.
+  2. mono charges the card (every month for the subscription) and posts each change to our webhook
+     (views.mono_webhook) -> handle_webhook(): an order paid / "paid until" moved on.
+  3. The "thank you" page (and the bot's return page) also asks mono itself (sync_status), so access
+     opens at once even when the webhook can't reach us (locally) or is late.
+     Handling is idempotent: every result is stored once in Payment, a repeat is ignored.
 """
+import calendar
 import logging
-from datetime import UTC, datetime
+import secrets
+from datetime import UTC, timedelta
+from urllib.parse import urlsplit
 
-import stripe
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.mail import mail_admins
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from django.utils.translation import get_language
 
 from apps.core.frontend import frontend_url
 
-from .models import Order, Product, Subscription
+from . import monobank, receipts
+from .models import Order, Payment, Product, Subscription
+from .monobank import MonoError, MonoNotConfigured  # noqa: F401  (re-exported for callers)
 from .signals import order_paid
 
 log = logging.getLogger(__name__)
-User = get_user_model()
 
-
-class StripeNotConfigured(Exception):
-    pass
-
-
-def stripe_configured() -> bool:
-    return bool(settings.STRIPE_SECRET_KEY)
-
-
-def get_client() -> stripe.StripeClient:
-    if not stripe_configured():
-        raise StripeNotConfigured("STRIPE_SECRET_KEY is not set in .env")
-    return stripe.StripeClient(settings.STRIPE_SECRET_KEY)
+payments_configured = monobank.configured
 
 
 # --- small helpers -----------------------------------------------------------
 
-def _id(value) -> str:
-    """A Stripe field can be an ID string or an expanded object."""
-    if isinstance(value, dict):
-        return value.get("id", "")
-    return value or ""
+def add_month(moment):
+    """The same day and time a month later (31 January -> 28/29 February)."""
+    year, month = (moment.year + 1, 1) if moment.month == 12 else (moment.year, moment.month + 1)
+    day = min(moment.day, calendar.monthrange(year, month)[1])
+    return moment.replace(year=year, month=month, day=day)
 
 
-def _ts(value):
-    return datetime.fromtimestamp(value, tz=UTC) if value else None
+def _new_order_id(prefix: str) -> str:
+    return f"{prefix}-{timezone.now():%Y%m%d}-{secrets.token_hex(6)}"
 
 
-def _by_pk(model, value):
-    try:
-        return model.objects.filter(pk=int(value)).first()
-    except (TypeError, ValueError):
+def _moment(value):
+    moment = parse_datetime(value) if isinstance(value, str) else None
+    if moment and timezone.is_naive(moment):
+        moment = moment.replace(tzinfo=UTC)
+    return moment
+
+
+def webhook_url():
+    """Where mono posts payment changes. None for a local address: mono can't reach it, and the
+    return pages ask mono themselves instead."""
+    url = settings.MONOBANK_WEBHOOK_URL or f"{settings.SITE_URL}/billing/mono/"
+    host = urlsplit(url).hostname or ""
+    if host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost"):
         return None
-
-
-def _user_for(obj: dict):
-    meta = obj.get("metadata") or {}
-    user = _by_pk(User, meta.get("user_id") or obj.get("client_reference_id"))
-    if user:
-        return user
-    customer = _id(obj.get("customer"))
-    if customer:
-        return User.objects.filter(stripe_customer_id=customer).first()
-    return None
+    return url
 
 
 # --- starting a payment ------------------------------------------------------
 
-def ensure_customer(client: stripe.StripeClient, user) -> str:
-    if user.stripe_customer_id:
-        return user.stripe_customer_id
-    customer = client.v1.customers.create(params={"email": user.email, "metadata": {"user_id": str(user.pk)}})
-    user.stripe_customer_id = customer.id
-    user.save(update_fields=["stripe_customer_id"])
-    return customer.id
-
-
-def create_checkout_session(user, product: Product, *, success_url=None, cancel_url=None, source="site") -> str:
-    """A Stripe Checkout page for this member and plan. The site sends the buyer back to its
-    success page; the Telegram bot passes its own addresses (source="telegram")."""
-    client = get_client()
-    meta = {"user_id": str(user.pk), "product_id": str(product.pk), "source": source}
-    params = {
-        "mode": product.checkout_mode,
-        "customer": ensure_customer(client, user),
-        "line_items": [{"price": product.stripe_price_id, "quantity": 1}],
-        "success_url": success_url or frontend_url("billing", "success") + "?session_id={CHECKOUT_SESSION_ID}",
-        "cancel_url": cancel_url or frontend_url("billing", "checkout", product.slug),
-        "client_reference_id": str(user.pk),
-        "metadata": meta,
-        "allow_promotion_codes": True,
-        "locale": "auto",
-    }
-    if product.checkout_mode == "subscription":
-        params["subscription_data"] = {"metadata": meta}
-    else:
-        params["payment_intent_data"] = {"metadata": meta}
-
-    session = client.v1.checkout.sessions.create(params=params)
-    if product.checkout_mode == "payment":
-        Order.objects.create(
-            user=user,
-            product=product,
-            stripe_checkout_session_id=session.id,
-            amount=product.price,
-            currency=product.currency,
+def create_checkout(user, product: Product, *, consent="", result_url=None, source="site") -> str:
+    """A link to mono's payment page for this member and plan. After paying, mono sends the buyer
+    to result_url (default: the site's "thank you" page); "{order_id}" in it is filled in.
+    The Telegram bot passes its own address (source="telegram"). `consent` is the text the buyer
+    agreed to; it is kept with the order as proof."""
+    if not monobank.configured():
+        raise MonoNotConfigured("MONOBANK_TOKEN is not set")
+    is_subscription = product.kind == Product.Kind.SUBSCRIPTION
+    order_id = _new_order_id("sub" if is_subscription else "ord")
+    back = (result_url or frontend_url("billing", "success") + "?order={order_id}").replace("{order_id}", order_id)
+    if is_subscription:
+        answer = monobank.create_subscription(
+            amount=product.price, currency=product.currency, redirect_url=back, webhook_url=webhook_url(),
         )
-    return session.url
+        Subscription.objects.create(
+            user=user, product=product, order_id=order_id, subscription_id=answer["subscriptionId"],
+            consent=consent, consented_at=timezone.now() if consent else None,
+            language=(get_language() or settings.LANGUAGE_CODE).split("-")[0],
+        )
+    else:
+        answer = monobank.create_invoice(
+            amount=product.price, currency=product.currency, reference=order_id,
+            destination=f"{settings.SITE_NAME}: {product.name}"[:280], redirect_url=back, webhook_url=webhook_url(),
+        )
+        Order.objects.create(
+            user=user, product=product, order_id=order_id, payment_id=answer["invoiceId"],
+            amount=product.price, currency=product.currency,
+            consent=consent, consented_at=timezone.now() if consent else None,
+            language=(get_language() or settings.LANGUAGE_CODE).split("-")[0],
+        )
+    log.info("Payment page for %s (%s, from the %s)", order_id, product, source)
+    return answer["pageUrl"]
 
 
-def create_portal_session(request) -> str:
-    """Stripe page where members change their card, cancel the subscription and download receipts."""
-    client = get_client()
-    session = client.v1.billing_portal.sessions.create(
-        params={
-            "customer": request.user.stripe_customer_id,
-            "return_url": frontend_url("accounts"),
-        }
-    )
-    return session.url
+# --- handling results --------------------------------------------------------
 
-
-def retrieve_checkout_session(session_id: str) -> dict:
-    client = get_client()
-    session = client.v1.checkout.sessions.retrieve(session_id, params={"expand": ["subscription"]})
-    return session.to_dict()
-
-
-# --- handling events ---------------------------------------------------------
-
-@transaction.atomic
-def handle_checkout_session(session: dict):
-    user = _user_for(session)
-    customer = _id(session.get("customer"))
-    if user and customer and user.stripe_customer_id != customer:
-        user.stripe_customer_id = customer
-        user.save(update_fields=["stripe_customer_id"])
-
-    if session.get("mode") == "subscription":
-        # The subscription itself arrives with customer.subscription.* events; if it is
-        # already expanded (success page), sync it right away.
-        sub = session.get("subscription")
-        if isinstance(sub, dict):
-            sync_subscription(sub)
-        return None
-
-    if session.get("payment_status") == "paid":
-        return fulfill_order(session, user)
+def handle_webhook(data: dict):
+    """A signed webhook from mono: an invoice changed, or a subscription was charged or changed."""
+    subscription_id = data.get("subscriptionId") or ""
+    if subscription_id:
+        sub = Subscription.objects.filter(subscription_id=subscription_id).first()
+        if sub is None:
+            log.warning("mono webhook for an unknown subscription %s", subscription_id)
+            return None
+        # The subscription webhooks' body isn't documented in full: ask mono where it stands
+        return sync_subscription(sub)
+    if data.get("invoiceId"):
+        return handle_invoice(data)
+    log.warning("mono webhook without invoiceId or subscriptionId: %s", sorted(data))
     return None
 
 
-def fulfill_order(session: dict, user):
-    order = (
-        Order.objects.select_for_update()
-        .select_related("product", "user")
-        .filter(stripe_checkout_session_id=session["id"])
-        .first()
-    )
-    if order is None:
-        product = _by_pk(Product, (session.get("metadata") or {}).get("product_id"))
-        if not (user and product):
-            log.warning("Paid session %s has no user or plan", session.get("id"))
-            return None
-        order = Order.objects.create(user=user, product=product, stripe_checkout_session_id=session["id"])
-
-    if order.status == Order.Status.PAID:
-        return order
-
-    order.mark_paid(
-        payment_intent_id=_id(session.get("payment_intent")),
-        amount_total=session.get("amount_total"),
-        currency=session.get("currency") or "",
-    )
-    log.info("Order #%s paid (%s)", order.pk, order.product)
-    if order.product.is_service:
-        mail_admins(
-            f"Service paid: {order.product}",
-            f"{order.user.email} paid for “{order.product}” (order #{order.pk}). Get in touch to book a time.",
-            fail_silently=True,
-        )
-    order_paid.send(sender=Order, order=order)
-    return order
-
-
-def mark_session(session: dict, status: str):
-    Order.objects.filter(stripe_checkout_session_id=session["id"], status=Order.Status.PENDING).update(status=status)
-
-
-def sync_subscription(sub: dict):
-    user = _user_for(sub)
-    if user is None:
-        log.warning("Subscription %s: user not found", sub.get("id"))
+def handle_invoice(data: dict):
+    """Acts on an invoice's state (a webhook or a status answer). Returns the Order it changed, or
+    None (unknown invoice, not final yet, seen before)."""
+    invoice_id, status = data.get("invoiceId") or "", data.get("status") or ""
+    if not invoice_id or status not in monobank.FINAL:
         return None
-
-    items = (sub.get("items") or {}).get("data") or []
-    first = items[0] if items else {}
-    # Since API 2025-03-31 the period end lives on the items; before that it was on the subscription.
-    period_end = first.get("current_period_end") or sub.get("current_period_end")
-
-    product = _by_pk(Product, (sub.get("metadata") or {}).get("product_id"))
-    if product is None and first:
-        product = Product.objects.filter(stripe_price_id=_id(first.get("price"))).first()
-
-    obj, _created = Subscription.objects.update_or_create(
-        stripe_subscription_id=sub["id"],
-        defaults={
-            "user": user,
-            "product": product,
-            "stripe_customer_id": _id(sub.get("customer")),
-            "status": sub.get("status", ""),
-            "current_period_end": _ts(period_end),
-            "cancel_at_period_end": bool(sub.get("cancel_at_period_end")),
-        },
-    )
-    return obj
-
-
-def refresh_subscriptions(user):
-    """Asks Stripe for the member's subscriptions again. Covers webhooks that never arrived
-    (no `stripe listen` locally, or a server outage): a renewal still counts."""
-    if not (stripe_configured() and user.stripe_customer_id):
-        return
-    client = get_client()
-    found = client.v1.subscriptions.list(params={"customer": user.stripe_customer_id, "status": "all", "limit": 20})
-    for sub in found.data:
-        sync_subscription(sub.to_dict())
-
-
-def cancel_subscription(sub: Subscription, *, now: bool) -> Subscription:
-    """Cancels a member's subscription in Stripe (from the admin) and mirrors the result here.
-    now=True ends it at once: saving it fires the signal that removes the member from the
-    channel. now=False stops renewal; access lasts until the paid period ends."""
-    client = get_client()
     try:
-        if now:
-            data = client.v1.subscriptions.cancel(sub.stripe_subscription_id)
-        else:
-            data = client.v1.subscriptions.update(sub.stripe_subscription_id, params={"cancel_at_period_end": True})
-    except stripe.InvalidRequestError as exc:
-        if getattr(exc, "code", "") != "resource_missing":
-            raise
-        # Already gone in Stripe (e.g. deleted in the Dashboard): mirror that here
-        sub.status = "canceled"
-        sub.save(update_fields=["status", "updated_at"])
-        return sub
-    return sync_subscription(data.to_dict()) or sub
+        with transaction.atomic():
+            orders = Order.objects.select_for_update().select_related("product", "user")
+            order = orders.filter(payment_id=invoice_id).first() or (
+                orders.filter(order_id=data["reference"]).first() if data.get("reference") else None
+            )
+            Payment.objects.create(
+                order_id=order.order_id if order else (data.get("reference") or ""),
+                payment_id=invoice_id,
+                action="invoice",
+                status=status,
+                amount=monobank.from_cents(data.get("finalAmount", data.get("amount"))),
+                currency=monobank.currency_code(data.get("ccy")),
+                data=data,
+            )
+            if order is None:
+                log.warning("mono result for an unknown invoice %s", invoice_id)
+                return None
+            return _order_result(order, status, data)
+    except IntegrityError:
+        return None  # this result was already handled (mono repeats webhooks)
 
 
-def resume_subscription(sub: Subscription) -> Subscription:
-    """Undoes a cancellation at period end: the subscription renews again."""
-    client = get_client()
-    data = client.v1.subscriptions.update(sub.stripe_subscription_id, params={"cancel_at_period_end": False})
-    return sync_subscription(data.to_dict()) or sub
-
-
-def handle_charge_refunded(charge: dict):
-    if not charge.get("refunded"):
-        return  # partial refund: access stays
-    now = timezone.now()
-    for order in Order.objects.filter(
-        stripe_payment_intent_id=_id(charge.get("payment_intent")), status=Order.Status.PAID
-    ):
+def _order_result(order: Order, status: str, data: dict):
+    if status in monobank.PAID:
+        if order.status == Order.Status.PAID:
+            return order
+        order.mark_paid(
+            payment_id=data.get("invoiceId") or "",
+            amount=monobank.from_cents(data.get("amount")),
+            currency=monobank.currency_code(data.get("ccy")),
+        )
+        log.info("Order #%s paid (%s)", order.pk, order.product)
+        if order.product.is_service:
+            mail_admins(
+                f"Service paid: {order.product}",
+                f"{order.user.email} paid for “{order.product}” (order #{order.pk}). Get in touch to book a time.",
+                fail_silently=True,
+            )
+        order_paid.send(sender=Order, order=order)
+        transaction.on_commit(lambda: receipts.send_receipt(order))
+    elif status in ("failure", "expired"):
+        if order.status == Order.Status.PENDING:
+            order.status = Order.Status.FAILED if status == "failure" else Order.Status.CANCELED
+            order.save(update_fields=["status"])
+    elif status == "reversed":
+        now = timezone.now()
         order.status = Order.Status.REFUNDED
         if order.access_until and order.access_until > now:
             order.access_until = now
         order.save(update_fields=["status", "access_until"])
+    return order
 
 
-EVENT_HANDLERS = {
-    "checkout.session.completed": handle_checkout_session,
-    "checkout.session.async_payment_succeeded": handle_checkout_session,
-    "checkout.session.async_payment_failed": lambda s: mark_session(s, Order.Status.FAILED),
-    "checkout.session.expired": lambda s: mark_session(s, Order.Status.CANCELED),
-    "customer.subscription.created": sync_subscription,
-    "customer.subscription.updated": sync_subscription,
-    "customer.subscription.deleted": sync_subscription,
-    "charge.refunded": handle_charge_refunded,
-}
+def sync_subscription(sub: Subscription):
+    """Asks mono about a subscription and its charges and brings ours in line. Returns it, or None
+    if mono couldn't be asked."""
+    if not sub.subscription_id:
+        return None
+    try:
+        info = monobank.subscription_status(sub.subscription_id)
+        charges = monobank.subscription_payments(sub.subscription_id, since=sub.created_at - timedelta(days=1))
+    except MonoError as exc:
+        log.info("mono status for %s: %s", sub.order_id, exc)
+        return None
+    return apply_subscription(sub, info, charges)
+
+
+def apply_subscription(sub: Subscription, info: dict, charges: list):
+    """"Paid until" is mono's next charge date (mono's "1m" is 30 days), or a month after the latest
+    successful charge when mono doesn't give one. A subscription stopped in mono doesn't renew."""
+    with transaction.atomic():
+        sub = Subscription.objects.select_for_update().get(pk=sub.pk)
+        paid = []
+        for charge in charges:
+            charged_at, status = _moment(charge.get("chargedAt")), charge.get("status") or ""
+            if not charged_at or not status:
+                continue
+            _, created = Payment.objects.get_or_create(
+                order_id=sub.order_id, payment_id=charge["chargedAt"], status=status,
+                defaults={
+                    "action": "charge", "amount": monobank.from_cents(charge.get("amount")),
+                    "currency": monobank.currency_code(charge.get("ccy")), "data": charge,
+                },
+            )
+            if created and status not in monobank.PAID:
+                log.warning("Monthly charge for %s failed (%s)", sub.order_id, status)
+            if status in monobank.PAID:
+                paid.append(charged_at)
+        next_charge = _moment(info.get("nextChargeDate"))
+        if paid:
+            end = next_charge if next_charge and next_charge > max(paid) else add_month(max(paid))
+        else:
+            # Paid, but the charge list came back empty
+            end = next_charge if (info.get("summary") or {}).get("totalPaid") else None
+        if end is not None and sub.status in (Subscription.Status.PENDING, Subscription.Status.FAILED):
+            sub.status = Subscription.Status.ACTIVE
+            log.info("Subscription %s started", sub.order_id)
+            transaction.on_commit(lambda: receipts.send_receipt(sub))
+        if end is not None and sub.status == Subscription.Status.ACTIVE and (
+            sub.current_period_end is None or end > sub.current_period_end
+        ):
+            sub.current_period_end = end
+            log.info("Subscription %s paid until %s", sub.order_id, end)
+        if (info.get("status") or "").lower() in ("cancelled", "canceled", "inactive"):
+            if sub.status == Subscription.Status.ACTIVE:
+                sub.cancel_at_period_end = True
+            elif sub.status == Subscription.Status.PENDING:
+                sub.status = Subscription.Status.CANCELED
+        sub.save()
+    return sub
+
+
+def sync_status(order_id: str):
+    """Asks mono how this order or subscription stands and acts on the answer. Returns the record,
+    or None."""
+    if not monobank.configured() or not order_id:
+        return None
+    order = Order.objects.filter(order_id=order_id).first()
+    if order is not None:
+        if not order.payment_id:
+            return None
+        try:
+            handle_invoice(monobank.invoice_status(order.payment_id))
+        except MonoError as exc:
+            log.info("mono status for %s: %s", order_id, exc)
+            return None
+        order.refresh_from_db()
+        return order
+    sub = Subscription.objects.filter(order_id=order_id).first()
+    return sync_subscription(sub) if sub is not None else None
+
+
+def refresh_subscriptions(user):
+    """Asks mono about the member's subscriptions whose paid month has run out. Covers a monthly
+    charge whose webhook never arrived, so a paying member isn't removed."""
+    now = timezone.now()
+    for sub in Subscription.objects.filter(
+        user=user, status=Subscription.Status.ACTIVE, cancel_at_period_end=False, current_period_end__lt=now
+    ):
+        sync_subscription(sub)
+
+
+def cancel_subscription(sub: Subscription, *, now: bool) -> Subscription:
+    """Stops the monthly charges in mono (from the admin or the member's account).
+    now=True also ends access at once: saving fires the signal that removes the member from the
+    channel. now=False keeps access until "paid until". A stopped mono subscription can't be
+    restarted: to come back the member subscribes again."""
+    if sub.subscription_id and not sub.cancel_at_period_end and sub.status == Subscription.Status.ACTIVE:
+        try:
+            monobank.cancel_subscription(sub.subscription_id)
+        except MonoError as exc:
+            # Unknown in mono (e.g. made with another token): nothing left to stop there
+            if exc.status != 404:
+                raise
+            log.info("mono cancel for %s: %s", sub.order_id, exc)
+    sub.cancel_at_period_end = True
+    if now:
+        sub.status = Subscription.Status.CANCELED
+        sub.current_period_end = timezone.now()
+    sub.save()
+    return sub
+
+
+def expire_abandoned(older_than=timedelta(days=2)) -> int:
+    """Orders and subscriptions whose payment page was opened but never paid (mono's page itself
+    expires after a day)."""
+    cutoff = timezone.now() - older_than
+    count = Order.objects.filter(status=Order.Status.PENDING, created_at__lt=cutoff).update(
+        status=Order.Status.CANCELED
+    )
+    count += Subscription.objects.filter(status=Subscription.Status.PENDING, created_at__lt=cutoff).update(
+        status=Subscription.Status.CANCELED
+    )
+    return count

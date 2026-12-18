@@ -16,7 +16,7 @@ urlpatterns = [
     path("checkout/<slug:slug>/", views.checkout, name="checkout"),
     path("payment-status/", views.payment_status, name="payment_status"),
     path("account/", views.account, name="account"),
-    path("account/portal/", views.portal, name="portal"),
+    path("account/cancel/", views.cancel, name="cancel"),
     path("telegram/link/", views.telegram_link, name="telegram_link"),
     # Accounts
     path("auth/csrf/", views.csrf, name="csrf"),

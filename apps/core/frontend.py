@@ -17,5 +17,5 @@ def frontend_path(*parts: str, lang: str | None = None) -> str:
 
 
 def frontend_url(*parts: str, lang: str | None = None) -> str:
-    """Absolute link for emails and Stripe redirects: SITE_URL + frontend_path()."""
+    """Absolute link for emails and payment pages: SITE_URL + frontend_path()."""
     return settings.SITE_URL + frontend_path(*parts, lang=lang)

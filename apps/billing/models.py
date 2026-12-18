@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -12,7 +13,7 @@ from apps.core.i18n import Translated
 
 
 class Product(models.Model):
-    """What is sold. The Stripe price is created in the Dashboard; its price_id is copied here."""
+    """What is sold. mono charges the price shown here, in its currency."""
 
     class Kind(models.TextChoices):
         SUBSCRIPTION = "subscription", "Subscription, opens the Telegram channel (monthly)"
@@ -51,9 +52,6 @@ class Product(models.Model):
     price_from = models.BooleanField("starting price", default=False, help_text='Shows the price as "from 15 €".')
     coming_soon = models.BooleanField(
         "coming soon", default=False, help_text="Shown with a \"Coming soon\" label and no buy button."
-    )
-    stripe_price_id = models.CharField(
-        "Stripe price ID", max_length=64, blank=True, help_text="price_… from the Stripe Dashboard. Empty = checkout disabled."
     )
     is_active = models.BooleanField("visible", default=True)
     is_featured = models.BooleanField("highlighted", default=False)
@@ -101,23 +99,50 @@ class Product(models.Model):
 
     @property
     def is_purchasable(self) -> bool:
-        return bool(self.is_active and self.stripe_price_id and not self.coming_soon)
+        return bool(self.is_active and self.price > 0 and not self.coming_soon)
+
+
+class SubscriptionQuerySet(models.QuerySet):
+    def active(self):
+        """Subscriptions that open the channel right now (the same rule as Subscription.is_active)."""
+        now = timezone.now()
+        return self.filter(status=Subscription.Status.ACTIVE).filter(
+            Q(current_period_end__isnull=True)
+            | Q(current_period_end__gt=now)
+            # A renewal is charged on the last day; a few days of grace while mono's charge comes in
+            | Q(cancel_at_period_end=False, current_period_end__gt=now - Subscription.RENEWAL_GRACE)
+        )
 
 
 class Subscription(models.Model):
-    """Mirror of a Stripe subscription. Updated only by webhooks / the success page."""
+    """A monthly plata by mono subscription. mono charges the card every month and tells us
+    (services.sync_subscription); "paid until" is a month after the latest charge."""
 
-    ACTIVE_STATUSES = ("active", "trialing")
+    class Status(models.TextChoices):
+        PENDING = "pending", "Awaiting the first payment"
+        ACTIVE = "active", "Active"
+        FAILED = "failed", "First payment failed"
+        CANCELED = "canceled", "Ended"
+
+    ACTIVE_STATUSES = (Status.ACTIVE,)
+    RENEWAL_GRACE = timedelta(days=3)
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subscriptions")
     product = models.ForeignKey(Product, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="plan")
-    stripe_subscription_id = models.CharField(max_length=64, unique=True)
-    stripe_customer_id = models.CharField(max_length=64, blank=True)
-    status = models.CharField("Stripe status", max_length=32)
+    order_id = models.CharField("order ID", max_length=255, unique=True)
+    subscription_id = models.CharField("mono subscription ID", max_length=64, blank=True, db_index=True)
+    consent = models.TextField("what the buyer agreed to", blank=True, help_text="The box they ticked before paying.")
+    consented_at = models.DateTimeField("agreed at", null=True, blank=True)
+    language = models.CharField("language", max_length=8, blank=True, help_text="Of the confirmation email.")
+    status = models.CharField("status", max_length=16, choices=Status.choices, default=Status.PENDING)
     current_period_end = models.DateTimeField("paid until", null=True, blank=True)
-    cancel_at_period_end = models.BooleanField("cancels at period end", default=False)
+    cancel_at_period_end = models.BooleanField(
+        "won't renew", default=False, help_text="mono no longer charges; access lasts until “paid until”."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = SubscriptionQuerySet.as_manager()
 
     class Meta:
         verbose_name = "subscription"
@@ -125,13 +150,16 @@ class Subscription(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.user} · {self.status}"
+        return f"{self.user} · {self.get_status_display()}"
 
     @property
     def is_active(self) -> bool:
         if self.status not in self.ACTIVE_STATUSES:
             return False
-        return self.current_period_end is None or self.current_period_end > timezone.now()
+        if self.current_period_end is None:
+            return True
+        end = self.current_period_end if self.cancel_at_period_end else self.current_period_end + self.RENEWAL_GRACE
+        return end > timezone.now()
 
 
 class Order(models.Model):
@@ -149,8 +177,11 @@ class Order(models.Model):
     status = models.CharField("status", max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
     amount = models.DecimalField("amount", max_digits=9, decimal_places=2, null=True, blank=True)
     currency = models.CharField("currency", max_length=3, default="EUR")
-    stripe_checkout_session_id = models.CharField(max_length=255, unique=True)
-    stripe_payment_intent_id = models.CharField(max_length=255, blank=True, db_index=True)
+    order_id = models.CharField("order ID", max_length=255, unique=True)
+    payment_id = models.CharField("mono invoice ID", max_length=255, blank=True, db_index=True)
+    consent = models.TextField("what the buyer agreed to", blank=True, help_text="The box they ticked before paying.")
+    consented_at = models.DateTimeField("agreed at", null=True, blank=True)
+    language = models.CharField("language", max_length=8, blank=True, help_text="Of the confirmation email.")
     paid_at = models.DateTimeField("paid at", null=True, blank=True)
     access_until = models.DateTimeField("access until", null=True, blank=True)
     contact_sent_at = models.DateTimeField(
@@ -167,14 +198,14 @@ class Order(models.Model):
     def __str__(self):
         return f"#{self.pk} {self.product} · {self.user}"
 
-    def mark_paid(self, *, payment_intent_id="", amount_total=None, currency=""):
+    def mark_paid(self, *, payment_id="", amount=None, currency=""):
         now = timezone.now()
         self.status = self.Status.PAID
         self.paid_at = now
-        if payment_intent_id:
-            self.stripe_payment_intent_id = payment_intent_id
-        if amount_total is not None:
-            self.amount = Decimal(amount_total) / 100
+        if payment_id:
+            self.payment_id = payment_id
+        if amount is not None:
+            self.amount = Decimal(str(amount))
         if currency:
             self.currency = currency.upper()
         if self.product.kind == Product.Kind.PASS and self.product.access_days:
@@ -191,17 +222,28 @@ class Order(models.Model):
         self.save()
 
 
-class StripeEvent(models.Model):
-    """Log of processed webhooks. Protects against handling the same event twice."""
+class Payment(models.Model):
+    """Every payment result from mono that was acted on (webhooks and status checks).
+    A log for the owner, and protection against handling the same result twice."""
 
-    event_id = models.CharField(max_length=255, unique=True)
-    type = models.CharField(max_length=100)
+    order_id = models.CharField("order ID", max_length=255, db_index=True)
+    payment_id = models.CharField(
+        "mono payment", max_length=255, blank=True, help_text="The invoice ID, or the time of a monthly charge."
+    )
+    action = models.CharField(max_length=32, blank=True, help_text="invoice (a one-time payment) or charge (a monthly one)")
+    status = models.CharField(max_length=32)
+    amount = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, blank=True)
+    data = models.JSONField("mono's answer", default=dict)
     received_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Stripe event"
-        verbose_name_plural = "Stripe events"
+        verbose_name = "mono payment"
+        verbose_name_plural = "mono payments"
         ordering = ["-received_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["order_id", "payment_id", "status"], name="unique_payment_result"),
+        ]
 
     def __str__(self):
-        return f"{self.type} {self.event_id}"
+        return f"{self.order_id} · {self.action} · {self.status}"

@@ -1,4 +1,4 @@
-"""Closes channel access as soon as Stripe reports that it has ended (cancelled, unpaid, refunded),
+"""Closes channel access as soon as mono reports that it has ended (cancelled, unpaid, refunded),
 and tells the stylist about paid services."""
 import logging
 

@@ -524,8 +524,8 @@ class Command(BaseCommand):
                 item.image.delete(save=False)
             lb.cover.delete(save=False)
             lb.delete()
-        Order.objects.filter(stripe_checkout_session_id__startswith="demo_").delete()
-        Subscription.objects.filter(stripe_subscription_id__startswith="demo_").delete()
+        Order.objects.filter(order_id__startswith="demo_").delete()
+        Subscription.objects.filter(order_id__startswith="demo_").delete()
         Product.objects.filter(slug__in=[p["slug"] for p in PRODUCTS]).delete()
         for shot in Screenshot.objects.filter(image__contains="/sample-"):
             shot.image.delete(save=False)
@@ -600,7 +600,7 @@ class Command(BaseCommand):
         if not Subscription.objects.filter(user=member).exists():
             Subscription.objects.create(
                 user=member, product=Product.objects.get(slug="smart"),
-                stripe_subscription_id=f"demo_{uuid.uuid4().hex}", status="active",
+                order_id=f"demo_{uuid.uuid4().hex}", status="active",
                 current_period_end=timezone.now() + timedelta(days=30),
             )
         self.stdout.write("+ editor@demo.local (editor), member@demo.local (Smart subscription)")

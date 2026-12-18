@@ -14,6 +14,11 @@ class ProfileAdmin(admin.ModelAdmin):
             "description": "Fill in any language: empty ones fall back to a filled one.",
         }),
         ("Links in the footer", {"fields": (("instagram_url", "tiktok_url"), ("telegram_url", "email"))}),
+        ("Seller", {
+            "fields": ("seller_name", ("seller_tax_id", "seller_address")),
+            "description": "Shown in the public offer, the privacy policy and the refund rules. "
+                           "The contact email above is the address for refunds and data requests.",
+        }),
     )
 
     def has_add_permission(self, request):

@@ -6,7 +6,7 @@ Access to the closed Telegram channel.
      the subscription is active, sends a personal invite link to the channel.
   3. That link only asks to join (creates_join_request) -> handle_join_request(): the bot lets in
      a linked Telegram ID with active access and declines everyone else, then revokes the link.
-  4. Access ends -> remove_if_expired(): right after Stripe reports it (signals.py) and once a day
+  4. Access ends -> remove_if_expired(): right after mono reports it (signals.py) and once a day
      from `manage.py telegram_cleanup`. Ban + unban removes the member without blocking a return.
 
 Buyers of services use the same /start link: the bot passes their Telegram to the stylist (orders.py).
@@ -145,8 +145,8 @@ def remove_member(member, notify=True):
 
 
 def remove_if_expired(user, refresh=False) -> bool:
-    """Removes the member if their access has ended. refresh=True asks Stripe first, so a renewal
-    whose webhook got lost doesn't remove a paying member."""
+    """Removes the member if their access has ended. refresh=True asks mono first, so a monthly
+    charge whose callback got lost doesn't remove a paying member."""
     if not channel_configured():
         return False
     member = TelegramMember.objects.filter(user=user, in_channel=True, telegram_id__isnull=False).first()
@@ -189,15 +189,15 @@ def tell_buyer(member):
         _reply(member.telegram_id, text, button=button)
 
 
-def after_bot_payment(session: dict) -> bool:
-    """A buyer paid on the Stripe page the bot gave them (views.telegram_paid). For a plan that
-    opens the channel the bot thanks them and sends the link; a service is reported to the
-    stylist and the buyer by the order_paid signal. Returns False if this session was handled."""
-    if not cache.add(f"telegram_paid:{session.get('id')}", 1, 7 * 24 * 3600):
-        return False  # the success page was opened again
-    meta = session.get("metadata") or {}
+def after_bot_payment(record) -> bool:
+    """A buyer paid on the mono page the bot gave them (views.telegram_paid); `record` is the paid
+    Order or Subscription. For a plan that opens the channel the bot thanks them and sends the
+    link; a service is reported to the stylist and the buyer by the order_paid signal.
+    Returns False if this payment was handled already."""
+    if not cache.add(f"telegram_paid:{record.order_id}", 1, 7 * 24 * 3600):
+        return False  # the return page was opened again
     member = TelegramMember.objects.select_related("user").filter(
-        user_id=meta.get("user_id"), telegram_id__isnull=False
+        user_id=record.user_id, telegram_id__isnull=False
     ).first()
     if member is None or not has_premium_access(member.user):
         return True

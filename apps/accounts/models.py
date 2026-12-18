@@ -31,7 +31,6 @@ class User(AbstractUser):
 
     username = None
     email = models.EmailField("email", unique=True)
-    stripe_customer_id = models.CharField("Stripe customer", max_length=64, blank=True, db_index=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

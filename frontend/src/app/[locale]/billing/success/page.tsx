@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { RefreshWhilePending } from "@/components/BillingForms";
 import { TelegramAccess } from "@/components/TelegramAccess";
 import { Link, redirect } from "@/i18n/navigation";
 import { apiGetSignedIn } from "@/lib/api";
@@ -12,18 +13,18 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-// Stripe sends the buyer here after paying, with ?session_id=...
+// mono sends the buyer here after paying, with ?order=...
 export default async function PaymentSuccessPage({ searchParams }: PageProps<"/[locale]/billing/success">) {
-  const sessionId = ((await searchParams).session_id as string | undefined) ?? "";
+  const orderId = ((await searchParams).order as string | undefined) ?? "";
   const [status, t, tg, common, locale] = await Promise.all([
-    apiGetSignedIn<PaymentStatus>("payment-status/", { session_id: sessionId }),
+    apiGetSignedIn<PaymentStatus>("payment-status/", { order: orderId }),
     getTranslations("success"),
     getTranslations("telegram"),
     getTranslations("common"),
     getLocale(),
   ]);
   if (!status) {
-    const next = `/${locale}/billing/success/${sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : ""}`;
+    const next = `/${locale}/billing/success/${orderId ? `?order=${encodeURIComponent(orderId)}` : ""}`;
     return redirect({ href: { pathname: "/accounts/login/", query: { next } }, locale });
   }
 
@@ -75,10 +76,11 @@ export default async function PaymentSuccessPage({ searchParams }: PageProps<"/[
           <>
             <h1 className="h1">{t("processing")}</h1>
             <p>{t("processingText")}</p>
+            <RefreshWhilePending />
             <div className="actions">
               <Link
                 className="btn"
-                href={{ pathname: "/billing/success/", query: sessionId ? { session_id: sessionId } : {} }}
+                href={{ pathname: "/billing/success/", query: orderId ? { order: orderId } : {} }}
               >
                 {t("refresh")}
               </Link>

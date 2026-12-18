@@ -1,6 +1,6 @@
 """
-Django serves the admin, the JSON API for the Next.js site, shop redirects, protected photos
-Stripe and Telegram webhooks. The public pages themselves are the Next.js app in frontend/.
+Django serves the admin, the JSON API for the Next.js site, shop redirects, protected photos,
+mono and Telegram webhooks. The public pages themselves are the Next.js app in frontend/.
 """
 from django.conf import settings
 from django.conf.urls.static import static
@@ -21,7 +21,7 @@ urlpatterns = [
     path("api/", include("apps.api.urls")),
     path("go/<int:pk>/", lookbook_views.go, name="go"),
     path("private-media/<path:path>", lookbook_views.private_media, name="private_media"),
-    path("billing/webhook/stripe/", billing_views.stripe_webhook, name="stripe_webhook"),
+    path("billing/mono/", billing_views.mono_webhook, name="mono_webhook"),
     path("telegram/webhook/", telegram_views.telegram_webhook, name="telegram_webhook"),
     path("telegram/paid/", telegram_views.telegram_paid, name="telegram_paid"),
 ]
