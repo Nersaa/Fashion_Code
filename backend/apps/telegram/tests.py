@@ -722,4 +722,7 @@ class SubscriptionAdminTests(TestCase):
     def test_a_member_with_an_active_subscription_cant_be_deleted(self):
         self.assertEqual(self.client.get(f"/admin/accounts/user/{self.user.pk}/delete/").status_code, 403)
         Subscription.objects.filter(pk=self.sub.pk).update(status="canceled")
-        self.assertEqual(self.client.get(f"/admin/accounts/user/{self.user.pk}/delete/").status_code, 200)
+        # Still not: the row would take the payment records with it (manage.py delete_account keeps them)
+        self.assertEqual(self.client.get(f"/admin/accounts/user/{self.user.pk}/delete/").status_code, 403)
+        nobody = User.objects.create_user("nobody@example.com", "pass-12345-x")
+        self.assertEqual(self.client.get(f"/admin/accounts/user/{nobody.pk}/delete/").status_code, 200)

@@ -24,50 +24,71 @@ msgstr "Новый пароль не может совпадать с текущ
 msgid "The new password must differ from the current one."
 msgstr "Новый пароль должен отличаться от текущего."
 
-#: apps/api/views.py:85
+#: apps/api/views.py:94
 msgid "Sign in to continue."
 msgstr "Войдите, чтобы продолжить."
 
-#: apps/api/views.py:78
+#: apps/api/views.py:87
 #, python-format
 msgid "Too many attempts. Please try again in %(minutes)s min."
 msgstr "Слишком много попыток. Попробуйте снова через %(minutes)s мин."
 
-#: apps/api/views.py:215 apps/telegram/menu.py:322
+#: apps/api/views.py:224 apps/telegram/menu.py:322
 msgid "Your subscription is already active. You can manage it in your account."
 msgstr "Подписка уже активна. Управлять ей можно в кабинете."
 
-#: apps/api/views.py:218 apps/telegram/menu.py:325
+#: apps/api/views.py:227 apps/telegram/menu.py:325
 msgid "Payments for this plan aren't available yet."
 msgstr "Оплата этого тарифа пока недоступна."
 
-#: apps/api/views.py:304
+#: apps/api/views.py:331
+msgid "A staff account is removed by the owner in the admin."
+msgstr "Аккаунт сотрудника удаляет владелец в админке."
+
+#: apps/api/views.py:347
+msgid "Your account has been deleted"
+msgstr "Ваш аккаунт удалён"
+
+#: apps/api/views.py:363
 msgid "There is no subscription to cancel."
 msgstr "Нет подписки, которую можно отменить."
 
-#: apps/api/views.py:323
+#: apps/api/views.py:382
 msgid "The Telegram bot isn't connected yet. Please try again later."
 msgstr "Telegram-бот ещё не подключён. Попробуйте позже."
 
-#: apps/api/views.py:421
+#: apps/api/views.py:480
 msgid "This link was already used or has expired. Request a new one."
 msgstr "Ссылка уже использована или устарела. Запросите новую."
 
-#: apps/api/views.py:227 apps/telegram/menu.py:355
+#: apps/api/views.py:236 apps/telegram/menu.py:355
 msgid "Payments aren't available yet. Please try again later."
 msgstr "Оплата пока недоступна. Попробуйте позже."
 
-#: apps/api/views.py:230 apps/telegram/menu.py:358
+#: apps/api/views.py:239 apps/telegram/menu.py:358
 msgid "Couldn't open the payment page. Please try again later."
 msgstr "Не удалось открыть страницу оплаты. Попробуйте позже."
 
-#: apps/api/views.py:310
+#: apps/api/views.py:343
+msgid "Couldn't delete the account right now. Please try again in a few minutes."
+msgstr "Не удалось удалить аккаунт прямо сейчас. Попробуйте через несколько минут."
+
+#: apps/api/views.py:348
+#, python-format
+msgid "Your account on %(site)s and its personal data have been deleted. Payment records are kept for 3 years without your name, as tax law requires. If it wasn't you, reply to this email."
+msgstr "Ваш аккаунт на сайте %(site)s и его персональные данные удалены. Сведения об оплатах хранятся 3 года без вашего имени — этого требует налоговый закон. Если это были не вы, ответьте на это письмо."
+
+#: apps/api/views.py:369
 msgid "Couldn't cancel the subscription. Please try again later or write to us."
 msgstr "Не получилось отменить подписку. Попробуйте позже или напишите нам."
 
-#: apps/api/views.py:328
+#: apps/api/views.py:387
 msgid "Telegram isn't answering right now. Please try again in a few minutes."
 msgstr "Telegram сейчас не отвечает. Попробуйте через несколько минут."
+
+#: apps/api/views.py:337
+msgid "The password isn't right."
+msgstr "Неверный пароль."
 
 #: apps/billing/forms.py:12
 msgid "I accept the <terms>public offer</terms>, the <refunds>refund rules</refunds> and the <privacy>privacy policy</privacy>, and ask for access right after payment."

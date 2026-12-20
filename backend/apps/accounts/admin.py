@@ -67,6 +67,10 @@ class UserAdmin(BaseUserAdmin):
         # Deleting would leave mono charging and the person in the channel: cancel first
         if obj is not None and active_subscription(obj) is not None:
             return False
+        # Deleting the row would take the payment records with it (they're kept 3 years by law):
+        # such a person is deleted with `manage.py delete_account <email>`, which keeps them anonymously
+        if obj is not None and (obj.orders.exists() or obj.subscriptions.exists()):
+            return False
         return super().has_delete_permission(request, obj)
 
     add_fieldsets = (

@@ -4,6 +4,7 @@ JSON API for the Next.js site (frontend/). Every page of the site is built from 
 The browser talks to Next.js only; Next.js forwards /api/… here, so the session and CSRF
 cookies are first-party and no CORS is needed. Texts come in the language of the X-Language header.
 """
+import json
 import logging
 import math
 
@@ -12,15 +13,19 @@ from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone, translation
 from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from apps.accounts import privacy
 from apps.accounts.forms import SignupForm
 from apps.billing.access import access_until, has_premium_access
 from apps.billing.forms import CheckoutForm, consent_label, consent_markup
@@ -294,8 +299,58 @@ def account(request):
             for order in orders
         ],
         "can_cancel": any(sub.is_active and not sub.cancel_at_period_end for sub in subscriptions),
+        # Staff accounts are removed by the owner in the admin, so nobody locks the admin by mistake
+        "can_delete": not user.is_staff,
         "telegram": status_for(user),
     })
+
+
+@api_view(["GET"])
+def account_export(request):
+    """"Download my data": everything the site keeps about the member, as a JSON file."""
+    if not request.user.is_authenticated:
+        return _sign_in_first()
+    data = privacy.export_data(request.user)
+    response = HttpResponse(
+        json.dumps(data, ensure_ascii=False, indent=2), content_type="application/json; charset=utf-8"
+    )
+    response["Content-Disposition"] = f'attachment; filename="my-data-{timezone.localdate():%Y-%m-%d}.json"'
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@api_view(["POST"])
+def account_delete(request):
+    """The member deletes their account, confirming with the password. Access and the subscription
+    end at once (no refund), the bot removes them from the channel, personal data is erased;
+    payment records stay, without the name, for 3 years (tax law)."""
+    user = request.user
+    if not user.is_authenticated:
+        return _sign_in_first()
+    if user.is_staff:
+        return _detail(_("A staff account is removed by the owner in the admin."), 403, code="staff")
+    wait = ratelimit.wait_seconds((ratelimit.LOGIN_ACCOUNT, user.email))
+    if wait:
+        return _too_many(wait)
+    if not user.check_password(str(request.data.get("password", ""))):
+        ratelimit.hit(ratelimit.LOGIN_ACCOUNT, user.email)
+        return Response({"errors": {"password": [_("The password isn't right.")]}}, status=400)
+    email, lang = user.email, current_language()
+    try:
+        privacy.delete_account(user)
+    except privacy.AccountNotDeleted:
+        log.exception("Couldn't delete account #%s", user.pk)
+        return _detail(_("Couldn't delete the account right now. Please try again in a few minutes."), 503)
+    logout(request._request)
+    with translation.override(lang):
+        send_mail(
+            _("Your account has been deleted"),
+            _("Your account on %(site)s and its personal data have been deleted. Payment records are kept "
+              "for 3 years without your name, as tax law requires. If it wasn't you, reply to this email.")
+            % {"site": settings.SITE_NAME},
+            None, [email], fail_silently=True,
+        )
+    return Response({"deleted": True})
 
 
 @api_view(["POST"])
