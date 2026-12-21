@@ -82,6 +82,13 @@ class SecureAdminSite(admin.AdminSite):
                     device.confirmed = True
                     device.save(update_fields=["confirmed"])
                 otp_login(request, device)
+                # The owner hears of every sign-in to the admin: one they didn't make stands out
+                from . import alerts, ratelimit
+
+                alerts.notify_owner(
+                    f"sign-in to the admin: {user.email}"
+                    f"{' (authenticator app added)' if enrolling else ''}, IP {ratelimit.client_ip(request) or 'unknown'}"
+                )
                 return HttpResponseRedirect(done)
             else:
                 error = "This code isn't right. Check the time on your phone and enter the newest code."

@@ -1,10 +1,16 @@
 import json
+import logging
 import re
+from datetime import datetime
+from unittest import mock
+from zoneinfo import ZoneInfo
 
 import polib
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.core.cache import cache
+from django.db import DatabaseError
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.utils import translation
 
 from apps.billing.models import Product
@@ -179,6 +185,22 @@ class AdminTwoStepTests(TestCase):
         self.assertNotContains(again, 'class="otp-qr"')
         self.assertContains(again, "6-digit code")
 
+    @override_settings(TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_ALERTS_CHAT_ID="42")
+    def test_the_owner_hears_of_each_sign_in(self):
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        sent = []
+        with mock.patch("apps.core.alerts.threading.Thread", SyncThread), \
+                mock.patch("apps.telegram.bot.call", lambda method, **params: sent.append(params)):
+            self._password()
+            self.client.get("/admin/login/code/")
+            self.assertEqual(sent, [])  # the password alone isn't a sign-in
+            device = TOTPDevice.objects.get(user=self.staff)
+            self.client.post("/admin/login/code/", {"code": self._code(device)})
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]["chat_id"], "42")
+        self.assertIn("sign-in to the admin: stylist@example.com (authenticator app added)", sent[0]["text"])
+
     def test_someone_elses_next_address_is_ignored(self):
         from django_otp.plugins.otp_totp.models import TOTPDevice
 
@@ -213,3 +235,87 @@ class AdminTwoStepTests(TestCase):
         self.client.force_login(member)
         self.assertNotIn("admin_url", self.client.get("/api/site/").json()["user"])
 
+
+
+class SyncThread:
+    """Runs an alert's sending at once instead of in the background."""
+
+    def __init__(self, target, args=(), daemon=None):
+        self.target, self.args = target, args
+
+    def start(self):
+        self.target(*self.args)
+
+
+@override_settings(TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_ALERTS_CHAT_ID="42")
+class OwnerAlertTests(TestCase):
+    """Server errors reach the owner in Telegram, without flooding them."""
+
+    def setUp(self):
+        cache.clear()
+        self.sent = []
+        for target, fake in (("apps.core.alerts.threading.Thread", SyncThread),
+                             ("apps.telegram.bot.call", lambda method, **params: self.sent.append(params))):
+            patcher = mock.patch(target, fake)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _page_error(self, path="/api/account/"):
+        try:
+            raise ValueError("something broke")
+        except ValueError:
+            logging.getLogger("django.request").error(
+                "Internal Server Error: %s", path, exc_info=True, extra={"request": RequestFactory().get(path)}
+            )
+
+    def test_a_page_error_is_reported_once_per_quarter_hour(self):
+        self._page_error()
+        self._page_error()
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("GET /api/account/", self.sent[0]["text"])
+        self.assertIn("ValueError: something broke", self.sent[0]["text"])
+        self._page_error("/api/products/")  # another place: reported too
+        self.assertEqual(len(self.sent), 2)
+
+    def test_a_failed_job_is_reported(self):
+        from apps.core.management.commands.run_schedule import Job, run_job
+
+        with mock.patch("apps.core.management.commands.run_schedule.call_command", side_effect=RuntimeError("no")):
+            self.assertFalse(run_job(Job("mono_sync", hour=4, minute=0)))
+        self.assertIn("RuntimeError: no", self.sent[0]["text"])
+
+    @override_settings(TELEGRAM_ALERTS_CHAT_ID="")
+    def test_nothing_is_sent_without_the_chat(self):
+        self._page_error()
+        self.assertEqual(self.sent, [])
+
+
+class HealthTests(TestCase):
+    def test_ok_while_the_database_answers(self):
+        resp = self.client.get("/api/health/")
+        self.assertEqual((resp.status_code, resp.json()), (200, {"status": "ok"}))
+        self.assertEqual(resp["Cache-Control"], "no-store")
+
+    def test_503_when_it_doesnt(self):
+        from apps.api import views
+
+        with mock.patch.object(views, "connection") as connection:
+            connection.cursor.side_effect = DatabaseError("down")
+            resp = self.client.get("/api/health/")
+        self.assertEqual((resp.status_code, resp.json()), (503, {"status": "error"}))
+
+
+class ScheduleTests(SimpleTestCase):
+    """manage.py run_schedule: when each job runs next."""
+
+    def test_next_runs(self):
+        from apps.core.management.commands.run_schedule import Job
+
+        zone = ZoneInfo("Europe/Warsaw")
+        hourly, nightly = Job("telegram_cleanup", minute=5), Job("mono_sync", hour=4, minute=0)
+        at = lambda d, h, m: datetime(2026, 12, d, h, m, tzinfo=zone)  # noqa: E731
+        self.assertEqual(hourly.next_run(at(21, 10, 4)), at(21, 10, 5))
+        self.assertEqual(hourly.next_run(at(21, 10, 5)), at(21, 11, 5))
+        self.assertEqual(hourly.next_run(at(21, 23, 30)), at(22, 0, 5))
+        self.assertEqual(nightly.next_run(at(21, 3, 59)), at(21, 4, 0))
+        self.assertEqual(nightly.next_run(at(21, 4, 0)), at(22, 4, 0))

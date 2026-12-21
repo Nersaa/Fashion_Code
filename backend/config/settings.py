@@ -53,6 +53,8 @@ TELEGRAM_ORDERS_CHAT_ID = env("TELEGRAM_ORDERS_CHAT_ID", default="")
 TELEGRAM_ORDERS_LANGUAGE = env("TELEGRAM_ORDERS_LANGUAGE", default="ru")  # language of those reports
 # The stylist's @username: buyers without a Telegram username are asked to write first
 TELEGRAM_STYLIST_USERNAME = env("TELEGRAM_STYLIST_USERNAME", default="")
+# The owner's own Telegram ID (press Start in the bot once): server errors, admin sign-ins, backups
+TELEGRAM_ALERTS_CHAT_ID = env("TELEGRAM_ALERTS_CHAT_ID", default="")
 
 INSTALLED_APPS = [
     "apps.core.admin_config.StudioAdminConfig",  # the admin with two-step sign-in
@@ -233,8 +235,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        # Errors to the owner in Telegram (TELEGRAM_ALERTS_CHAT_ID)
+        "owner": {"class": "apps.core.alerts.OwnerAlertHandler", "level": "ERROR"},
+    },
     "loggers": {
-        "apps": {"handlers": ["console"], "level": "INFO"},
+        "apps": {"handlers": ["console", "owner"], "level": "INFO"},
+        "django.request": {"handlers": ["owner"], "level": "ERROR"},
     },
 }

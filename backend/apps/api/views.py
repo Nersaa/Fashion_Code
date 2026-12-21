@@ -15,6 +15,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
+from django.db import DatabaseError, connection
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -22,7 +23,7 @@ from django.utils import timezone, translation
 from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import ensure_csrf_cookie
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, authentication_classes
 from rest_framework.response import Response
 
 from apps.accounts import privacy
@@ -303,6 +304,19 @@ def account(request):
         "can_delete": not user.is_staff,
         "telegram": status_for(user),
     })
+
+
+@api_view(["GET"])
+@authentication_classes([])
+def health(request):
+    """For the uptime check and Docker: is the database answering? Says nothing else about the site."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except DatabaseError:
+        log.exception("Health check: the database doesn't answer")
+        return Response({"status": "error"}, status=503, headers={"Cache-Control": "no-store"})
+    return Response({"status": "ok"}, headers={"Cache-Control": "no-store"})
 
 
 @api_view(["GET"])
