@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
-import { AccountData } from "@/components/AccountData";
 import { CancelSubscription } from "@/components/BillingForms";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { SignOutButton } from "@/components/SignOutButton";
 import { TelegramAccess } from "@/components/TelegramAccess";
 import { Link, redirect } from "@/i18n/navigation";
@@ -111,7 +111,7 @@ export default async function AccountPage() {
           </>
         ) : null}
 
-        <AccountData canDelete={account.can_delete} />
+        {account.can_delete ? <DeleteAccount /> : null}
       </div>
     </section>
   );

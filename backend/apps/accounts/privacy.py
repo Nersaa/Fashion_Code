@@ -1,4 +1,4 @@
-"""What the privacy policy promises about a person's own data: a copy of it (export_data) and
+"""What the privacy policy promises about a person's own data: a copy of it on request (export_data) and
 deleting the account (delete_account), plus the daily cleanup by the policy's terms (cleanup).
 
 Payment records stay for 3 years, as Ukrainian tax law requires: a deleted account keeps its
@@ -30,7 +30,7 @@ def _iso(value):
 
 
 def export_data(user) -> dict:
-    """Everything the site keeps about this person, as plain data (the "Download my data" file)."""
+    """Everything the site keeps about this person, as plain data (`manage.py export_account <email>`)."""
     from apps.billing.models import Order, Payment, Subscription
     from apps.lookbooks.models import ItemClick
     from apps.telegram.models import TelegramMember

@@ -7,9 +7,8 @@ import { post } from "@/lib/client";
 
 import { Errors } from "./forms";
 
-/** "Your data": a copy of everything the site keeps, and deleting the account (with the password,
- * after saying what happens). What the privacy policy promises. */
-export function AccountData({ canDelete }: { canDelete: boolean }) {
+/** Deleting the account: says what happens, then asks for the password. The privacy policy promises it. */
+export function DeleteAccount() {
   const t = useTranslations("account");
   const common = useTranslations("common");
   const locale = useLocale();
@@ -31,22 +30,16 @@ export function AccountData({ canDelete }: { canDelete: boolean }) {
   }
 
   return (
-    <section className="account-data" aria-labelledby="account-data-title">
-      <h2 className="h3" id="account-data-title">
-        {t("dataTitle")}
+    <section className="account-delete" aria-labelledby="account-delete-title">
+      <h2 className="h3" id="account-delete-title">
+        {t("deleteHeading")}
       </h2>
-      <p className="muted small">{t("dataLead")}</p>
-      <div className="actions">
-        <a className="btn btn--line btn--sm" href="/api/account/export/" download>
-          {t("download")}
-        </a>
-        {canDelete && !asking ? (
-          <button type="button" className="btn btn--danger-line btn--sm" onClick={() => setAsking(true)}>
-            {t("delete")}
-          </button>
-        ) : null}
-      </div>
-      {!canDelete ? <p className="muted small">{t("deleteStaff")}</p> : null}
+      <p className="muted small">{t("deleteLead")}</p>
+      {!asking ? (
+        <button type="button" className="btn btn--danger-line btn--sm" onClick={() => setAsking(true)}>
+          {t("delete")}
+        </button>
+      ) : null}
 
       {asking ? (
         <form

@@ -290,7 +290,7 @@ export const en: LegalTexts = {
         title: "How long we keep data",
         body: [
           [
-            "Account: as long as it exists. You can delete it yourself in your account (“Your data”): the data is erased at once, except for payment records.",
+            "Account: as long as it exists. You can delete it yourself on your account page: the data is erased at once, except for payment records.",
             "Payment records: 3 years after payment, as Ukrainian tax law requires. After the account is deleted they are kept without your email.",
             "The Telegram link: as long as the account is linked to the bot; it is deleted together with the account.",
             "Your contact for the stylist: 12 months after paying for a service. Material for services (questionnaire, photos): until the service ends and 6 months after, so the stylist can answer questions; earlier on request.",
@@ -322,7 +322,7 @@ export const en: LegalTexts = {
             "receive your data in a machine-readable format;",
             "withdraw consent where processing is based on it.",
           ],
-          "You can download a copy of your data and delete your account yourself in your account, under “Your data”. For anything else, write to {email} from the address linked to your account; we reply within 30 days. You can also complain to the Ukrainian Parliament Commissioner for Human Rights or, if you live in the EU, to your country's data protection authority.",
+          "You can delete your account yourself on your account page. For a copy of your data or anything else, write to {email} from the address linked to your account; we reply within 30 days. You can also complain to the Ukrainian Parliament Commissioner for Human Rights or, if you live in the EU, to your country's data protection authority.",
         ],
       },
       {

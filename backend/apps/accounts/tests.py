@@ -31,7 +31,7 @@ def post(client, url, data=None, **extra):
     TELEGRAM_BOT_USERNAME="lab_bot", TELEGRAM_ORDERS_CHAT_ID="", SITE_URL="https://site.example.com",
 )
 class YourDataTests(TestCase):
-    """"Your data" in the account: a copy of it, and deleting the account."""
+    """Deleting the account, and a copy of the data on request."""
 
     def setUp(self):
         cache.clear()
@@ -62,18 +62,15 @@ class YourDataTests(TestCase):
             status=Subscription.Status.ACTIVE, current_period_end=timezone.now() + timedelta(days=20),
         )
 
-    def test_download_my_data(self):
-        resp = self.client.get("/api/account/export/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn("attachment", resp["Content-Disposition"])
-        data = json.loads(resp.content)
+    def test_a_copy_of_the_data_on_request(self):
+        out = StringIO()
+        call_command("export_account", "Member@Example.com", stdout=out)
+        data = json.loads(out.getvalue())
         self.assertEqual(data["account"]["email"], "member@example.com")
         self.assertEqual(data["orders"][0]["contact"], "WhatsApp +380 67 123 45 67")
         self.assertEqual(data["payments"][0]["status"], "success")
         self.assertEqual(data["telegram"]["username"], "member_tg")
         self.assertEqual(data["link_clicks"][0]["piece"], "Coat")
-        self.client.logout()
-        self.assertEqual(self.client.get("/api/account/export/").status_code, 401)
 
     def test_delete_needs_the_password(self):
         resp = post(self.client, "/api/account/delete/", {"password": "wrong"}, HTTP_X_LANGUAGE="ru")

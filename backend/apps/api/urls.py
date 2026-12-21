@@ -18,7 +18,6 @@ urlpatterns = [
     path("health/", views.health, name="health"),
     path("account/", views.account, name="account"),
     path("account/cancel/", views.cancel, name="cancel"),
-    path("account/export/", views.account_export, name="account_export"),
     path("account/delete/", views.account_delete, name="account_delete"),
     path("telegram/link/", views.telegram_link, name="telegram_link"),
     # Accounts

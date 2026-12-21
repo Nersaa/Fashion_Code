@@ -4,7 +4,6 @@ JSON API for the Next.js site (frontend/). Every page of the site is built from 
 The browser talks to Next.js only; Next.js forwards /api/… here, so the session and CSRF
 cookies are first-party and no CORS is needed. Texts come in the language of the X-Language header.
 """
-import json
 import logging
 import math
 
@@ -16,10 +15,9 @@ from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import DatabaseError, connection
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.utils import timezone, translation
+from django.utils import translation
 from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -317,20 +315,6 @@ def health(request):
         log.exception("Health check: the database doesn't answer")
         return Response({"status": "error"}, status=503, headers={"Cache-Control": "no-store"})
     return Response({"status": "ok"}, headers={"Cache-Control": "no-store"})
-
-
-@api_view(["GET"])
-def account_export(request):
-    """"Download my data": everything the site keeps about the member, as a JSON file."""
-    if not request.user.is_authenticated:
-        return _sign_in_first()
-    data = privacy.export_data(request.user)
-    response = HttpResponse(
-        json.dumps(data, ensure_ascii=False, indent=2), content_type="application/json; charset=utf-8"
-    )
-    response["Content-Disposition"] = f'attachment; filename="my-data-{timezone.localdate():%Y-%m-%d}.json"'
-    response["Cache-Control"] = "no-store"
-    return response
 
 
 @api_view(["POST"])
