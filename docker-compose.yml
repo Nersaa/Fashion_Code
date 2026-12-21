@@ -1,7 +1,7 @@
 # Run locally the way it runs on a server: Postgres, Django under gunicorn and the Next.js site.
 #   docker compose up --build
 # Then open http://localhost:3000 (the admin is at http://localhost:3000/admin/).
-# Production will add nginx (HTTPS, X-Accel for private photos) and database backups.
+# The server setup (HTTPS, backups, scheduled jobs) is in deploy/.
 services:
   db:
     image: postgres:17

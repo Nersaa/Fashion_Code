@@ -207,7 +207,7 @@ export const en: LegalTexts = {
   },
 
   privacy: {
-    updated: "2026-12-18",
+    updated: "2026-12-21",
     title: "Privacy policy",
     lead: "What data the {brand} site and Telegram bot collect, why, for how long, and what you can do about it.",
     summary: [
@@ -272,7 +272,7 @@ export const en: LegalTexts = {
             "JSC Universal Bank (monobank, plata by mono): payments and subscriptions;",
             "Telegram: the closed channel and the bot;",
             "WhatsApp: if you chose it for the stylist to reach you;",
-            "the hosting provider: the server running the site and the database;",
+            "the hosting provider: the server running the site and the database, and the storage for encrypted backups;",
             "the email service: service emails, such as password resets.",
           ],
           "We disclose data to authorities only when the law or a court order requires it.",
@@ -290,12 +290,14 @@ export const en: LegalTexts = {
         title: "How long we keep data",
         body: [
           [
-            "Account: as long as it exists. After the account is deleted, its data is erased within 30 days, except for what is listed below.",
-            "Payment records: 3 years after payment, as Ukrainian tax law requires.",
+            "Account: as long as it exists. You can delete it yourself in your account (“Your data”): the data is erased at once, except for payment records.",
+            "Payment records: 3 years after payment, as Ukrainian tax law requires. After the account is deleted they are kept without your email.",
             "The Telegram link: as long as the account is linked to the bot; it is deleted together with the account.",
-            "Your contact and material for services (questionnaire, photos): until the service ends and 6 months after, so the stylist can answer questions; earlier on request.",
+            "Your contact for the stylist: 12 months after paying for a service. Material for services (questionnaire, photos): until the service ends and 6 months after, so the stylist can answer questions; earlier on request.",
             "Link clicks: 12 months, then only in anonymised form.",
+            "Unpaid orders: 30 days.",
             "Server logs: up to 30 days.",
+            "Backups: up to 3 months, encrypted. Deleted data disappears from them as old copies are replaced by new ones.",
           ],
         ],
       },
@@ -320,7 +322,7 @@ export const en: LegalTexts = {
             "receive your data in a machine-readable format;",
             "withdraw consent where processing is based on it.",
           ],
-          "Write to {email} from the address linked to your account; we reply within 30 days. You can also complain to the Ukrainian Parliament Commissioner for Human Rights or, if you live in the EU, to your country's data protection authority.",
+          "You can download a copy of your data and delete your account yourself in your account, under “Your data”. For anything else, write to {email} from the address linked to your account; we reply within 30 days. You can also complain to the Ukrainian Parliament Commissioner for Human Rights or, if you live in the EU, to your country's data protection authority.",
         ],
       },
       {

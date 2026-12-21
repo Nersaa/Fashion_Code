@@ -86,7 +86,8 @@ Each look has a tier:
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `backend/apps/core/` |
 | Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
 | Buying a service asks where the stylist should write (Telegram or WhatsApp, a username or a phone number); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in (157) | `backend/apps/*/tests.py` |
+| Your data: members download everything the site keeps about them (JSON) and delete their account with their password: subscription and access end, the bot removes them from the channel, personal data is erased, payment records stay 3 years without the email. `manage.py delete_account <email>` does the same for a request by email; `manage.py cleanup_data` (daily) applies the privacy policy's terms | `backend/apps/accounts/privacy.py`, `frontend/src/components/AccountData.tsx` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, deleting accounts, the data cleanup, alerts and the job schedule (172) | `backend/apps/*/tests.py` |
 
 ## Design
 
@@ -269,8 +270,9 @@ How it works:
   `reversed` and its access ends. For a refunded subscription month use **Cancel subscription now**
   below.
 
-On the server `SITE_URL/billing/mono/` must reach Django (or set `MONOBANK_WEBHOOK_URL`). Run
-`manage.py mono_sync` daily together with `telegram_cleanup`.
+On the server `SITE_URL/billing/mono/` must reach Django (or set `MONOBANK_WEBHOOK_URL`). The
+`scheduler` container runs `manage.py mono_sync` and `cleanup_data` nightly and `telegram_cleanup`
+hourly (`manage.py run_schedule`, see [deploy/README.md](deploy/README.md)).
 
 Checked with the test token (2026-12-18): invoices and subscriptions in EUR (`ccy=978`) are
 accepted, and a test subscription went through end to end. Still unseen: the body of the
@@ -336,8 +338,8 @@ Setup:
      expired members hourly). To run it on its own instead, set `TELEGRAM_POLL_WITH_RUNSERVER=False`
      and start `python manage.py telegram_bot`; only one copy may poll at a time;
    - on the server: set `TELEGRAM_WEBHOOK_SECRET` and run `manage.py telegram_bot --set-webhook` once
-     (Telegram then posts to `https://your-domain/telegram/webhook/`), plus a daily cron with
-     `manage.py telegram_cleanup`.
+     (Telegram then posts to `https://your-domain/telegram/webhook/`); the `scheduler` container
+     runs `manage.py telegram_cleanup` hourly.
 
 The admin shows who is linked and who is in the channel: **Telegram channel > Telegram members**.
 
@@ -394,8 +396,8 @@ the language of these posts (`ru` by default). `manage.py telegram_bot --check` 
   account and 10 per address an hour (over the limit the answer stays "sent", so nobody learns who has
   an account), 10 payment pages per member in 10 minutes. The answer is 429 with `Retry-After`.
 - **The visitor's address.** Requests reach Django through Next.js, so Django only trusts the header
-  named in `CLIENT_IP_HEADER`, and only a proxy that overwrites it may set it: in nginx
-  `proxy_set_header X-Real-IP $remote_addr;` and `CLIENT_IP_HEADER=X-Real-IP`. Without it only the
+  named in `CLIENT_IP_HEADER`, and only a proxy that overwrites it may set it: on the server Caddy
+  sets `X-Real-IP` (`deploy/Caddyfile`, `CLIENT_IP_HEADER=X-Real-IP`). Without it only the
   per-account limits work.
 - **Counters** live in the cache (`CACHE_URL`). On a server with several gunicorn workers use a shared one:
   `dbcache://django_cache` (Docker does `createcachetable` on start) or Redis.
@@ -404,6 +406,13 @@ the language of these posts (`ru` by default). `manage.py telegram_bot --check` 
   a Permissions-Policy and, in production, HSTS (`frontend/next.config.ts`). Django sends its own for
   the admin and the API; with `DEBUG=False` cookies are HTTPS-only and HSTS is on (`HSTS_SECONDS`).
 - **SECRET_KEY.** With `DEBUG=False` Django refuses to start with the default or a short key.
+- **Alerts.** With `TELEGRAM_ALERTS_CHAT_ID` (your own Telegram ID) the bot tells you about every server
+  error (the same one once per 15 minutes), every sign-in to the admin with its address, and the
+  backups (`backend/apps/core/alerts.py`). `/api/health/` answers `{"status": "ok"}` while the
+  database does, for an uptime monitor.
+- **The server** (`deploy/`): HTTPS only, only ports 22, 80 and 443 open, SSH with keys only,
+  automatic security updates, logs kept 30 days, nightly encrypted off-site backups with a weekly
+  restore test. See [deploy/README.md](deploy/README.md).
 - Also: CSRF on every POST, mono and Telegram webhooks are checked by signature and secret,
   passwords are hashed, protected photos are served only to staff, card data never reaches the site.
 
@@ -430,7 +439,8 @@ backend/                  Django: data, admin, API, payments, the bot
   apps/pages/             stylist profile, screenshots
   templates/registration/ the password reset email
   locale/                 ru and uk translations of the Django texts
-docker-compose.yml        Postgres, Django, the bot and the site together
+docker-compose.yml        Postgres, Django, the bot and the site together, locally
+deploy/                   the server: Caddy (HTTPS), compose file, backups, setup script, guide
 ```
 
 ## Next steps
@@ -438,10 +448,8 @@ docker-compose.yml        Postgres, Django, the bot and the site together
 1. Real content from the stylist: photos, "About me" text, screenshots of posts and reviews, prices.
 2. Legal texts: fill in the seller (admin > Stylist profile > Seller) and the contact email, and have a lawyer check the offer, privacy policy and refund rules before going live.
 3. plata by mono: the stylist's ФОП opens the shop in the monobank business cabinet; test with the test token, then the live one.
-4. Deploy: a VPS (Hetzner / OVH / Netcup, about 5–10 €/month), domain, nginx + Let's Encrypt,
-   `PRIVATE_MEDIA_X_ACCEL=True` so nginx serves private photos, Postgres backups.
-   nginx can send `/api/`, `/admin/`, `/static/`, `/media/`, `/private-media/`, `/go/` and
-   `/billing/mono/`, `/telegram/webhook/`, `/telegram/paid/` straight to Django and everything else to the Next.js server.
+4. Deploy: a VPS (Hetzner / OVH / Netcup, about 5 €/month) and a domain, step by step in
+   [deploy/README.md](deploy/README.md).
 5. Email from an address on the domain (Brevo, Postmark or Resend), see [Email](#email).
 6. Digital products (style test and the methodology products) once their content is recorded.
 

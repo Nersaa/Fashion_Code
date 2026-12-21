@@ -227,7 +227,22 @@
     "cancelConfirm": "Stop the monthly payments? The channel stays open until {date}.",
     "cancelYes": "Yes, cancel",
     "cancelNo": "Keep it",
-    "cancelNote": "Payments go through plata by mono (monobank). Need a receipt? Write to us."
+    "cancelNote": "Payments go through plata by mono (monobank). Need a receipt? Write to us.",
+    "dataTitle": "Your data",
+    "dataLead": "Download everything the site keeps about you, or delete your account. More in the privacy policy.",
+    "download": "Download my data",
+    "delete": "Delete account",
+    "deleteStaff": "A staff account is removed by the owner in the admin.",
+    "deleteTitle": "Delete your account?",
+    "deleteAccess": "Your subscription and access end at once and the bot removes you from the channel. The paid period isn't refunded.",
+    "deleteData": "Your email, the Telegram link, contacts for the stylist and your link clicks are erased.",
+    "deletePayments": "Payment records stay for 3 years without your name, as tax law requires.",
+    "deleteFinal": "This can't be undone. You can come back by signing up again.",
+    "deletePassword": "Enter your password to confirm",
+    "deleteYes": "Delete for good",
+    "deleteNo": "Cancel",
+    "deletedTitle": "Account deleted",
+    "deletedText": "Your data has been erased. We've sent a confirmation to your email."
   },
   "checkout": {
     "allPlans": "All plans",

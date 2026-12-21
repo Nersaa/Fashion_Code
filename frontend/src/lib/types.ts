@@ -155,5 +155,7 @@ export type Account = {
     paid_at: string | null;
   }[];
   can_cancel: boolean;
+  /** Staff accounts are removed by the owner in the admin */
+  can_delete: boolean;
   telegram: TelegramStatus;
 };

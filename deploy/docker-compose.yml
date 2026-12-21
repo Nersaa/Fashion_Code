@@ -1,0 +1,125 @@
+# The site on a server: Caddy (HTTPS), the Next.js site, Django, Postgres, the job scheduler and
+# encrypted off-site backups. Setup step by step: deploy/README.md.
+#   cd deploy && docker compose up -d --build
+# Only Caddy is reachable from outside (ports 80 and 443); the database and Django are not.
+# Settings: deploy/.env (domain, database password, backups) and backend/.env (Django).
+
+x-django: &django
+  build: ../backend
+  env_file: ../backend/.env
+  environment: &django-env
+    DEBUG: "False"
+    DATABASE_URL: postgres://style:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@db:5432/style
+    # Rate limits shared by all gunicorn workers
+    CACHE_URL: dbcache://django_cache
+    SITE_URL: https://${DOMAIN:?set DOMAIN in deploy/.env}
+    ALLOWED_HOSTS: ${DOMAIN},web,localhost
+    ADMIN_PATH: ${ADMIN_PATH:-admin}
+    # Caddy puts the visitor's address there (deploy/Caddyfile)
+    CLIENT_IP_HEADER: X-Real-IP
+    # The bot gets updates by webhook (manage.py telegram_bot --set-webhook), nothing polls
+    TELEGRAM_POLL_WITH_RUNSERVER: "False"
+  volumes:
+    - media:/app/media
+    - private_media:/app/private_media
+  restart: unless-stopped
+
+services:
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ADMIN_PATH: ${ADMIN_PATH:-admin}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      # Public photos are served by Caddy straight from the disk
+      - media:/srv/media:ro
+    depends_on:
+      - web
+      - frontend
+    restart: unless-stopped
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: style
+      POSTGRES_USER: style
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U style -d style"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    <<: *django
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Hourly and daily jobs (Telegram cleanup, mono check, data cleanup): manage.py run_schedule
+  scheduler:
+    <<: *django
+    command: python manage.py run_schedule
+    depends_on:
+      web:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        DJANGO_URL: http://web:8000
+    environment:
+      DJANGO_URL: http://web:8000
+      ADMIN_PATH: ${ADMIN_PATH:-admin}
+    expose:
+      - "3000"
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  # Every night: the database and the photos, encrypted, to storage outside this server (restic).
+  # Once a week it restores the copy into a scratch database to prove it works. deploy/README.md
+  backup:
+    build: ./backup
+    env_file:
+      - ../backend/.env
+      - .env
+    environment:
+      PGHOST: db
+      PGUSER: style
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: style
+    volumes:
+      - media:/data/media
+      - private_media:/data/private_media
+      - backup_state:/state
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:
+  private_media:
+  caddy_data:
+  caddy_config:
+  backup_state:

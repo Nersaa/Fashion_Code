@@ -104,6 +104,10 @@ p { margin: 0 0 14px; }
 .btn--line { background: transparent; color: var(--espresso); }
 .btn--line:hover { background: var(--tint); border-color: var(--espresso); }
 .btn--sm { min-height: 38px; padding: 0 16px; font-size: 14px; }
+.btn--danger { background: #8a3324; border-color: #8a3324; color: #fff; }
+.btn--danger:hover { background: #6f2619; border-color: #6f2619; }
+.btn--danger-line { background: transparent; color: #8a3324; border-color: rgba(138, 51, 36, 0.45); }
+.btn--danger-line:hover { background: rgba(138, 51, 36, 0.07); border-color: #8a3324; }
 .btn--block { display: flex; width: 100%; }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 
@@ -375,3 +379,12 @@ p { margin: 0 0 14px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Account: your data */
+.account-data { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+.account-data .actions { margin-top: 12px; }
+.danger-zone { border: 1px solid rgba(138, 51, 36, 0.35); border-radius: 14px; padding: 20px; background: var(--card); margin-top: 18px; }
+.danger-zone .patch__title { margin: 0; }
+.danger-zone__list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.55; }
+.danger-zone__list li { margin: 6px 0; }
+.danger-zone__list li::marker { color: #8a3324; }

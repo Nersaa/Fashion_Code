@@ -63,7 +63,6 @@ export function CheckoutForm({ slug, consentLabel, loginUrl, needsContact = fals
   );
 }
 
-/** Stops the monthly mono payments; asks once more before doing it. The channel stays open until `until`. */
 const DOCUMENTS = { terms: "/terms/", refunds: "/refunds/", privacy: "/privacy/" } as const;
 
 /** Django marks the document names: "I accept the <terms>public offer</terms>, …". They open in a new
@@ -140,6 +139,7 @@ function ContactField({
   );
 }
 
+/** Stops the monthly mono payments; asks once more before doing it. The channel stays open until `until`. */
 export function CancelSubscription({ until }: { until: string }) {
   const t = useTranslations("account");
   const common = useTranslations("common");
