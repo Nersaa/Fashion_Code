@@ -249,15 +249,15 @@ class Order(models.Model):
         if currency:
             self.currency = currency.upper()
         if self.product.kind == Product.Kind.PASS and self.product.access_days:
-            # If access is still running, the new period is added on top instead of overlapping it.
-            current = (
-                Order.objects.filter(user=self.user, status=self.Status.PAID, access_until__gt=now)
-                .exclude(pk=self.pk)
-                .order_by("-access_until")
-                .values_list("access_until", flat=True)
-                .first()
-            )
-            start = max(now, current) if current else now
+            # Days already paid for (an earlier pass or the subscription) aren't lost: the new period
+            # starts where they end. The subscription itself is stopped by services.replace_subscription.
+            passes = Order.objects.filter(user=self.user, status=self.Status.PAID, access_until__gt=now)
+            subscriptions = Subscription.objects.active().filter(user=self.user, current_period_end__gt=now)
+            start = max([
+                now,
+                *passes.exclude(pk=self.pk).values_list("access_until", flat=True),
+                *subscriptions.values_list("current_period_end", flat=True),
+            ])
             self.access_until = start + timedelta(days=self.product.access_days)
         self.save()
 

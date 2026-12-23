@@ -321,7 +321,18 @@ p { margin: 0 0 14px; }
 .contact__method input { position: absolute; opacity: 0; pointer-events: none; }
 .contact__method.is-on { background: var(--espresso); border-color: var(--espresso); color: var(--cream); }
 .contact__method:has(input:focus-visible) { outline: 2px solid var(--copper); outline-offset: 2px; }
-.field .contact__label { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.contact__kinds { display: flex; gap: 20px; margin-bottom: 10px; }
+.contact .contact__kind { position: relative; margin: 0; padding-bottom: 4px; border-bottom: 2px solid transparent; color: var(--mute); cursor: pointer; }
+.contact__kind input { position: absolute; opacity: 0; pointer-events: none; }
+.contact .contact__kind.is-on { color: var(--espresso); border-color: var(--copper); }
+.contact__kind:has(input:focus-visible) { outline: 2px solid var(--copper); outline-offset: 3px; }
+.contact__row { display: flex; gap: 8px; }
+.contact__row > input { flex: 1; min-width: 0; }
+/* The list itself is the browser's own; only the picked code shows, so the field stays small */
+.contact__country { position: relative; flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; white-space: nowrap; }
+.contact__country::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border-right: 1.5px solid var(--mute); border-bottom: 1.5px solid var(--mute); transform: rotate(45deg); }
+.field .contact__country select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.contact__country:has(select:focus-visible) { outline: 2px solid var(--copper); outline-offset: 1px; border-color: var(--copper); }
 .contact .help { font-size: 13px; color: var(--mute); margin: 6px 0 0; }
 .telegram .form-inline { margin: 14px 0 10px; }
 

@@ -259,10 +259,9 @@
     "contactLead": "Після оплати стилістка напише вам, щоб обговорити деталі.",
     "telegram": "Telegram",
     "whatsapp": "WhatsApp",
-    "contactTelegram": "Ім’я користувача в Telegram або номер телефону",
-    "contactWhatsapp": "Номер телефону або ім’я користувача у WhatsApp",
-    "contactPlaceholder": "@username або +380 67 123 45 67",
-    "contactHelp": "Номер телефону — з кодом країни, починаючи з +."
+    "contactName": "Ім’я користувача",
+    "contactPhone": "Номер телефону",
+    "contactCountry": "Код країни"
   },
   "success": {
     "title": "Оплата",

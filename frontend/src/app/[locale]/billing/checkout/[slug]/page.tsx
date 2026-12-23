@@ -5,6 +5,7 @@ import { CheckoutForm } from "@/components/BillingForms";
 import { Price } from "@/components/Price";
 import { getPathname, Link } from "@/i18n/navigation";
 import { apiGet, getSite } from "@/lib/api";
+import { phoneCountries } from "@/lib/phone";
 import type { ProductPage } from "@/lib/types";
 
 const getProduct = (slug: string) => apiGet<ProductPage>(`products/${encodeURIComponent(slug)}/`);
@@ -54,7 +55,7 @@ export default async function CheckoutPage({ params }: PageProps<"/[locale]/bill
           <CheckoutForm
             slug={product.slug}
             consentLabel={consent_label}
-            needsContact={needs_contact}
+            countries={needs_contact ? phoneCountries(locale) : undefined}
             contact={contact}
             loginUrl={getPathname({ href: withNext("/accounts/login/"), locale })}
           />

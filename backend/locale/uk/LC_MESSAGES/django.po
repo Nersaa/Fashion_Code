@@ -122,23 +122,27 @@ msgstr "Я приймаю <terms>публічну оферту</terms>, <refunds
 msgid "I accept the <terms>public offer</terms>, the <refunds>refund rules</refunds> and the <privacy>privacy policy</privacy>, and ask to start right after payment."
 msgstr "Я приймаю <terms>публічну оферту</terms>, <refunds>правила повернення</refunds> і <privacy>політику конфіденційності</privacy> та прошу розпочати одразу після оплати."
 
-#: apps/billing/forms.py:51
-msgid "Enter a username like @anna_style or a phone number with the country code."
-msgstr "Введіть ім’я користувача, наприклад @anna_style, або номер телефону з кодом країни."
+#: apps/billing/forms.py:53
+msgid "Enter a username like @anna_style, or choose “Phone number”."
+msgstr "Введіть ім’я користувача, наприклад @anna_style, або виберіть «Номер телефону»."
 
-#: apps/billing/forms.py:45
-msgid "Enter the phone number with the country code, like +380 67 123 45 67."
-msgstr "Введіть номер телефону з кодом країни, наприклад +380 67 123 45 67."
+#: apps/billing/forms.py:76
+msgid "Check the country and the number: a digit is missing or extra."
+msgstr "Перевірте країну та номер: бракує цифри або є зайва."
 
-#: apps/billing/forms.py:58
+#: apps/billing/forms.py:65
+msgid "This is a phone number: choose “Phone number” and your country."
+msgstr "Це номер телефону: виберіть «Номер телефону» і свою країну."
+
+#: apps/billing/forms.py:91
 msgid "Tick the box to continue to payment."
 msgstr "Позначте пункт, щоб перейти до оплати."
 
-#: apps/billing/forms.py:69 apps/billing/forms.py:70
+#: apps/billing/forms.py:102 apps/billing/forms.py:103
 msgid "Choose how the stylist can reach you."
 msgstr "Оберіть, як стилістці з вами зв’язатися."
 
-#: apps/billing/forms.py:74
+#: apps/billing/forms.py:107
 msgid "Enter your username or phone number."
 msgstr "Введіть ім’я користувача або номер телефону."
 

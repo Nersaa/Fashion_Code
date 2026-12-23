@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -16,6 +17,7 @@ from django.utils import timezone
 
 from . import monobank
 from .access import has_premium_access
+from .forms import clean_contact
 from .models import Order, Payment, Product, Subscription
 from .services import add_month, apply_subscription
 
@@ -173,6 +175,64 @@ class WebhookTests(MonoTestCase):
         Order.objects.create(user=self.user, product=self.season, order_id="ord-1")
         self.webhook(self._invoice())
         self.assertEqual(Order.objects.get().status, Order.Status.PAID)
+
+    def _smart(self, days, **extra):
+        return Subscription.objects.create(
+            user=self.user, product=self.monthly, order_id="sub-1", subscription_id="s2_1",
+            status=Subscription.Status.ACTIVE, current_period_end=timezone.now() + timedelta(days=days), **extra,
+        )
+
+    def _pay_for_season(self):
+        order = Order.objects.create(user=self.user, product=self.season, order_id="ord-1", payment_id="inv1")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.webhook(self._invoice()).status_code, 200)
+        order.refresh_from_db()
+        return order
+
+    def assertDaysLeft(self, moment, days):
+        self.assertAlmostEqual((moment - timezone.now()).total_seconds(), timedelta(days=days).total_seconds(), delta=60)
+
+    def test_a_season_replaces_the_subscription_and_keeps_its_days(self):
+        sub = self._smart(20)
+        order = self._pay_for_season()
+        self.assertDaysLeft(order.access_until, 112)  # 20 paid days + 92
+        sub.refresh_from_db()
+        self.assertTrue(sub.cancel_at_period_end)
+        self.assertEqual(sub.status, Subscription.Status.ACTIVE)  # access is never interrupted
+        self.assertEqual(
+            self.mono.bodies("/api/merchant/subscription/edit"), [{"action": "cancel", "subscriptionId": "s2_1"}]
+        )
+
+    def test_a_season_after_a_cancelled_subscription_keeps_its_days_too(self):
+        self._smart(20, cancel_at_period_end=True)
+        self.assertDaysLeft(self._pay_for_season().access_until, 112)
+        self.assertNotIn("/api/merchant/subscription/edit", self.mono.paths())  # nothing left to stop
+
+    def test_an_ended_subscription_adds_nothing_to_a_season(self):
+        self._smart(-1)  # in the days of grace: still active, but not a day is paid for
+        self.assertDaysLeft(self._pay_for_season().access_until, 92)
+
+    def test_the_owner_hears_when_mono_doesnt_stop_the_replaced_subscription(self):
+        sub = self._smart(20)
+        with (
+            override_settings(ADMINS=["owner@example.com"]),
+            mock.patch("apps.billing.monobank.cancel_subscription", side_effect=monobank.MonoError("down", status=500)),
+            self.assertLogs("apps.billing.services", "ERROR"),
+        ):
+            order = self._pay_for_season()
+        self.assertEqual(order.status, Order.Status.PAID)  # the payment itself isn't lost
+        self.assertDaysLeft(order.access_until, 112)
+        sub.refresh_from_db()
+        self.assertFalse(sub.cancel_at_period_end)
+        self.assertTrue(any("Cancel a subscription by hand" in message.subject for message in mail.outbox))
+
+    def test_other_purchases_leave_the_subscription_alone(self):
+        sub = self._smart(20)
+        self.season.kind = Product.Kind.DIGITAL
+        self.season.save()
+        self.assertIsNone(self._pay_for_season().access_until)
+        sub.refresh_from_db()
+        self.assertFalse(sub.cancel_at_period_end)
 
     def test_second_season_extends_access(self):
         Order.objects.create(user=self.user, product=self.season, order_id="ord-1", payment_id="inv1")
@@ -481,6 +541,47 @@ class CheckoutTests(MonoTestCase):
         post_json(self.client, "/api/checkout/event/", {"consent": True, "contact_method": "telegram", "contact": "anna_style"})
         order = Order.objects.latest("created_at")
         self.assertEqual((order.contact, order.contact_url), ("@anna_style", "https://t.me/anna_style"))
+
+    def test_phone_numbers(self):
+        for code, typed, saved in (
+            ("380", "67 123 45 67", "+380 671234567"),
+            ("380", "(067) 123-45-67", "+380 671234567"),  # the first zero isn't dialled from abroad
+            ("380", "380 67 123 45 67", "+380 671234567"),  # the code once more
+            ("48", "512.345.678", "+48 512345678"),
+            ("48", "48 512 345 678", "+48 512345678"),
+            ("48", "483 456 789", "+48 483456789"),  # starts like the code, but it's the number itself
+            ("39", "06 1234 5678", "+39 0612345678"),  # Italy keeps the zero
+            ("380", "+48 512 345 678", "+48 512 345 678"),  # a full number beats the picked country
+            ("", "+48 512 345 678", "+48 512 345 678"),
+            ("", "0048 512 345 678", "+48 512 345 678"),
+        ):
+            with self.subTest(code=code, typed=typed):
+                self.assertEqual(clean_contact("whatsapp", typed, code), saved)
+        for code, typed, error in (
+            ("", "48 512 345 678", "phone_country"),  # the country is never guessed
+            ("", "067 123 45 67", "phone_country"),
+            ("", "+067 123 45 67", "phone"),
+            ("", "+0048 512 345 678", "phone"),
+            ("380", "67 123 45 6", "phone"),
+            ("48", "512 345 678 9", "phone"),
+            ("49", "123", "phone"),
+            ("49", "anna_style", "phone"),
+            ("", "@", "username"),
+        ):
+            with self.subTest(code=code, typed=typed), self.assertRaises(ValidationError) as caught:
+                clean_contact("telegram", typed, code)
+            self.assertEqual(caught.exception.code, error)
+        self.assertEqual(clean_contact("telegram", "ab12345"), "@ab12345")
+
+    def test_the_country_picked_on_the_site_goes_into_the_number(self):
+        Product.objects.create(name_en="Event outfit", slug="event", kind=Product.Kind.SERVICE, price=35)
+        self.client.force_login(self.user)
+        data = {"consent": True, "contact_method": "telegram", "contact": "512 345 678"}
+        errors = post_json(self.client, "/api/checkout/event/", data, HTTP_X_LANGUAGE="ru").json()["errors"]
+        self.assertEqual(errors, {"contact": ["Это номер телефона: выберите «Номер телефона» и свою страну."]})
+        self.assertEqual(post_json(self.client, "/api/checkout/event/", {**data, "contact_code": "48"}).status_code, 200)
+        order = Order.objects.get()
+        self.assertEqual((order.contact, order.contact_url), ("+48 512345678", "https://t.me/+48512345678"))
 
     def test_non_services_dont_ask_for_a_contact(self):
         self.client.force_login(self.user)

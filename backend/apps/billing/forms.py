@@ -30,27 +30,60 @@ def consent_label(product) -> str:
     return CONSENT_LINK.sub(r"\2", consent_markup(product))
 
 
-PHONE = re.compile(r"^\+[\d\s()-]{8,24}$")
+PHONE_CHARS = re.compile(r"^\+?[0-9\s().-]{5,30}$")
+# How many digits follow the country code where most buyers live: a missing digit is noticed.
+# Everywhere else only the overall length is checked.
+PHONE_LENGTH = {"380": 9, "48": 9, "420": 9, "1": 10, "7": 10}
+# The first zero is dropped after the country code (067… -> +380 67…), but not in these countries
+PHONE_KEEPS_ZERO = {"39", "225", "242", "378"}
 TELEGRAM_NAME = re.compile(r"^@?[A-Za-z][A-Za-z0-9_]{4,31}$")
 WHATSAPP_NAME = re.compile(r"^@?(?=[A-Za-z0-9._]*[A-Za-z])[A-Za-z0-9._]{3,35}$")
 
 
-def clean_contact(method: str, value: str) -> str:
-    """"+380 67 123-45-67" stays readable but tidy; a username gets its "@". Raises ValidationError."""
+def clean_contact(method: str, value: str, code: str = "") -> str:
+    """What the stylist can write to: "@anna_style" or "+380 671234567". `code` is the country code
+    picked on the site when the buyer gives a phone number. Raises ValidationError."""
     value = " ".join(value.split())
-    digits = "".join(ch for ch in value if ch.isdigit())
-    if value.startswith("+") or (digits and len(digits) >= len(value.replace(" ", "")) - 3):
-        if not PHONE.match(value) or not 9 <= len(digits) <= 15:
-            raise forms.ValidationError(
-                gettext_lazy("Enter the phone number with the country code, like +380 67 123 45 67."), code="phone"
-            )
-        return value
+    looks_like_phone = any(ch.isdigit() for ch in value) and not any(ch.isalpha() for ch in value)
+    if code or value.startswith("+") or looks_like_phone:
+        return _clean_phone(value, code)
     pattern = TELEGRAM_NAME if method == ContactMethod.TELEGRAM else WHATSAPP_NAME
     if not pattern.match(value):
         raise forms.ValidationError(
-            gettext_lazy("Enter a username like @anna_style or a phone number with the country code."), code="username"
+            gettext_lazy("Enter a username like @anna_style, or choose “Phone number”."), code="username"
         )
     return "@" + value.lstrip("@")
+
+
+def _clean_phone(value: str, code: str) -> str:
+    if value.startswith("00"):
+        value = "+" + value[2:]  # 0048… is another way to write +48…
+    if not value.startswith("+"):
+        if not code:
+            # Never guess the country: a wrong one is somebody else's number
+            raise forms.ValidationError(
+                gettext_lazy("This is a phone number: choose “Phone number” and your country."), code="phone_country"
+            )
+        if PHONE_CHARS.match(value):
+            number = "".join(ch for ch in value if ch.isdigit())
+            if number.startswith(code) and len(number) - len(code) >= 9:
+                number = number.removeprefix(code)  # the code was typed once more
+            if code not in PHONE_KEEPS_ZERO:
+                number = number.removeprefix("0")
+            value = f"+{code} {number}"
+    if not PHONE_CHARS.match(value) or not _is_phone("".join(ch for ch in value if ch.isdigit())):
+        raise forms.ValidationError(
+            gettext_lazy("Check the country and the number: a digit is missing or extra."), code="phone"
+        )
+    return value
+
+
+def _is_phone(digits: str) -> bool:
+    """Whether a full number, country code first, can exist. No country code starts with 0."""
+    for code, length in PHONE_LENGTH.items():
+        if digits.startswith(code):
+            return len(digits) == len(code) + length
+    return not digits.startswith("0") and 9 <= len(digits) <= 15
 
 
 class CheckoutForm(forms.Form):
@@ -73,12 +106,16 @@ class CheckoutForm(forms.Form):
             self.fields["contact"] = forms.CharField(
                 max_length=64, error_messages={"required": gettext_lazy("Enter your username or phone number.")}
             )
+            # Digits only; sent when the buyer gives a phone number instead of a username
+            self.fields["contact_code"] = forms.RegexField(r"^[1-9][0-9]{0,2}$", required=False)
 
     def clean(self):
         data = super().clean()
         if "contact" in self.fields and data.get("contact") and data.get("contact_method"):
             try:
-                data["contact"] = clean_contact(data["contact_method"], data["contact"])
+                data["contact"] = clean_contact(
+                    data["contact_method"], data["contact"], data.get("contact_code") or ""
+                )
             except forms.ValidationError as error:
                 self.add_error("contact", error)
         return data

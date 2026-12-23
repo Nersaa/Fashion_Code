@@ -170,6 +170,8 @@ def _order_result(order: Order, status: str, data: dict):
                 fail_silently=True,
             )
         order_paid.send(sender=Order, order=order)
+        if order.product.kind == Product.Kind.PASS and order.access_until:
+            transaction.on_commit(lambda: replace_subscription(order))
         transaction.on_commit(lambda: receipts.send_receipt(order))
     elif status in ("failure", "expired"):
         if order.status == Order.Status.PENDING:
@@ -292,6 +294,24 @@ def cancel_subscription(sub: Subscription, *, now: bool) -> Subscription:
         sub.current_period_end = timezone.now()
     sub.save()
     return sub
+
+
+def replace_subscription(order: Order):
+    """A paid pass takes the subscription's place: the days left on it are already part of the pass
+    (Order.mark_paid), so mono must stop the monthly charges. The payment has gone through by now, so
+    a refusal from mono doesn't undo it: the owner is asked to cancel by hand."""
+    for sub in Subscription.objects.active().filter(user=order.user, cancel_at_period_end=False):
+        try:
+            cancel_subscription(sub, now=False)
+            log.info("Subscription %s replaced by order #%s", sub.order_id, order.pk)
+        except (MonoError, MonoNotConfigured):
+            log.exception("Couldn't stop subscription %s after order #%s", sub.order_id, order.pk)
+            mail_admins(
+                f"Cancel a subscription by hand: {order.user.email}",
+                f"{order.user.email} paid for “{order.product}” (order #{order.pk}), but mono didn't stop the "
+                f"monthly charges of subscription {sub.order_id}. Cancel it in the admin: Billing > Subscriptions.",
+                fail_silently=True,
+            )
 
 
 def expire_abandoned(older_than=timedelta(days=2)) -> int:

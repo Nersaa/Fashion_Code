@@ -259,10 +259,9 @@
     "contactLead": "After payment the stylist writes to you to arrange the details.",
     "telegram": "Telegram",
     "whatsapp": "WhatsApp",
-    "contactTelegram": "Telegram username or phone number",
-    "contactWhatsapp": "WhatsApp phone number or username",
-    "contactPlaceholder": "@username or +380 67 123 45 67",
-    "contactHelp": "A phone number with the country code, starting with +."
+    "contactName": "Username",
+    "contactPhone": "Phone number",
+    "contactCountry": "Country code"
   },
   "success": {
     "title": "Payment",
