@@ -44,6 +44,8 @@ def send_receipt(record) -> bool:
         if is_subscription:
             lines += ["", _("The subscription renews every month. You can cancel it at any time in your account: %(url)s")
                       % {"url": frontend_url("accounts", lang=lang)}]
+        if product.opens_style_test:
+            lines += ["", _("Your test is open: %(url)s") % {"url": frontend_url("style-test", lang=lang)}]
         if record.consent:
             lines += ["", _("What you agreed to before paying:"), record.consent]
         lines += [

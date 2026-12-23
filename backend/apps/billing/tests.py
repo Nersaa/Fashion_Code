@@ -552,7 +552,7 @@ class AccountTests(MonoTestCase):
 
         status = self.client.get("/api/payment-status/", {"order": "ord-1"}).json()
         self.assertTrue(status["paid"])
-        self.assertEqual(status["product"], {"name": "Season", "is_service": False})
+        self.assertEqual(status["product"], {"name": "Season", "is_service": False, "opens_style_test": False})
         self.assertEqual(status["email"], "girl@example.com")
         self.assertEqual(self.mono.calls, [])  # already paid: mono isn't asked
 

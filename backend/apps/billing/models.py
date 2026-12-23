@@ -49,6 +49,10 @@ class Product(models.Model):
     access_days = models.PositiveIntegerField(
         "days of access", null=True, blank=True, help_text='Only for "Access for a period". A season is about 92 days.'
     )
+    opens_style_test = models.BooleanField(
+        "opens the style test", default=False,
+        help_text="After payment the buyer takes the test in their account, once per purchase.",
+    )
     price_from = models.BooleanField("starting price", default=False, help_text='Shows the price as "from 15 €".')
     coming_soon = models.BooleanField(
         "coming soon", default=False, help_text="Shown with a \"Coming soon\" label and no buy button."

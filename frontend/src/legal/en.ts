@@ -18,7 +18,7 @@ export const en: LegalTexts = {
   },
 
   terms: {
-    updated: "2026-12-18",
+    updated: "2026-12-23",
     title: "Public offer",
     lead: "The agreement for access to the closed Telegram channel, the stylist's services and the digital products of {brand}.",
     numbered: true,
@@ -102,6 +102,7 @@ export const en: LegalTexts = {
         body: [
           "A digital product is available right after payment. “Coming soon” means the product isn't on sale yet.",
           "A digital product is for the Client's personal use.",
+          "The style test is taken once per purchase: until the result is opened, the answers can be changed. The result is style advice, not a psychological assessment.",
         ],
       },
       {
@@ -207,7 +208,7 @@ export const en: LegalTexts = {
   },
 
   privacy: {
-    updated: "2026-12-21",
+    updated: "2026-12-23",
     title: "Privacy policy",
     lead: "What data the {brand} site and Telegram bot collect, why, for how long, and what you can do about it.",
     summary: [
@@ -236,6 +237,7 @@ export const en: LegalTexts = {
             "Purchases: what was bought and when, the amount, the status of the payment and subscription, the bank's payment number, and the consent you ticked before paying with its time.",
             "Telegram: account ID, username, bot language, the dates you joined and left the channel. This exists only if you linked your Telegram to the account yourself.",
             "For services: how the stylist can reach you (a Telegram or WhatsApp username or phone number) and what you give her yourself, such as a questionnaire, photos, sizes and wishes.",
+            "The style test: your answers and the result. The stylist sees them to take them into account in her advice.",
             "Correspondence: emails and messages you send us.",
             "Clicks on links to pieces: which link a signed-in user opened and when. It shows the stylist which edits are useful.",
             "Technical data: IP address, browser and request time in the server logs; the cookies the site can't work without (see “Cookies”).",
@@ -256,6 +258,7 @@ export const en: LegalTexts = {
         body: [
           [
             "Creating your account, taking payment, opening the channel and providing services: performance of the contract (the public offer).",
+            "Counting the result of the style test and matching looks to it: performance of the contract. The style type is worked out automatically, by simply counting the answers, and doesn't affect prices or access.",
             "Keeping payment records for accounting and tax: a legal obligation.",
             "Protecting the site and accounts from break-ins and fraud: legitimate interest.",
             "Counting link clicks to improve the edits: legitimate interest.",
@@ -294,6 +297,7 @@ export const en: LegalTexts = {
             "Payment records: 3 years after payment, as Ukrainian tax law requires. After the account is deleted they are kept without your email.",
             "The Telegram link: as long as the account is linked to the bot; it is deleted together with the account.",
             "Your contact for the stylist: 12 months after paying for a service. Material for services (questionnaire, photos): until the service ends and 6 months after, so the stylist can answer questions; earlier on request.",
+            "Answers and the result of the style test: as long as the account exists; earlier on request.",
             "Link clicks: 12 months, then only in anonymised form.",
             "Unpaid orders: 30 days.",
             "Server logs: up to 30 days.",

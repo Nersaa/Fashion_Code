@@ -52,10 +52,31 @@ and removes them when the subscription ends ([Telegram channel](#telegram-channe
 | Subscription, opens the Telegram channel | Smart, 9 € a month | plan card |
 | Personal styling | Personal: test, wardrobe review, call, capsule, shopping, chat support | dark card |
 | One-off service | piece check, event outfit, wardrobe review from photos, online consultation, season capsule, gift certificate | services table |
-| Digital product | free style test, ARCHETYPE CODE, appearance type test, SMART WARDROBE, SEASONAL FASHION CODE, STYLE DNA PASSPORT | products table |
+| Digital product | STYLE DNA 2027 test, free style test, ARCHETYPE CODE, appearance type test, SMART WARDROBE, SEASONAL FASHION CODE, STYLE DNA PASSPORT | products table |
 
 `price_from` shows a price as "from 15 €", `coming_soon` shows "Coming soon" instead of a buy button.
 **Demo prices are placeholders**: the concept doesn't fix prices yet; set them in the admin.
+
+### The style test
+
+STYLE DNA 2027, the stylist's own test: 20 questions, five answers each, one answer is one point for
+one of five types (romantic, dramatic, gamine, natural, classic).
+
+- **Access.** Any plan with "opens the style test" ticked gives one attempt per paid order. The buyer
+  finds it in their account, in the email after payment and at `/<lang>/style-test/`. Answers are saved
+  one by one, the result is counted once. A refund closes the test.
+- **Counting** (`backend/apps/quiz/scoring.py`, on the server): the types that got as many answers as the
+  leader or one fewer are "close". One close type is a plain result, two are one of ten pairs, three or
+  more a multi-faceted type with the description of each. The answers are shuffled, and the site
+  never sends which type an answer counts for.
+- **After the result**: looks marked as suiting the type and the way to the closed channel. Subscribers
+  see the way in, everyone else the subscription.
+- **In the admin** (Style test): questions, result texts, and who got what. "Let them take the test
+  again" opens it anew. In Lookbooks > Looks, "Suits the types" decides which looks show up.
+- **Preview.** Staff open `/<lang>/style-test/` without buying and can take it again and again.
+- **To start selling:** Billing > Plans > "STYLE DNA 2027 test": set the price, untick "coming soon".
+
+The questions and texts come with `migrate` (`backend/apps/quiz/content.json`), the plan with `seed_demo`.
 
 ### Looks
 
@@ -79,6 +100,7 @@ Each look has a tier:
 | Piece photos live in private storage; locked looks' photos are served only to staff | `backend/apps/lookbooks/views.py` → `private_media` |
 | Stylist profile (name, photos, about text, social links) and screenshots (channel posts, reviews) | `backend/apps/pages/models.py`, admin: Pages |
 | Home page sections: hero, about, free looks, club, plans, services, reviews, FAQ | `frontend/src/app/[locale]/page.tsx` |
+| Style test: questions, counting, result texts, attempts | `backend/apps/quiz/`, `frontend/src/components/StyleTest.tsx`, `StyleResult.tsx` |
 | Plans, services and products | `backend/apps/billing/models.py`, `frontend/src/components/Plans.tsx`, `Services.tsx` |
 | plata by mono payment page, monthly subscription, signed and idempotent webhooks | `backend/apps/billing/monobank.py`, `services.py`, `views.py` |
 | Telegram bot: account linking, invites by join request, removal when access ends | `backend/apps/telegram/` |
@@ -87,7 +109,7 @@ Each look has a tier:
 | Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
 | Buying a service asks where the stylist should write (Telegram or WhatsApp, a username or a phone number); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx` |
 | Deleting an account: members do it themselves with their password: subscription and access end, the bot removes them from the channel, personal data is erased, payment records stay 3 years without the email. `manage.py delete_account <email>` does the same for a request by email; `manage.py export_account <email>` prints a copy of a person's data when they ask for one; `manage.py cleanup_data` (daily) applies the privacy policy's terms | `backend/apps/accounts/privacy.py`, `frontend/src/components/DeleteAccount.tsx` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, deleting accounts, the data cleanup, alerts and the job schedule (172) | `backend/apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, deleting accounts, the data cleanup, alerts, the job schedule, the style test (195) | `backend/apps/*/tests.py` |
 
 ## Design
 
@@ -117,6 +139,7 @@ All in the admin, in up to three languages:
 - **Pages > Screenshots:** posts from the closed groups and client reviews (phone screenshots).
   The demo ones are grey placeholders named `sample-…`; replace them with real ones.
 - **Lookbooks > Looks:** the looks and their pieces.
+- **Style test:** questions and result texts.
 - **Billing > Plans:** names, descriptions, prices, "coming soon".
 
 The brand name and slogan come from `backend/.env` (`SITE_NAME`, `SITE_SLOGAN`).
@@ -433,6 +456,7 @@ backend/                  Django: data, admin, API, payments, the bot
   apps/core/              languages: content fallback, slugs, admin and API language, i18n_sync
   apps/accounts/          users (email login), sign-up form
   apps/lookbooks/         looks, pieces, clicks, shop redirects, admin and moderation, demo data
+  apps/quiz/              the style test: questions, counting, results
   apps/billing/           plans, services, products, orders, subscriptions, plata by mono
   apps/telegram/          the bot: account linking, channel invites, removal when access ends,
                           paid services reported to the stylist
@@ -451,7 +475,8 @@ deploy/                   the server: Caddy (HTTPS), compose file, backups, setu
 4. Deploy: a VPS (Hetzner / OVH / Netcup, about 5 €/month) and a domain, step by step in
    [deploy/README.md](deploy/README.md).
 5. Email from an address on the domain (Brevo, Postmark or Resend), see [Email](#email).
-6. Digital products (style test and the methodology products) once their content is recorded.
+6. Style test: the stylist checks the Ukrainian and English texts, sets the price and marks the looks by type.
+7. The other digital products once their content is recorded.
 
 ## License
 

@@ -59,6 +59,16 @@ export default async function PaymentSuccessPage({ searchParams }: PageProps<"/[
                   </div>
                 ) : null}
               </>
+            ) : status.product?.opens_style_test ? (
+              <>
+                <p>
+                  {t("thanks", { product: status.product.name })} {t("receipt", { email: status.email })}
+                </p>
+                <p>{t("testText")}</p>
+                <Link className="btn" href="/style-test/">
+                  {t("testButton")}
+                </Link>
+              </>
             ) : status.has_access ? (
               <>
                 <p>

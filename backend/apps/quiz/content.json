@@ -1,0 +1,1138 @@
+{
+  "questions": [
+    {
+      "section": "identity",
+      "text": {
+        "ru": "Когда ты надеваешь образ, который ощущаешь на 100% своим, что ты чувствуешь?",
+        "uk": "Коли ти вдягаєш образ, який відчуваєш на 100% своїм, що ти відчуваєш?",
+        "en": "When you put on an outfit that feels 100% yours, what do you feel?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Красоту, чувственность и эмоциональное удовольствие.",
+          "uk": "Красу, чуттєвість і емоційне задоволення.",
+          "en": "Beauty, sensuality and emotional pleasure."
+        },
+        "dramatic": {
+          "ru": "Свою силу, выразительность и магнетизм.",
+          "uk": "Свою силу, виразність і магнетизм.",
+          "en": "My own strength, presence and magnetism."
+        },
+        "gamine": {
+          "ru": "Лёгкость, азарт и свободу экспериментировать.",
+          "uk": "Легкість, азарт і свободу експериментувати.",
+          "en": "Lightness, excitement and the freedom to experiment."
+        },
+        "natural": {
+          "ru": "Непринуждённость, естественность и телесный комфорт.",
+          "uk": "Невимушеність, природність і тілесний комфорт.",
+          "en": "Ease, naturalness and physical comfort."
+        },
+        "classic": {
+          "ru": "Гармонию, собранность и внутреннее равновесие.",
+          "uk": "Гармонію, зібраність і внутрішню рівновагу.",
+          "en": "Harmony, composure and inner balance."
+        }
+      }
+    },
+    {
+      "section": "identity",
+      "text": {
+        "ru": "Что для тебя важнее всего в одежде?",
+        "uk": "Що для тебе найважливіше в одязі?",
+        "en": "What matters most to you in clothes?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Чтобы одежда создавала особенное настроение.",
+          "uk": "Щоб одяг створював особливий настрій.",
+          "en": "That they create a special mood."
+        },
+        "dramatic": {
+          "ru": "Чтобы мой образ имел характер и визуальную силу.",
+          "uk": "Щоб мій образ мав характер і візуальну силу.",
+          "en": "That my look has character and visual strength."
+        },
+        "gamine": {
+          "ru": "Чтобы в нём была интересная, неожиданная идея.",
+          "uk": "Щоб у ньому була цікава, несподівана ідея.",
+          "en": "That there is an interesting, unexpected idea in them."
+        },
+        "natural": {
+          "ru": "Чтобы она не ограничивала меня и соответствовала моей жизни.",
+          "uk": "Щоб він не обмежував мене і відповідав моєму життю.",
+          "en": "That they don't restrict me and suit the way I live."
+        },
+        "classic": {
+          "ru": "Чтобы образ выглядел целостно, эстетично и продуманно.",
+          "uk": "Щоб образ виглядав цілісно, естетично й продумано.",
+          "en": "That the look is cohesive, beautiful and well thought out."
+        }
+      }
+    },
+    {
+      "section": "identity",
+      "text": {
+        "ru": "Какой комплимент твоему образу тебе особенно приятно услышать?",
+        "uk": "Який комплімент твоєму образу тобі особливо приємно почути?",
+        "en": "Which compliment about your outfit do you most enjoy hearing?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "«В твоём образе столько красоты и притягательности!»",
+          "uk": "«У твоєму образі стільки краси й привабливості!»",
+          "en": "“There is so much beauty and allure in your look!”"
+        },
+        "dramatic": {
+          "ru": "«У тебя невероятно эффектный образ!»",
+          "uk": "«У тебе неймовірно ефектний образ!»",
+          "en": "“Your look is incredibly striking!”"
+        },
+        "gamine": {
+          "ru": "«Как необычно и интересно ты всё сочетала!»",
+          "uk": "«Як незвично й цікаво ти все поєднала!»",
+          "en": "“What an unusual, interesting way to put it all together!”"
+        },
+        "natural": {
+          "ru": "«Ты выглядишь так естественно и непринуждённо!»",
+          "uk": "«Ти виглядаєш так природно й невимушено!»",
+          "en": "“You look so natural and at ease!”"
+        },
+        "classic": {
+          "ru": "«Как безупречно и элегантно ты выглядишь!»",
+          "uk": "«Як бездоганно й елегантно ти виглядаєш!»",
+          "en": "“You look so impeccable and elegant!”"
+        }
+      }
+    },
+    {
+      "section": "identity",
+      "text": {
+        "ru": "Какой образ вызывает у тебя наибольший внутренний дискомфорт?",
+        "uk": "Який образ викликає в тебе найбільший внутрішній дискомфорт?",
+        "en": "Which kind of outfit makes you feel most uncomfortable inside?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Слишком жёсткий, сухой, лишённый эмоциональности.",
+          "uk": "Занадто жорсткий, сухий, позбавлений емоційності.",
+          "en": "Too harsh and dry, with no emotion."
+        },
+        "dramatic": {
+          "ru": "Безликий, невыразительный, лишённый характера.",
+          "uk": "Безликий, невиразний, позбавлений характеру.",
+          "en": "Faceless and bland, with no character."
+        },
+        "gamine": {
+          "ru": "Предсказуемый, скучный, без интересных деталей.",
+          "uk": "Передбачуваний, нудний, без цікавих деталей.",
+          "en": "Predictable and boring, with no interesting details."
+        },
+        "natural": {
+          "ru": "Сковывающий движения, требующий постоянного контроля.",
+          "uk": "Той, що сковує рухи й потребує постійного контролю.",
+          "en": "One that restricts movement and needs constant attention."
+        },
+        "classic": {
+          "ru": "Несогласованный, перегруженный, лишённый гармонии.",
+          "uk": "Неузгоджений, перевантажений, позбавлений гармонії.",
+          "en": "Mismatched and overloaded, with no harmony."
+        }
+      }
+    },
+    {
+      "section": "identity",
+      "text": {
+        "ru": "Если бы твой персональный стиль был произведением искусства, что было бы тебе ближе?",
+        "uk": "Якби твій персональний стиль був витвором мистецтва, що було б тобі ближче?",
+        "en": "If your personal style were a work of art, which would be closest to you?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Эмоциональная живопись, передающая красоту и чувственность.",
+          "uk": "Емоційний живопис, що передає красу й чуттєвість.",
+          "en": "An emotional painting full of beauty and sensuality."
+        },
+        "dramatic": {
+          "ru": "Выразительная архитектурная композиция или монументальная скульптура.",
+          "uk": "Виразна архітектурна композиція або монументальна скульптура.",
+          "en": "A bold architectural composition or a monumental sculpture."
+        },
+        "gamine": {
+          "ru": "Современный коллаж с неожиданными деталями и контрастами.",
+          "uk": "Сучасний колаж із несподіваними деталями й контрастами.",
+          "en": "A modern collage with unexpected details and contrasts."
+        },
+        "natural": {
+          "ru": "Пейзаж с природными оттенками и органичными формами.",
+          "uk": "Пейзаж із природними відтінками й органічними формами.",
+          "en": "A landscape in natural shades and organic forms."
+        },
+        "classic": {
+          "ru": "Гармоничная композиция с идеальными пропорциями.",
+          "uk": "Гармонійна композиція з ідеальними пропорціями.",
+          "en": "A harmonious composition with perfect proportions."
+        }
+      }
+    },
+    {
+      "section": "habits",
+      "text": {
+        "ru": "Представь, что утром у тебя есть всего десять минут на сборы. Что ты выберешь?",
+        "uk": "Уяви, що вранці в тебе є лише десять хвилин на збори. Що ти обереш?",
+        "en": "Imagine you have just ten minutes to get ready in the morning. What do you choose?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Одежду, которая особенно красиво передаёт моё настроение.",
+          "uk": "Одяг, який особливо красиво передає мій настрій.",
+          "en": "Clothes that express my mood beautifully."
+        },
+        "dramatic": {
+          "ru": "Выразительный комплект, который сразу создаёт сильный образ.",
+          "uk": "Виразний комплект, який одразу створює сильний образ.",
+          "en": "A bold outfit that makes a strong look at once."
+        },
+        "gamine": {
+          "ru": "Простой комплект, дополненный необычной деталью.",
+          "uk": "Простий комплект, доповнений незвичною деталлю.",
+          "en": "A simple outfit with one unusual detail."
+        },
+        "natural": {
+          "ru": "Удобную одежду, в которой можно провести весь день.",
+          "uk": "Зручний одяг, у якому можна провести весь день.",
+          "en": "Comfortable clothes I can spend the whole day in."
+        },
+        "classic": {
+          "ru": "Проверенное, лаконичное и гармоничное сочетание.",
+          "uk": "Перевірене, лаконічне й гармонійне поєднання.",
+          "en": "A tried and tested, clean and harmonious combination."
+        }
+      }
+    },
+    {
+      "section": "habits",
+      "text": {
+        "ru": "Какая вещь чаще всего вызывает у тебя эмоциональное желание купить её?",
+        "uk": "Яка річ найчастіше викликає в тебе емоційне бажання купити її?",
+        "en": "Which piece most often makes you want to buy it on impulse?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Та, которая восхищает меня своей красотой и фактурой.",
+          "uk": "Та, що захоплює мене своєю красою і фактурою.",
+          "en": "One whose beauty and texture delight me."
+        },
+        "dramatic": {
+          "ru": "Та, которая производит сильное впечатление.",
+          "uk": "Та, що справляє сильне враження.",
+          "en": "One that makes a strong impression."
+        },
+        "gamine": {
+          "ru": "Та, у которой необычная дизайнерская идея.",
+          "uk": "Та, в якої незвична дизайнерська ідея.",
+          "en": "One with an unusual design idea."
+        },
+        "natural": {
+          "ru": "Та, которая невероятно приятна и удобна в носке.",
+          "uk": "Та, яку неймовірно приємно й зручно носити.",
+          "en": "One that is incredibly pleasant and comfortable to wear."
+        },
+        "classic": {
+          "ru": "Та, которая идеально впишется в мой гардероб.",
+          "uk": "Та, що ідеально впишеться в мій гардероб.",
+          "en": "One that will fit perfectly into my wardrobe."
+        }
+      }
+    },
+    {
+      "section": "habits",
+      "text": {
+        "ru": "Как ты обычно относишься к модным тенденциям?",
+        "uk": "Як ти зазвичай ставишся до модних тенденцій?",
+        "en": "How do you usually feel about fashion trends?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Меня привлекают эстетичные тенденции, создающие настроение.",
+          "uk": "Мене приваблюють естетичні тенденції, що створюють настрій.",
+          "en": "I'm drawn to beautiful trends that create a mood."
+        },
+        "dramatic": {
+          "ru": "Мне нравятся выразительные тренды, способные усилить образ.",
+          "uk": "Мені подобаються виразні тренди, здатні підсилити образ.",
+          "en": "I like bold trends that make a look stronger."
+        },
+        "gamine": {
+          "ru": "Люблю пробовать новое и неожиданно сочетать тренды.",
+          "uk": "Люблю пробувати нове й несподівано поєднувати тренди.",
+          "en": "I love trying new things and mixing trends in unexpected ways."
+        },
+        "natural": {
+          "ru": "Выбираю только то, что органично вписывается в мою жизнь.",
+          "uk": "Обираю тільки те, що органічно вписується в моє життя.",
+          "en": "I choose only what fits naturally into my life."
+        },
+        "classic": {
+          "ru": "Предпочитаю актуальные, но долговечные решения.",
+          "uk": "Віддаю перевагу актуальним, але довговічним рішенням.",
+          "en": "I prefer choices that are current but lasting."
+        }
+      }
+    },
+    {
+      "section": "habits",
+      "text": {
+        "ru": "Представь, что ты собираешь чемодан на неделю в красивый европейский город. Что станет основой твоего гардероба?",
+        "uk": "Уяви, що ти збираєш валізу на тиждень у гарне європейське місто. Що стане основою твого гардероба?",
+        "en": "Imagine you're packing for a week in a beautiful European city. What will your wardrobe be built on?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Красивые платья, деликатные ткани и украшения.",
+          "uk": "Гарні сукні, делікатні тканини й прикраси.",
+          "en": "Beautiful dresses, delicate fabrics and jewellery."
+        },
+        "dramatic": {
+          "ru": "Несколько эффектных комплектов и акцентных аксессуаров.",
+          "uk": "Кілька ефектних комплектів і акцентних аксесуарів.",
+          "en": "A few striking outfits and statement accessories."
+        },
+        "gamine": {
+          "ru": "Интересные вещи, которые можно комбинировать совершенно по-разному.",
+          "uk": "Цікаві речі, які можна комбінувати зовсім по-різному.",
+          "en": "Interesting pieces I can combine in completely different ways."
+        },
+        "natural": {
+          "ru": "Удобные брюки, рубашки, трикотаж и комфортная обувь.",
+          "uk": "Зручні штани, сорочки, трикотаж і комфортне взуття.",
+          "en": "Comfortable trousers, shirts, knitwear and easy shoes."
+        },
+        "classic": {
+          "ru": "Универсальная капсула из идеально сочетающихся вещей.",
+          "uk": "Універсальна капсула з речей, що ідеально поєднуються.",
+          "en": "A versatile capsule of pieces that go together perfectly."
+        }
+      }
+    },
+    {
+      "section": "habits",
+      "text": {
+        "ru": "Какие вещи тебе сложнее всего отдавать или выбрасывать?",
+        "uk": "Які речі тобі найважче віддавати або викидати?",
+        "en": "Which clothes are hardest for you to give or throw away?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Вещи, связанные с воспоминаниями и красивыми эмоциями.",
+          "uk": "Речі, пов’язані зі спогадами й красивими емоціями.",
+          "en": "Pieces tied to memories and beautiful emotions."
+        },
+        "dramatic": {
+          "ru": "Особенно выразительные вещи, которые делают мой образ заметным.",
+          "uk": "Особливо виразні речі, які роблять мій образ помітним.",
+          "en": "Especially bold pieces that make my look stand out."
+        },
+        "gamine": {
+          "ru": "Оригинальные находки, которые трудно повторить.",
+          "uk": "Оригінальні знахідки, які важко повторити.",
+          "en": "Original finds that are hard to repeat."
+        },
+        "natural": {
+          "ru": "Самые комфортные и любимые в повседневной жизни.",
+          "uk": "Найкомфортніші й найулюбленіші в повсякденному житті.",
+          "en": "The most comfortable everyday favourites."
+        },
+        "classic": {
+          "ru": "Качественные вещи с удачной посадкой, проверенные временем.",
+          "uk": "Якісні речі з вдалою посадкою, перевірені часом.",
+          "en": "Quality pieces with a great fit that have stood the test of time."
+        }
+      }
+    },
+    {
+      "section": "language",
+      "text": {
+        "ru": "Какие силуэты интуитивно привлекают тебя больше всего?",
+        "uk": "Які силуети інтуїтивно приваблюють тебе найбільше?",
+        "en": "Which silhouettes are you instinctively drawn to most?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Мягкие, пластичные, струящиеся или подчёркивающие изгибы.",
+          "uk": "М’які, пластичні, плинні або ті, що підкреслюють вигини.",
+          "en": "Soft, fluid, flowing, or following the curves."
+        },
+        "dramatic": {
+          "ru": "Чёткие, выразительные, архитектурные, с акцентами.",
+          "uk": "Чіткі, виразні, архітектурні, з акцентами.",
+          "en": "Sharp, bold, architectural, with accents."
+        },
+        "gamine": {
+          "ru": "Динамичные, укороченные, с интересной игрой пропорций.",
+          "uk": "Динамічні, вкорочені, з цікавою грою пропорцій.",
+          "en": "Dynamic, cropped, with an interesting play of proportions."
+        },
+        "natural": {
+          "ru": "Свободные, расслабленные, позволяющие телу двигаться.",
+          "uk": "Вільні, розслаблені, що дають тілу рухатися.",
+          "en": "Loose and relaxed, letting the body move."
+        },
+        "classic": {
+          "ru": "Сбалансированные, лаконичные, умеренного объёма.",
+          "uk": "Збалансовані, лаконічні, помірного об’єму.",
+          "en": "Balanced, clean, of moderate volume."
+        }
+      }
+    },
+    {
+      "section": "language",
+      "text": {
+        "ru": "Какие материалы тебе приятнее видеть и ощущать на себе?",
+        "uk": "Які матеріали тобі приємніше бачити й відчувати на собі?",
+        "en": "Which materials do you most like to see and feel on yourself?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Шёлк, атлас, бархат, мягкие полупрозрачные ткани.",
+          "uk": "Шовк, атлас, оксамит, м’які напівпрозорі тканини.",
+          "en": "Silk, satin, velvet, soft sheer fabrics."
+        },
+        "dramatic": {
+          "ru": "Кожа, плотные материалы, выразительный глянец.",
+          "uk": "Шкіра, щільні матеріали, виразний глянець.",
+          "en": "Leather, dense materials, a bold gloss."
+        },
+        "gamine": {
+          "ru": "Неожиданные сочетания фактур, деним, необычные ткани.",
+          "uk": "Несподівані поєднання фактур, денім, незвичні тканини.",
+          "en": "Unexpected mixes of texture, denim, unusual fabrics."
+        },
+        "natural": {
+          "ru": "Лён, хлопок, замша, мягкий трикотаж, природные фактуры.",
+          "uk": "Льон, бавовна, замша, м’який трикотаж, природні фактури.",
+          "en": "Linen, cotton, suede, soft knits, natural textures."
+        },
+        "classic": {
+          "ru": "Качественная шерсть, кашемир, гладкие костюмные ткани.",
+          "uk": "Якісна вовна, кашемір, гладкі костюмні тканини.",
+          "en": "Fine wool, cashmere, smooth suiting."
+        }
+      }
+    },
+    {
+      "section": "language",
+      "text": {
+        "ru": "Какая сумка больше всего соответствует твоему вкусу?",
+        "uk": "Яка сумка найбільше відповідає твоєму смаку?",
+        "en": "Which bag is most to your taste?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Изящная сумка с красивой фактурой или деликатным декором.",
+          "uk": "Витончена сумка з гарною фактурою або делікатним декором.",
+          "en": "A graceful bag with a beautiful texture or delicate detailing."
+        },
+        "dramatic": {
+          "ru": "Выразительная дизайнерская сумка, создающая акцент.",
+          "uk": "Виразна дизайнерська сумка, що створює акцент.",
+          "en": "A bold designer bag that makes a statement."
+        },
+        "gamine": {
+          "ru": "Необычная модель с интересными деталями или формой.",
+          "uk": "Незвична модель із цікавими деталями або формою.",
+          "en": "An unusual one with interesting details or shape."
+        },
+        "natural": {
+          "ru": "Мягкая, вместительная, функциональная сумка.",
+          "uk": "М’яка, містка, функціональна сумка.",
+          "en": "A soft, roomy, practical bag."
+        },
+        "classic": {
+          "ru": "Лаконичная сумка идеальной формы и хорошего качества.",
+          "uk": "Лаконічна сумка ідеальної форми й доброї якості.",
+          "en": "A clean bag of perfect shape and good quality."
+        }
+      }
+    },
+    {
+      "section": "language",
+      "text": {
+        "ru": "Какие украшения тебе интуитивно хочется носить?",
+        "uk": "Які прикраси тобі інтуїтивно хочеться носити?",
+        "en": "Which jewellery do you instinctively want to wear?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Изящные, чувственные, плавных форм или с красивыми камнями.",
+          "uk": "Витончені, чуттєві, плавних форм або з гарним камінням.",
+          "en": "Graceful and sensual, with flowing shapes or beautiful stones."
+        },
+        "dramatic": {
+          "ru": "Скульптурные, выразительные, акцентные.",
+          "uk": "Скульптурні, виразні, акцентні.",
+          "en": "Sculptural, bold, statement pieces."
+        },
+        "gamine": {
+          "ru": "Необычные, графичные, асимметричные, с элементом игры.",
+          "uk": "Незвичні, графічні, асиметричні, з елементом гри.",
+          "en": "Unusual, graphic, asymmetrical, with a playful touch."
+        },
+        "natural": {
+          "ru": "Органичных форм, с естественной фактурой или ручной работой.",
+          "uk": "Органічних форм, із природною фактурою або ручної роботи.",
+          "en": "Organic shapes, natural textures or handmade."
+        },
+        "classic": {
+          "ru": "Лаконичные, сбалансированные, универсальные.",
+          "uk": "Лаконічні, збалансовані, універсальні.",
+          "en": "Clean, balanced, versatile."
+        }
+      }
+    },
+    {
+      "section": "language",
+      "text": {
+        "ru": "Какая цветовая композиция образа тебе ближе?",
+        "uk": "Яка кольорова композиція образу тобі ближча?",
+        "en": "Which colour composition is closest to you?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Живописные, чувственные, деликатные сочетания.",
+          "uk": "Мальовничі, чуттєві, делікатні поєднання.",
+          "en": "Painterly, sensual, delicate combinations."
+        },
+        "dramatic": {
+          "ru": "Глубокие оттенки, сильные контрасты или выразительный монохром.",
+          "uk": "Глибокі відтінки, сильні контрасти або виразний монохром.",
+          "en": "Deep shades, strong contrasts or bold monochrome."
+        },
+        "gamine": {
+          "ru": "Неожиданные цветовые пары, графика и интересные акценты.",
+          "uk": "Несподівані кольорові пари, графіка й цікаві акценти.",
+          "en": "Unexpected colour pairs, graphics and interesting accents."
+        },
+        "natural": {
+          "ru": "Мягкие природные сочетания и естественные переходы.",
+          "uk": "М’які природні поєднання й природні переходи.",
+          "en": "Soft natural combinations and gentle transitions."
+        },
+        "classic": {
+          "ru": "Выверенная, гармоничная и лаконичная палитра.",
+          "uk": "Вивірена, гармонійна й лаконічна палітра.",
+          "en": "A precise, harmonious and restrained palette."
+        }
+      }
+    },
+    {
+      "section": "wishes",
+      "text": {
+        "ru": "Если бы исчезли все ограничения, какой новый аспект себя ты хотела бы проявить через стиль?",
+        "uk": "Якби зникли всі обмеження, яку нову грань себе ти хотіла б проявити через стиль?",
+        "en": "If there were no limits at all, which new side of yourself would you like to show through style?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Свою чувственность и эмоциональную красоту.",
+          "uk": "Свою чуттєвість і емоційну красу.",
+          "en": "My sensuality and emotional beauty."
+        },
+        "dramatic": {
+          "ru": "Свою силу и визуальную уверенность.",
+          "uk": "Свою силу й візуальну впевненість.",
+          "en": "My strength and visual confidence."
+        },
+        "gamine": {
+          "ru": "Свою оригинальность и творческую свободу.",
+          "uk": "Свою оригінальність і творчу свободу.",
+          "en": "My originality and creative freedom."
+        },
+        "natural": {
+          "ru": "Свою естественность и внутреннюю свободу.",
+          "uk": "Свою природність і внутрішню свободу.",
+          "en": "My naturalness and inner freedom."
+        },
+        "classic": {
+          "ru": "Свою утончённость и элегантность.",
+          "uk": "Свою витонченість і елегантність.",
+          "en": "My refinement and elegance."
+        }
+      }
+    },
+    {
+      "section": "wishes",
+      "text": {
+        "ru": "Представь, что для тебя снимают персональную fashion-историю. Какой была бы её атмосфера?",
+        "uk": "Уяви, що для тебе знімають персональну fashion-історію. Якою була б її атмосфера?",
+        "en": "Imagine a personal fashion story is being shot for you. What would its atmosphere be?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Чувственная, эстетичная, кинематографичная.",
+          "uk": "Чуттєва, естетична, кінематографічна.",
+          "en": "Sensual, beautiful, cinematic."
+        },
+        "dramatic": {
+          "ru": "Магнетическая, выразительная, с сильным визуальным характером.",
+          "uk": "Магнетична, виразна, із сильним візуальним характером.",
+          "en": "Magnetic, bold, with a strong visual character."
+        },
+        "gamine": {
+          "ru": "Динамичная, творческая, немного провокационная.",
+          "uk": "Динамічна, творча, трохи провокативна.",
+          "en": "Dynamic, creative, a little provocative."
+        },
+        "natural": {
+          "ru": "Свободная, природная, с ощущением настоящей жизни.",
+          "uk": "Вільна, природна, з відчуттям справжнього життя.",
+          "en": "Free, natural, with a sense of real life."
+        },
+        "classic": {
+          "ru": "Изысканная, минималистичная, безупречно выстроенная.",
+          "uk": "Вишукана, мінімалістична, бездоганно вибудувана.",
+          "en": "Refined, minimalist, flawlessly composed."
+        }
+      }
+    },
+    {
+      "section": "wishes",
+      "text": {
+        "ru": "Чего тебе сейчас больше всего не хватает в собственном гардеробе?",
+        "uk": "Чого тобі зараз найбільше бракує у власному гардеробі?",
+        "en": "What is your wardrobe missing most right now?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Чувственности, красоты и эмоционального настроения.",
+          "uk": "Чуттєвості, краси й емоційного настрою.",
+          "en": "Sensuality, beauty and an emotional mood."
+        },
+        "dramatic": {
+          "ru": "Выразительности и сильных акцентов.",
+          "uk": "Виразності й сильних акцентів.",
+          "en": "Presence and strong accents."
+        },
+        "gamine": {
+          "ru": "Свежих идей, оригинальности и игры.",
+          "uk": "Свіжих ідей, оригінальності й гри.",
+          "en": "Fresh ideas, originality and play."
+        },
+        "natural": {
+          "ru": "Лёгкости, удобства и естественности.",
+          "uk": "Легкості, зручності й природності.",
+          "en": "Lightness, comfort and naturalness."
+        },
+        "classic": {
+          "ru": "Целостности, гармонии и утончённости.",
+          "uk": "Цілісності, гармонії й витонченості.",
+          "en": "Cohesion, harmony and refinement."
+        }
+      }
+    },
+    {
+      "section": "wishes",
+      "text": {
+        "ru": "Какое впечатление ты хотела бы чаще производить на окружающих?",
+        "uk": "Яке враження ти хотіла б частіше справляти на інших?",
+        "en": "What impression would you like to make on people more often?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Притягательная, чувственная, эстетически тонкая.",
+          "uk": "Приваблива, чуттєва, естетично тонка.",
+          "en": "Alluring, sensual, with a fine sense of beauty."
+        },
+        "dramatic": {
+          "ru": "Выразительная, магнетическая, запоминающаяся.",
+          "uk": "Виразна, магнетична, така, що запам’ятовується.",
+          "en": "Bold, magnetic, memorable."
+        },
+        "gamine": {
+          "ru": "Оригинальная, интересная, с собственным почерком.",
+          "uk": "Оригінальна, цікава, з власним почерком.",
+          "en": "Original, interesting, with a signature of my own."
+        },
+        "natural": {
+          "ru": "Естественная, свободная, располагающая к себе.",
+          "uk": "Природна, вільна, та, що привертає до себе.",
+          "en": "Natural, free, easy to be around."
+        },
+        "classic": {
+          "ru": "Элегантная, собранная, с безупречным вкусом.",
+          "uk": "Елегантна, зібрана, з бездоганним смаком.",
+          "en": "Elegant, composed, with impeccable taste."
+        }
+      }
+    },
+    {
+      "section": "wishes",
+      "text": {
+        "ru": "Какой результат работы со стилистом был бы для тебя самым ценным?",
+        "uk": "Який результат роботи зі стилістом був би для тебе найціннішим?",
+        "en": "Which result of working with a stylist would you value most?"
+      },
+      "options": {
+        "romantic": {
+          "ru": "Открыть свою чувственность и получать больше эстетического удовольствия от себя.",
+          "uk": "Відкрити свою чуттєвість і отримувати більше естетичного задоволення від себе.",
+          "en": "Discovering my sensuality and enjoying the way I look more."
+        },
+        "dramatic": {
+          "ru": "Создать сильный, выразительный и запоминающийся визуальный образ.",
+          "uk": "Створити сильний, виразний візуальний образ, який запам’ятовується.",
+          "en": "Creating a strong, bold and memorable image."
+        },
+        "gamine": {
+          "ru": "Научиться смело экспериментировать и проявлять индивидуальность.",
+          "uk": "Навчитися сміливо експериментувати й проявляти індивідуальність.",
+          "en": "Learning to experiment boldly and show my individuality."
+        },
+        "natural": {
+          "ru": "Создать гардероб, в котором я чувствую себя свободно и комфортно.",
+          "uk": "Створити гардероб, у якому я почуваюся вільно й комфортно.",
+          "en": "Building a wardrobe I feel free and comfortable in."
+        },
+        "classic": {
+          "ru": "Обрести целостный, элегантный и продуманный персональный стиль.",
+          "uk": "Знайти цілісний, елегантний і продуманий персональний стиль.",
+          "en": "Finding a cohesive, elegant and considered personal style."
+        }
+      }
+    }
+  ],
+  "results": {
+    "romantic": {
+      "name": {
+        "ru": "Романтик",
+        "uk": "Романтик",
+        "en": "Romantic"
+      },
+      "motto": {
+        "ru": "Чувственность · пластичность · эстетическое настроение",
+        "uk": "Чуттєвість · пластичність · естетичний настрій",
+        "en": "Sensuality · fluidity · aesthetic mood"
+      },
+      "description": {
+        "ru": "Тебе близки образы, в которых одежда создаёт ощущение красоты, эмоциональности и мягкости. Ты можешь предпочитать как деликатную романтику, так и более насыщенную чувственную эстетику. Главное — выразить настроение через линии, фактуры и детали.",
+        "uk": "Тобі близькі образи, у яких одяг створює відчуття краси, емоційності й м’якості. Ти можеш віддавати перевагу як делікатній романтиці, так і більш насиченій чуттєвій естетиці. Головне — виразити настрій через лінії, фактури й деталі.",
+        "en": "You are close to looks where clothes create a sense of beauty, emotion and softness. You may prefer delicate romance or a richer, more sensual aesthetic. What matters is expressing a mood through line, texture and detail."
+      },
+      "code": {
+        "ru": "Мягкие и струящиеся линии, драпировки, плавные формы; шёлк, атлас, бархат, мягкий трикотаж; украшения округлых форм и деликатные акценты.",
+        "uk": "М’які й плинні лінії, драпірування, плавні форми; шовк, атлас, оксамит, м’який трикотаж; прикраси округлих форм і делікатні акценти.",
+        "en": "Soft, flowing lines, draping, smooth shapes; silk, satin, velvet, soft knits; rounded jewellery and delicate accents."
+      },
+      "advice": {
+        "ru": "Пластичная блуза + брюки мягкого кроя + изящные украшения. Для современного звучания сочетай мягкость с лаконичной основой.",
+        "uk": "Пластична блуза + штани м’якого крою + витончені прикраси. Для сучасного звучання поєднуй м’якість із лаконічною основою.",
+        "en": "A fluid blouse + softly cut trousers + graceful jewellery. For a modern feel, pair the softness with a clean base."
+      }
+    },
+    "dramatic": {
+      "name": {
+        "ru": "Драматик",
+        "uk": "Драматик",
+        "en": "Dramatic"
+      },
+      "motto": {
+        "ru": "Сила · выразительность · визуальный акцент",
+        "uk": "Сила · виразність · візуальний акцент",
+        "en": "Strength · presence · visual accent"
+      },
+      "description": {
+        "ru": "Тебе близок образ с ясным характером и сильным визуальным присутствием. Твой стиль может быть минималистичным или эффектным: в обоих случаях важны чёткая идея, выразительный силуэт и продуманный акцент.",
+        "uk": "Тобі близький образ із ясним характером і сильною візуальною присутністю. Твій стиль може бути мінімалістичним або ефектним: в обох випадках важливі чітка ідея, виразний силует і продуманий акцент.",
+        "en": "You are close to a look with a clear character and strong visual presence. Your style can be minimalist or striking: either way, a clear idea, a bold silhouette and a considered accent matter."
+      },
+      "code": {
+        "ru": "Архитектурный крой, удлинённые линии, акцентные плечи, асимметрия; плотная костюмная ткань, кожа, выразительный глянец; скульптурные аксессуары, монохром или контраст.",
+        "uk": "Архітектурний крій, видовжені лінії, акцентні плечі, асиметрія; щільна костюмна тканина, шкіра, виразний глянець; скульптурні аксесуари, монохром або контраст.",
+        "en": "Architectural cuts, elongated lines, accented shoulders, asymmetry; dense suiting, leather, a bold gloss; sculptural accessories, monochrome or contrast."
+      },
+      "advice": {
+        "ru": "Длинный жакет + лаконичные брюки + одно скульптурное украшение. Выбирай масштаб акцентов по своим пропорциям и ситуации.",
+        "uk": "Довгий жакет + лаконічні штани + одна скульптурна прикраса. Обирай масштаб акцентів за своїми пропорціями й ситуацією.",
+        "en": "A long jacket + clean trousers + one sculptural piece of jewellery. Choose the scale of the accents to suit your proportions and the occasion."
+      }
+    },
+    "gamine": {
+      "name": {
+        "ru": "Гамин",
+        "uk": "Гамін",
+        "en": "Gamine"
+      },
+      "motto": {
+        "ru": "Игра · динамика · оригинальность",
+        "uk": "Гра · динаміка · оригінальність",
+        "en": "Play · energy · originality"
+      },
+      "description": {
+        "ru": "Тебя привлекают образы с неожиданным сочетанием деталей и ощущением живого ритма. Ты можешь получать удовольствие от экспериментов, графики и нестандартных пропорций. Не обязательно носить яркие цвета: оригинальность может проявляться даже в нейтральной палитре.",
+        "uk": "Тебе приваблюють образи з несподіваним поєднанням деталей і відчуттям живого ритму. Ти можеш отримувати задоволення від експериментів, графіки й нестандартних пропорцій. Не обов’язково носити яскраві кольори: оригінальність може проявлятися навіть у нейтральній палітрі.",
+        "en": "You are drawn to looks with unexpected combinations of detail and a lively rhythm. You may enjoy experiments, graphics and unusual proportions. You don't have to wear bright colours: originality can show even in a neutral palette."
+      },
+      "code": {
+        "ru": "Укороченные или контрастные линии, многослойность, графичные принты; деним, плотный хлопок, комбинации фактур; необычная обувь, сумки и украшения.",
+        "uk": "Вкорочені або контрастні лінії, багатошаровість, графічні принти; денім, щільна бавовна, комбінації фактур; незвичне взуття, сумки й прикраси.",
+        "en": "Cropped or contrasting lines, layering, graphic prints; denim, dense cotton, mixed textures; unusual shoes, bags and jewellery."
+      },
+      "advice": {
+        "ru": "Короткий жакет + прямые брюки + лоферы с интересной деталью. Оставляй в образе достаточно спокойных элементов, чтобы акценты читались.",
+        "uk": "Короткий жакет + прямі штани + лофери з цікавою деталлю. Залишай в образі достатньо спокійних елементів, щоб акценти читалися.",
+        "en": "A short jacket + straight trousers + loafers with an interesting detail. Keep enough calm elements in the look for the accents to read."
+      }
+    },
+    "natural": {
+      "name": {
+        "ru": "Натурал",
+        "uk": "Натурал",
+        "en": "Natural"
+      },
+      "motto": {
+        "ru": "Свобода · фактура · непринуждённость",
+        "uk": "Свобода · фактура · невимушеність",
+        "en": "Freedom · texture · ease"
+      },
+      "description": {
+        "ru": "Тебе близка естественная эстетика, в которой одежда не мешает движению и гармонично вписывается в жизнь. Ты можешь предпочитать расслабленные формы, приятные материалы и функциональные детали. Комфорт здесь не противоположность элегантности, а её основа.",
+        "uk": "Тобі близька природна естетика, у якій одяг не заважає рухові й гармонійно вписується в життя. Ти можеш віддавати перевагу розслабленим формам, приємним матеріалам і функціональним деталям. Комфорт тут не протилежність елегантності, а її основа.",
+        "en": "You are close to a natural aesthetic where clothes don't get in the way of movement and fit easily into life. You may prefer relaxed shapes, pleasant materials and practical details. Here comfort isn't the opposite of elegance but its foundation."
+      },
+      "code": {
+        "ru": "Свободные и полуприлегающие силуэты, мягкие линии; лён, хлопок, замша, трикотаж; органичные украшения, вместительные сумки и комфортная обувь.",
+        "uk": "Вільні й напівприлеглі силуети, м’які лінії; льон, бавовна, замша, трикотаж; органічні прикраси, місткі сумки й комфортне взуття.",
+        "en": "Loose and semi-fitted silhouettes, soft lines; linen, cotton, suede, knitwear; organic jewellery, roomy bags and comfortable shoes."
+      },
+      "advice": {
+        "ru": "Свободная рубашка + брюки мягкого кроя + фактурная сумка. Следи за посадкой и балансом объёмов, сохраняя ощущение свободы.",
+        "uk": "Вільна сорочка + штани м’якого крою + фактурна сумка. Стеж за посадкою і балансом об’ємів, зберігаючи відчуття свободи.",
+        "en": "A loose shirt + softly cut trousers + a textured bag. Watch the fit and the balance of volumes while keeping the sense of freedom."
+      }
+    },
+    "classic": {
+      "name": {
+        "ru": "Классик",
+        "uk": "Класик",
+        "en": "Classic"
+      },
+      "motto": {
+        "ru": "Баланс · точность · утончённость",
+        "uk": "Баланс · точність · витонченість",
+        "en": "Balance · precision · refinement"
+      },
+      "description": {
+        "ru": "Тебе близки собранные, гармоничные образы, в которых каждая деталь поддерживает общую композицию. Ты можешь ценить лаконичность, качество, продуманную посадку и эстетическую долговечность. Классика не обязана быть строгой или консервативной.",
+        "uk": "Тобі близькі зібрані, гармонійні образи, у яких кожна деталь підтримує загальну композицію. Ти можеш цінувати лаконічність, якість, продуману посадку й естетичну довговічність. Класика не мусить бути суворою чи консервативною.",
+        "en": "You are close to composed, harmonious looks where every detail supports the whole. You may value simplicity, quality, a considered fit and beauty that lasts. Classic doesn't have to be strict or conservative."
+      },
+      "code": {
+        "ru": "Чистые линии, умеренный объём, точные пропорции; костюмная шерсть, кашемир, гладкие ткани; лаконичные сумки, аккуратные украшения, согласованная палитра.",
+        "uk": "Чисті лінії, помірний об’єм, точні пропорції; костюмна вовна, кашемір, гладкі тканини; лаконічні сумки, акуратні прикраси, узгоджена палітра.",
+        "en": "Clean lines, moderate volume, precise proportions; wool suiting, cashmere, smooth fabrics; simple bags, neat jewellery, a coordinated palette."
+      },
+      "advice": {
+        "ru": "Выверенный жакет + прямые брюки + структурная сумка. Добавляй современность через крой, фактуру или один актуальный акцент.",
+        "uk": "Вивірений жакет + прямі штани + структурна сумка. Додавай сучасності через крій, фактуру або один актуальний акцент.",
+        "en": "A precisely cut jacket + straight trousers + a structured bag. Add a modern note through cut, texture or one current accent."
+      }
+    },
+    "romantic-dramatic": {
+      "name": {
+        "ru": "Драматик + Романтик",
+        "uk": "Драматик + Романтик",
+        "en": "Dramatic + Romantic"
+      },
+      "motto": {
+        "ru": "Magnetic Muse — магнетическая муза",
+        "uk": "Magnetic Muse — магнетична муза",
+        "en": "Magnetic Muse"
+      },
+      "description": {
+        "ru": "Тебе близко соединение визуальной силы и чувственности. Образ может быть эффектным, но не жёстким: чёткая линия подчёркивает красоту пластичной ткани, а выразительная деталь добавляет глубины.",
+        "uk": "Тобі близьке поєднання візуальної сили й чуттєвості. Образ може бути ефектним, але не жорстким: чітка лінія підкреслює красу пластичної тканини, а виразна деталь додає глибини.",
+        "en": "You are close to a blend of visual strength and sensuality. The look can be striking without being harsh: a clear line brings out the beauty of a fluid fabric, and a bold detail adds depth."
+      },
+      "code": {
+        "ru": "Архитектурный крой, драпировки, шёлк, бархат, кожа, глубокие оттенки, скульптурные украшения.",
+        "uk": "Архітектурний крій, драпірування, шовк, оксамит, шкіра, глибокі відтінки, скульптурні прикраси.",
+        "en": "Architectural cuts, draping, silk, velvet, leather, deep shades, sculptural jewellery."
+      },
+      "advice": {
+        "ru": "Структурный жакет + струящаяся юбка + выразительные серьги.",
+        "uk": "Структурний жакет + плинна спідниця + виразні сережки.",
+        "en": "A structured jacket + a flowing skirt + bold earrings."
+      }
+    },
+    "dramatic-classic": {
+      "name": {
+        "ru": "Драматик + Классик",
+        "uk": "Драматик + Класик",
+        "en": "Dramatic + Classic"
+      },
+      "motto": {
+        "ru": "Power Elegance — сильная элегантность",
+        "uk": "Power Elegance — сильна елегантність",
+        "en": "Power Elegance"
+      },
+      "description": {
+        "ru": "Тебе близка элегантность с характером. Гармония и продуманность классики дают основу, а драматические линии добавляют выразительность. Образ может выглядеть собранно и эффектно без большого количества деталей.",
+        "uk": "Тобі близька елегантність із характером. Гармонія і продуманість класики дають основу, а драматичні лінії додають виразності. Образ може виглядати зібрано й ефектно без великої кількості деталей.",
+        "en": "You are close to elegance with character. The harmony and thoughtfulness of the classic give the base, and dramatic lines add presence. The look can be composed and striking without many details."
+      },
+      "code": {
+        "ru": "Точная посадка, чёткие плечи, длинные линии, качественные костюмные ткани, монохром, один сильный акцент.",
+        "uk": "Точна посадка, чіткі плечі, довгі лінії, якісні костюмні тканини, монохром, один сильний акцент.",
+        "en": "A precise fit, sharp shoulders, long lines, quality suiting, monochrome, one strong accent."
+      },
+      "advice": {
+        "ru": "Лаконичный костюм + скульптурная сумка или крупное украшение.",
+        "uk": "Лаконічний костюм + скульптурна сумка або велика прикраса.",
+        "en": "A clean suit + a sculptural bag or a large piece of jewellery."
+      }
+    },
+    "dramatic-gamine": {
+      "name": {
+        "ru": "Драматик + Гамин",
+        "uk": "Драматик + Гамін",
+        "en": "Dramatic + Gamine"
+      },
+      "motto": {
+        "ru": "Urban Rebel — городская бунтарка",
+        "uk": "Urban Rebel — міська бунтарка",
+        "en": "Urban Rebel"
+      },
+      "description": {
+        "ru": "Тебе близки выразительность и творческая игра. Драматическая графика сочетается с динамикой, неожиданными деталями и свободой комбинировать. Даже спокойный цвет может выглядеть смело благодаря необычному крою.",
+        "uk": "Тобі близькі виразність і творча гра. Драматична графіка поєднується з динамікою, несподіваними деталями й свободою комбінувати. Навіть спокійний колір може виглядати сміливо завдяки незвичному крою.",
+        "en": "You are close to presence and creative play. Dramatic graphics meet energy, unexpected details and the freedom to combine. Even a calm colour can look daring thanks to an unusual cut."
+      },
+      "code": {
+        "ru": "Асимметрия, контраст длин, графика, кожа, деним, акцентная обувь и аксессуары.",
+        "uk": "Асиметрія, контраст довжин, графіка, шкіра, денім, акцентне взуття й аксесуари.",
+        "en": "Asymmetry, contrasting lengths, graphics, leather, denim, statement shoes and accessories."
+      },
+      "advice": {
+        "ru": "Архитектурный укороченный жакет + асимметричная юбка + графичная обувь.",
+        "uk": "Архітектурний вкорочений жакет + асиметрична спідниця + графічне взуття.",
+        "en": "An architectural cropped jacket + an asymmetrical skirt + graphic shoes."
+      }
+    },
+    "dramatic-natural": {
+      "name": {
+        "ru": "Драматик + Натурал",
+        "uk": "Драматик + Натурал",
+        "en": "Dramatic + Natural"
+      },
+      "motto": {
+        "ru": "Wild Power — естественная сила",
+        "uk": "Wild Power — природна сила",
+        "en": "Wild Power"
+      },
+      "description": {
+        "ru": "Тебе близок выразительный, но свободный образ. Драматик добавляет масштаб и ясную линию, натурал — комфорт и фактурность. Твоя эстетика может быть расслабленной, сохраняя сильный визуальный характер.",
+        "uk": "Тобі близький виразний, але вільний образ. Драматик додає масштаб і ясну лінію, натурал — комфорт і фактурність. Твоя естетика може бути розслабленою, зберігаючи сильний візуальний характер.",
+        "en": "You are close to a look that is bold but free. The dramatic adds scale and a clear line, the natural adds comfort and texture. Your aesthetic can be relaxed and still keep a strong visual character."
+      },
+      "code": {
+        "ru": "Свободные архитектурные формы, широкие брюки, длинные пальто, фактурные ткани, крупные органичные аксессуары.",
+        "uk": "Вільні архітектурні форми, широкі штани, довгі пальта, фактурні тканини, великі органічні аксесуари.",
+        "en": "Loose architectural shapes, wide trousers, long coats, textured fabrics, large organic accessories."
+      },
+      "advice": {
+        "ru": "Свободное структурное пальто + мягкие брюки + акцентное украшение.",
+        "uk": "Вільне структурне пальто + м’які штани + акцентна прикраса.",
+        "en": "A loose structured coat + soft trousers + a statement piece of jewellery."
+      }
+    },
+    "romantic-classic": {
+      "name": {
+        "ru": "Романтик + Классик",
+        "uk": "Романтик + Класик",
+        "en": "Romantic + Classic"
+      },
+      "motto": {
+        "ru": "Refined Muse — утончённая муза",
+        "uk": "Refined Muse — витончена муза",
+        "en": "Refined Muse"
+      },
+      "description": {
+        "ru": "Тебе близка гармоничная чувственность. Элегантная основа позволяет мягким тканям и красивым деталям звучать особенно тонко. Ты можешь создавать романтичные образы без избыточной декоративности.",
+        "uk": "Тобі близька гармонійна чуттєвість. Елегантна основа дає м’яким тканинам і гарним деталям звучати особливо тонко. Ти можеш створювати романтичні образи без надмірної декоративності.",
+        "en": "You are close to harmonious sensuality. An elegant base lets soft fabrics and beautiful details come through with particular subtlety. You can create romantic looks without too much decoration."
+      },
+      "code": {
+        "ru": "Выверенные пропорции, мягкая посадка, шёлк, кашемир, плавные вырезы, деликатные украшения.",
+        "uk": "Вивірені пропорції, м’яка посадка, шовк, кашемір, плавні вирізи, делікатні прикраси.",
+        "en": "Precise proportions, a soft fit, silk, cashmere, smooth necklines, delicate jewellery."
+      },
+      "advice": {
+        "ru": "Брюки точного кроя + шёлковая блуза + изящная сумка.",
+        "uk": "Штани точного крою + шовкова блуза + витончена сумка.",
+        "en": "Precisely cut trousers + a silk blouse + a graceful bag."
+      }
+    },
+    "romantic-gamine": {
+      "name": {
+        "ru": "Романтик + Гамин",
+        "uk": "Романтик + Гамін",
+        "en": "Romantic + Gamine"
+      },
+      "motto": {
+        "ru": "Playful Muse — игривая муза",
+        "uk": "Playful Muse — грайлива муза",
+        "en": "Playful Muse"
+      },
+      "description": {
+        "ru": "Тебе близки эмоциональная красота и творческая лёгкость. Мягкие детали интересно сочетаются с графичными линиями, неожиданными акцентами и динамичными пропорциями.",
+        "uk": "Тобі близькі емоційна краса й творча легкість. М’які деталі цікаво поєднуються з графічними лініями, несподіваними акцентами й динамічними пропорціями.",
+        "en": "You are close to emotional beauty and creative lightness. Soft details combine in interesting ways with graphic lines, unexpected accents and dynamic proportions."
+      },
+      "code": {
+        "ru": "Пластичные ткани, интересные воротники, контраст фактур, асимметричные украшения, динамичные длины.",
+        "uk": "Пластичні тканини, цікаві коміри, контраст фактур, асиметричні прикраси, динамічні довжини.",
+        "en": "Fluid fabrics, interesting collars, contrasting textures, asymmetrical jewellery, dynamic lengths."
+      },
+      "advice": {
+        "ru": "Мягкая блуза с интересной деталью + короткий жакет + необычная обувь.",
+        "uk": "М’яка блуза з цікавою деталлю + короткий жакет + незвичне взуття.",
+        "en": "A soft blouse with an interesting detail + a short jacket + unusual shoes."
+      }
+    },
+    "romantic-natural": {
+      "name": {
+        "ru": "Романтик + Натурал",
+        "uk": "Романтик + Натурал",
+        "en": "Romantic + Natural"
+      },
+      "motto": {
+        "ru": "Free Muse — свободная муза",
+        "uk": "Free Muse — вільна муза",
+        "en": "Free Muse"
+      },
+      "description": {
+        "ru": "Тебе близка чувственность без ощущения скованности. Красота проявляется через движение ткани, органичные формы и тактильные материалы. Образ может быть романтичным, но оставаться простым и естественным.",
+        "uk": "Тобі близька чуттєвість без відчуття скутості. Краса проявляється через рух тканини, органічні форми й тактильні матеріали. Образ може бути романтичним, але залишатися простим і природним.",
+        "en": "You are close to sensuality that never feels constrained. Beauty shows through the movement of fabric, organic shapes and tactile materials. The look can be romantic and still stay simple and natural."
+      },
+      "code": {
+        "ru": "Струящиеся ткани, мягкий лён, хлопок, шёлк, естественные фактуры, органичные украшения.",
+        "uk": "Плинні тканини, м’який льон, бавовна, шовк, природні фактури, органічні прикраси.",
+        "en": "Flowing fabrics, soft linen, cotton, silk, natural textures, organic jewellery."
+      },
+      "advice": {
+        "ru": "Струящееся платье + мягкий кардиган + фактурная сумка.",
+        "uk": "Плинна сукня + м’який кардиган + фактурна сумка.",
+        "en": "A flowing dress + a soft cardigan + a textured bag."
+      }
+    },
+    "gamine-classic": {
+      "name": {
+        "ru": "Классик + Гамин",
+        "uk": "Класик + Гамін",
+        "en": "Classic + Gamine"
+      },
+      "motto": {
+        "ru": "Smart Chic — интеллектуальный шик",
+        "uk": "Smart Chic — інтелектуальний шик",
+        "en": "Smart Chic"
+      },
+      "description": {
+        "ru": "Тебе близка продуманная элегантность с неожиданной деталью. Классическая база создаёт порядок, а гамин привносит ритм, индивидуальность и свежесть. Ты можешь экспериментировать, сохраняя цельность образа.",
+        "uk": "Тобі близька продумана елегантність із несподіваною деталлю. Класична база створює порядок, а гамін додає ритм, індивідуальність і свіжість. Ти можеш експериментувати, зберігаючи цілісність образу.",
+        "en": "You are close to considered elegance with an unexpected detail. The classic base creates order, and the gamine brings rhythm, individuality and freshness. You can experiment and keep the look whole."
+      },
+      "code": {
+        "ru": "Лаконичные формы, графика, контраст длин, современное преппи, необычные аксессуары.",
+        "uk": "Лаконічні форми, графіка, контраст довжин, сучасне препі, незвичні аксесуари.",
+        "en": "Clean shapes, graphics, contrasting lengths, modern preppy, unusual accessories."
+      },
+      "advice": {
+        "ru": "Жакет точного кроя + полосатый топ + прямые брюки + акцентные лоферы.",
+        "uk": "Жакет точного крою + смугастий топ + прямі штани + акцентні лофери.",
+        "en": "A precisely cut jacket + a striped top + straight trousers + statement loafers."
+      }
+    },
+    "natural-classic": {
+      "name": {
+        "ru": "Классик + Натурал",
+        "uk": "Класик + Натурал",
+        "en": "Classic + Natural"
+      },
+      "motto": {
+        "ru": "Effortless Elegance — непринуждённая элегантность",
+        "uk": "Effortless Elegance — невимушена елегантність",
+        "en": "Effortless Elegance"
+      },
+      "description": {
+        "ru": "Тебе близка эстетика, в которой утончённость не требует лишних усилий. Гармония классики соединяется с комфортом натурала, создавая собранный, но свободный визуальный язык.",
+        "uk": "Тобі близька естетика, у якій витонченість не потребує зайвих зусиль. Гармонія класики поєднується з комфортом натурала, створюючи зібрану, але вільну візуальну мову.",
+        "en": "You are close to an aesthetic where refinement takes no extra effort. The harmony of the classic joins the comfort of the natural in a visual language that is composed but free."
+      },
+      "code": {
+        "ru": "Мягкий тейлоринг, качественные натуральные ткани, спокойная палитра, функциональные аксессуары.",
+        "uk": "М’який тейлоринг, якісні натуральні тканини, спокійна палітра, функціональні аксесуари.",
+        "en": "Soft tailoring, quality natural fabrics, a calm palette, practical accessories."
+      },
+      "advice": {
+        "ru": "Неструктурированный жакет + кашемировый топ + свободные брюки.",
+        "uk": "Неструктурований жакет + кашеміровий топ + вільні штани.",
+        "en": "An unstructured jacket + a cashmere top + loose trousers."
+      }
+    },
+    "gamine-natural": {
+      "name": {
+        "ru": "Гамин + Натурал",
+        "uk": "Гамін + Натурал",
+        "en": "Gamine + Natural"
+      },
+      "motto": {
+        "ru": "Creative Freedom — творческая свобода",
+        "uk": "Creative Freedom — творча свобода",
+        "en": "Creative Freedom"
+      },
+      "description": {
+        "ru": "Тебе близок комфорт, дополненный творческой игрой. Расслабленные силуэты становятся интереснее благодаря контрастам, необычной обуви, деталям и оригинальным сочетаниям фактур.",
+        "uk": "Тобі близький комфорт, доповнений творчою грою. Розслаблені силуети стають цікавішими завдяки контрастам, незвичному взуттю, деталям і оригінальним поєднанням фактур.",
+        "en": "You are close to comfort with a touch of creative play. Relaxed silhouettes become more interesting through contrasts, unusual shoes, details and original mixes of texture."
+      },
+      "code": {
+        "ru": "Свободные формы, многослойность, деним, мягкий трикотаж, графичные или цветовые акценты.",
+        "uk": "Вільні форми, багатошаровість, денім, м’який трикотаж, графічні або кольорові акценти.",
+        "en": "Loose shapes, layering, denim, soft knits, graphic or colour accents."
+      },
+      "advice": {
+        "ru": "Свободная рубашка + джинсы + оригинальная сумка или обувь.",
+        "uk": "Вільна сорочка + джинси + оригінальна сумка або взуття.",
+        "en": "A loose shirt + jeans + an original bag or shoes."
+      }
+    },
+    "multi": {
+      "name": {
+        "ru": "Многокомпонентный психотип",
+        "uk": "Багатокомпонентний психотип",
+        "en": "Multi-faceted type"
+      },
+      "motto": {
+        "ru": "",
+        "uk": "",
+        "en": ""
+      },
+      "description": {
+        "ru": "Твой визуальный язык объединяет несколько эстетических направлений. Это не ошибка теста. Тебе могут быть близки разные формы самовыражения в зависимости от ситуации, настроения и образа жизни. Ниже — описания всех типов, набравших столько же ответов, сколько лидер, или всего на один меньше.",
+        "uk": "Твоя візуальна мова об’єднує кілька естетичних напрямів. Це не помилка тесту. Тобі можуть бути близькі різні форми самовираження залежно від ситуації, настрою і способу життя. Нижче — описи всіх типів, які набрали стільки ж відповідей, скільки лідер, або лише на одну менше.",
+        "en": "Your visual language brings together several aesthetic directions. This isn't an error in the test. Different forms of self-expression may be close to you depending on the situation, your mood and the way you live. Below are the descriptions of every type that got as many answers as the leader, or just one fewer."
+      },
+      "code": {
+        "ru": "",
+        "uk": "",
+        "en": ""
+      },
+      "advice": {
+        "ru": "Первый шаг: выбери основную эстетику для конкретной ситуации, добавь характерную деталь второго направления и при желании фактуру или аксессуар третьего. На консультации мы уточним, какие сочетания ощущаются наиболее органично.\n\nНапример: если тебе близки натурал, драматик и классик, попробуй свободный архитектурный жакет, брюки точного кроя и одно выразительное украшение.",
+        "uk": "Перший крок: обери основну естетику для конкретної ситуації, додай характерну деталь другого напряму і за бажання фактуру чи аксесуар третього. На консультації ми уточнимо, які поєднання відчуваються найорганічнішими.\n\nНаприклад: якщо тобі близькі натурал, драматик і класик, спробуй вільний архітектурний жакет, штани точного крою й одну виразну прикрасу.",
+        "en": "First step: choose the main aesthetic for the situation, add a characteristic detail from the second direction and, if you like, a texture or accessory from the third. In a consultation we can work out which combinations feel most natural.\n\nFor example, if natural, dramatic and classic are all close to you, try a loose architectural jacket, precisely cut trousers and one bold piece of jewellery."
+      }
+    }
+  }
+}

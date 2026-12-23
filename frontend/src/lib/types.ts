@@ -131,7 +131,7 @@ export type TelegramStatus = {
 
 export type PaymentStatus = {
   paid: boolean;
-  product: { name: string; is_service: boolean } | null;
+  product: { name: string; is_service: boolean; opens_style_test: boolean } | null;
   /** Services: "WhatsApp +380 …", where the stylist will write */
   contact: string;
   has_access: boolean;
@@ -154,8 +154,38 @@ export type Account = {
     status_label: string;
     paid_at: string | null;
   }[];
+  /** `name` is empty for a staff preview */
+  style_tests: { id: number; name: string; done: boolean; result: string; answered: number; total: number }[];
   can_cancel: boolean;
   /** Staff accounts are removed by the owner in the admin */
   can_delete: boolean;
   telegram: TelegramStatus;
 };
+
+export type TestQuestion = {
+  id: number;
+  section: string;
+  text: string;
+  /** In an order of their own for every person; which type each one counts for is never sent */
+  options: { id: number; text: string }[];
+  /** The option chosen earlier */
+  answer: number | null;
+};
+
+export type TypeText = { key: string; name: string; motto: string; description: string; code: string; advice: string };
+
+export type StyleTestResult = TypeText & {
+  completed_at: string;
+  scores: { name: string; count: number; is_close: boolean }[];
+  total: number;
+  /** Three or more close types: the texts of each */
+  parts: TypeText[];
+  looks: LookCard[];
+  channel: { has_access: boolean; plan: Product | null; telegram: TelegramStatus };
+};
+
+/** `is_preview`: staff trying the test without buying it */
+export type StyleTestPage =
+  | { state: "none"; product: Product | null }
+  | { state: "open"; id: number; is_preview: boolean; questions: TestQuestion[] }
+  | { state: "done"; id: number; is_preview: boolean; result: StyleTestResult };

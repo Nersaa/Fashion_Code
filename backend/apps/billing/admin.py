@@ -19,7 +19,7 @@ class ProductAdmin(admin.ModelAdmin):
         }),
         ("Price", {"fields": (
             ("price", "currency", "price_from"), ("price_note_en", "price_note_ru", "price_note_uk"),
-            "access_days",
+            "access_days", "opens_style_test",
         ), "description": "mono charges this price. A plan with a price of 0 or “coming soon” can't be bought."}),
         ("Short description", {"fields": ("tagline_en", "tagline_ru", "tagline_uk")}),
         ("What's included", {"fields": (("features_en", "features_ru", "features_uk"),)}),

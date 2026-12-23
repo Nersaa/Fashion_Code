@@ -233,14 +233,20 @@
     "delete": "Delete account",
     "deleteTitle": "Delete your account?",
     "deleteAccess": "Your subscription and access end at once and the bot removes you from the channel. The paid period isn't refunded.",
-    "deleteData": "Your email, the Telegram link, contacts for the stylist and your link clicks are erased.",
+    "deleteData": "Your email, the Telegram link, contacts for the stylist, your test answers and result, and your link clicks are erased.",
     "deletePayments": "Payment records stay for 3 years without your name, as tax law requires.",
     "deleteFinal": "This can't be undone. You can come back by signing up again.",
     "deletePassword": "Enter your password to confirm",
     "deleteYes": "Delete for good",
     "deleteNo": "Cancel",
     "deletedTitle": "Account deleted",
-    "deletedText": "Your data has been erased. We've sent a confirmation to your email."
+    "deletedText": "Your data has been erased. We've sent a confirmation to your email.",
+    "testResult": "Your style type: {result}",
+    "testProgress": "{answered} of {total} answered",
+    "testPreview": "STYLE DNA test (team preview)",
+    "testOpen": "Open the result",
+    "testStart": "Take the test",
+    "testContinue": "Continue the test"
   },
   "checkout": {
     "allPlans": "All plans",
@@ -273,7 +279,9 @@
     "refresh": "Refresh",
     "goToAccount": "Go to account",
     "channelTitle": "The closed channel",
-    "willWriteTo": "The stylist will write to you within a day to arrange a time: {contact}."
+    "willWriteTo": "The stylist will write to you within a day to arrange a time: {contact}.",
+    "testText": "Your test is open. It takes 10–15 minutes, the answers are saved, and you can always find it in your account.",
+    "testButton": "Take the test"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -298,5 +306,37 @@
     "botButton": "Connect Telegram",
     "botOpen": "Open the bot",
     "botLinked": "Telegram linked: @{username}"
+  },
+  "styleTest": {
+    "title": "STYLE DNA 2027 test",
+    "lead": "{count, plural, one {# question} other {# questions}}, 10–15 minutes. Choose the answer that feels closest to you. There are no right or wrong answers.",
+    "saved": "Answers are saved as you go: you can close the page and continue later.",
+    "start": "Start the test",
+    "continue": "Continue from question {number}",
+    "toResult": "To the result",
+    "progress": "{number} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "allAnswered": "Every question answered",
+    "readyTitle": "Your result is ready to be counted",
+    "readyText": "It is counted once. After that the answers can't be changed, and the result stays in your account.",
+    "showResult": "Show my style type",
+    "yourType": "Your style type",
+    "scoresTitle": "How your {total} answers split",
+    "code": "Your visual code",
+    "advice": "Try this",
+    "note": "The result shows which style choices are closest to you right now. It doesn't limit what you wear or define your character. Try the recommendations on and adapt them to your proportions, colouring, way of life and preferences. STYLE DNA is the stylist's own questionnaire about style preferences and the look you want. It is not a psychological assessment and doesn't determine physical features without a visual analysis.",
+    "looksTitle": "Looks for your style type",
+    "looksLead": "The stylist marked these as suiting it.",
+    "looksLocked": "The blurred ones open in the closed channel.",
+    "channelTitle": "More looks for your style type",
+    "channelText": "In the closed Telegram channel the stylist explains the style types in more detail and puts together ready looks for them, with links to the pieces.",
+    "channelButton": "Open the channel for {price}",
+    "channelNote": "The subscription renews by itself; you can cancel it in your account.",
+    "channelMember": "You already have the subscription: look for edits by style type in the closed channel.",
+    "noneText": "The test opens after you buy it: 20 questions, then your style type, your visual code and looks that suit you.",
+    "noneButton": "See the test",
+    "preview": "This is a team preview: no purchase needed, and buyers don't see this bar.",
+    "restart": "Take it again"
   }
 }

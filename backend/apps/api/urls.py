@@ -19,6 +19,10 @@ urlpatterns = [
     path("account/", views.account, name="account"),
     path("account/cancel/", views.cancel, name="cancel"),
     path("account/delete/", views.account_delete, name="account_delete"),
+    path("style-test/", views.style_test, name="style_test"),
+    path("style-test/answer/", views.style_test_answer, name="style_test_answer"),
+    path("style-test/finish/", views.style_test_finish, name="style_test_finish"),
+    path("style-test/restart/", views.style_test_restart, name="style_test_restart"),
     path("telegram/link/", views.telegram_link, name="telegram_link"),
     # Accounts
     path("auth/csrf/", views.csrf, name="csrf"),

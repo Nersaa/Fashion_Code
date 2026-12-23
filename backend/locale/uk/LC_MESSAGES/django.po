@@ -24,69 +24,93 @@ msgstr "Новий пароль не може збігатися з поточн
 msgid "The new password must differ from the current one."
 msgstr "Новий пароль має відрізнятися від поточного."
 
-#: apps/api/views.py:93
+#: apps/api/views.py:399
+msgid "The result is already counted, the answers can't be changed."
+msgstr "Результат уже пораховано, відповіді змінити не можна."
+
+#: apps/api/views.py:400
+msgid "Answer every question first."
+msgstr "Спершу дайте відповідь на всі запитання."
+
+#: apps/api/views.py:401
+msgid "Choose one of the answers."
+msgstr "Оберіть одну з відповідей."
+
+#: apps/api/views.py:96
 msgid "Sign in to continue."
 msgstr "Увійдіть, щоб продовжити."
 
-#: apps/api/views.py:86
+#: apps/api/views.py:89
 #, python-format
 msgid "Too many attempts. Please try again in %(minutes)s min."
 msgstr "Забагато спроб. Спробуйте знову через %(minutes)s хв."
 
-#: apps/api/views.py:223 apps/telegram/menu.py:322
+#: apps/api/views.py:226 apps/telegram/menu.py:325
 msgid "Your subscription is already active. You can manage it in your account."
 msgstr "Підписка вже активна. Керувати нею можна в кабінеті."
 
-#: apps/api/views.py:226 apps/telegram/menu.py:325
+#: apps/api/views.py:230
+msgid "You already have a test waiting for you in your account. Take it first."
+msgstr "У вас уже є непройдений тест, він чекає в кабінеті. Спершу пройдіть його."
+
+#: apps/api/views.py:233 apps/telegram/menu.py:328
 msgid "Payments for this plan aren't available yet."
 msgstr "Оплата цього тарифу поки недоступна."
 
-#: apps/api/views.py:329
+#: apps/api/views.py:412
+msgid "This test isn't open for you."
+msgstr "Цей тест вам недоступний."
+
+#: apps/api/views.py:471
 msgid "A staff account is removed by the owner in the admin."
 msgstr "Акаунт працівника видаляє власник в адмінці."
 
-#: apps/api/views.py:345
+#: apps/api/views.py:487
 msgid "Your account has been deleted"
 msgstr "Ваш акаунт видалено"
 
-#: apps/api/views.py:361
+#: apps/api/views.py:503
 msgid "There is no subscription to cancel."
 msgstr "Немає підписки, яку можна скасувати."
 
-#: apps/api/views.py:380
+#: apps/api/views.py:522
 msgid "The Telegram bot isn't connected yet. Please try again later."
 msgstr "Telegram-бот ще не підключений. Спробуйте пізніше."
 
-#: apps/api/views.py:478
+#: apps/api/views.py:620
 msgid "This link was already used or has expired. Request a new one."
 msgstr "Посилання вже використано або воно застаріло. Запросіть нове."
 
-#: apps/api/views.py:235 apps/telegram/menu.py:355
+#: apps/api/views.py:242 apps/telegram/menu.py:358
 msgid "Payments aren't available yet. Please try again later."
 msgstr "Оплата поки недоступна. Спробуйте пізніше."
 
-#: apps/api/views.py:238 apps/telegram/menu.py:358
+#: apps/api/views.py:245 apps/telegram/menu.py:361
 msgid "Couldn't open the payment page. Please try again later."
 msgstr "Не вдалося відкрити сторінку оплати. Спробуйте пізніше."
 
-#: apps/api/views.py:341
+#: apps/api/views.py:442
+msgid "The stylist can open the test again for you."
+msgstr "Відкрити тест знову може стилістка."
+
+#: apps/api/views.py:483
 msgid "Couldn't delete the account right now. Please try again in a few minutes."
 msgstr "Не вдалося видалити акаунт просто зараз. Спробуйте за кілька хвилин."
 
-#: apps/api/views.py:346
+#: apps/api/views.py:488
 #, python-format
 msgid "Your account on %(site)s and its personal data have been deleted. Payment records are kept for 3 years without your name, as tax law requires. If it wasn't you, reply to this email."
 msgstr "Ваш акаунт на сайті %(site)s і його персональні дані видалено. Відомості про оплати зберігаються 3 роки без вашого імені — цього вимагає податковий закон. Якщо це були не ви, дайте відповідь на цей лист."
 
-#: apps/api/views.py:367
+#: apps/api/views.py:509
 msgid "Couldn't cancel the subscription. Please try again later or write to us."
 msgstr "Не вдалося скасувати підписку. Спробуйте пізніше або напишіть нам."
 
-#: apps/api/views.py:385
+#: apps/api/views.py:527
 msgid "Telegram isn't answering right now. Please try again in a few minutes."
 msgstr "Telegram зараз не відповідає. Спробуйте за кілька хвилин."
 
-#: apps/api/views.py:335
+#: apps/api/views.py:477
 msgid "The password isn't right."
 msgstr "Неправильний пароль."
 
@@ -118,27 +142,27 @@ msgstr "Оберіть, як стилістці з вами зв’язатис�
 msgid "Enter your username or phone number."
 msgstr "Введіть ім’я користувача або номер телефону."
 
-#: apps/billing/models.py:189
+#: apps/billing/models.py:193
 msgid "Awaiting payment"
 msgstr "Очікує на оплату"
 
-#: apps/billing/models.py:190
+#: apps/billing/models.py:194
 msgid "Paid"
 msgstr "Оплачено"
 
-#: apps/billing/models.py:191
+#: apps/billing/models.py:195
 msgid "Payment failed"
 msgstr "Помилка оплати"
 
-#: apps/billing/models.py:192
+#: apps/billing/models.py:196
 msgid "Cancelled"
 msgstr "Скасовано"
 
-#: apps/billing/models.py:193
+#: apps/billing/models.py:197
 msgid "Refunded"
 msgstr "Повернено"
 
-#: apps/billing/receipts.py:54
+#: apps/billing/receipts.py:56
 #, python-format
 msgid "Payment confirmation: %(product)s"
 msgstr "Підтвердження оплати: %(product)s"
@@ -168,16 +192,16 @@ msgstr "Дата: %(date)s"
 msgid "Order: %(order)s"
 msgstr "Замовлення: %(order)s"
 
-#: apps/billing/receipts.py:48
+#: apps/billing/receipts.py:50
 msgid "What you agreed to before paying:"
 msgstr "З чим ви погодилися перед оплатою:"
 
-#: apps/billing/receipts.py:51
+#: apps/billing/receipts.py:53
 #, python-format
 msgid "Public offer: %(url)s"
 msgstr "Публічна оферта: %(url)s"
 
-#: apps/billing/receipts.py:52
+#: apps/billing/receipts.py:54
 #, python-format
 msgid "Refund rules and how to cancel: %(url)s"
 msgstr "Правила повернення і як відмовитися: %(url)s"
@@ -192,45 +216,66 @@ msgstr "Стилістка напише вам: %(contact)s"
 msgid "The subscription renews every month. You can cancel it at any time in your account: %(url)s"
 msgstr "Підписка продовжується щомісяця. Скасувати її можна будь-коли в особистому кабінеті: %(url)s"
 
-#: apps/lookbooks/models.py:36
+#: apps/billing/receipts.py:48
+#, python-format
+msgid "Your test is open: %(url)s"
+msgstr "Ваш тест відкрито: %(url)s"
+
+#: apps/lookbooks/models.py:43
 msgid "Draft"
 msgstr "Чернетка"
 
-#: apps/lookbooks/models.py:37
+#: apps/lookbooks/models.py:44
 msgid "In review"
 msgstr "На модерації"
 
-#: apps/lookbooks/models.py:38
+#: apps/lookbooks/models.py:45
 msgid "Published"
 msgstr "Опубліковано"
 
-#: apps/lookbooks/models.py:39
+#: apps/lookbooks/models.py:46
 msgid "Rejected"
 msgstr "Відхилено"
 
-#: apps/lookbooks/models.py:42
+#: apps/lookbooks/models.py:49
 msgid "Free"
 msgstr "Безкоштовно"
 
-#: apps/lookbooks/models.py:46
+#: apps/lookbooks/models.py:53
 msgid "All-season"
 msgstr "Всесезонний"
 
-#: apps/lookbooks/models.py:47
+#: apps/lookbooks/models.py:54
 msgid "Winter"
 msgstr "Зима"
 
-#: apps/lookbooks/models.py:48
+#: apps/lookbooks/models.py:55
 msgid "Spring"
 msgstr "Весна"
 
-#: apps/lookbooks/models.py:49
+#: apps/lookbooks/models.py:56
 msgid "Summer"
 msgstr "Літо"
 
-#: apps/lookbooks/models.py:50
+#: apps/lookbooks/models.py:57
 msgid "Autumn"
 msgstr "Осінь"
+
+#: apps/quiz/models.py:13
+msgid "My style identity"
+msgstr "Моя стилістична ідентичність"
+
+#: apps/quiz/models.py:14
+msgid "My real habits"
+msgstr "Мої реальні звички"
+
+#: apps/quiz/models.py:15
+msgid "My visual language"
+msgstr "Моя візуальна мова"
+
+#: apps/quiz/models.py:16
+msgid "The version of me I want"
+msgstr "Моя бажана версія"
 
 #: apps/telegram/menu.py:113
 #, python-format
@@ -265,11 +310,11 @@ msgstr "Особиста робота зі стилістом"
 msgid "One-off services"
 msgstr "Разові послуги"
 
-#: apps/telegram/menu.py:251
+#: apps/telegram/menu.py:254
 msgid "Plans on the site"
 msgstr "Тарифи на сайті"
 
-#: apps/telegram/menu.py:102 apps/telegram/menu.py:454
+#: apps/telegram/menu.py:102 apps/telegram/menu.py:457
 msgid "Menu"
 msgstr "Меню"
 
@@ -278,15 +323,15 @@ msgstr "Меню"
 msgid "Hi! I'm the bot of %(name)s. Here you can see the plans and services, pay for them and find the site. After you subscribe, I let you into the closed channel."
 msgstr "Привіт! Я бот %(name)s. Тут можна переглянути тарифи й послуги, оплатити їх і знайти сайт. Після оформлення підписки я впущу вас до закритого каналу."
 
-#: apps/telegram/menu.py:131 apps/telegram/menu.py:164 apps/telegram/menu.py:455
+#: apps/telegram/menu.py:131 apps/telegram/menu.py:164 apps/telegram/menu.py:458
 msgid "My subscription"
 msgstr "Моя підписка"
 
-#: apps/telegram/menu.py:131 apps/telegram/menu.py:287 apps/telegram/menu.py:145
+#: apps/telegram/menu.py:131 apps/telegram/menu.py:290 apps/telegram/menu.py:145
 msgid "Plans and services"
 msgstr "Тарифи та послуги"
 
-#: apps/telegram/menu.py:132 apps/telegram/menu.py:457
+#: apps/telegram/menu.py:132 apps/telegram/menu.py:460
 msgid "Site and contacts"
 msgstr "Сайт і контакти"
 
@@ -325,44 +370,44 @@ msgstr "Оформити підписку"
 msgid "Payments, card, cancellation"
 msgstr "Оплата, картка, скасування"
 
-#: apps/telegram/menu.py:245
-msgid "Digital products (style tests and guides) are coming soon."
-msgstr "Цифрові продукти (тести стилю та гайди) скоро з'являться."
+#: apps/telegram/menu.py:246
+msgid "Style tests and guides are sold on the site."
+msgstr "Тести стилю і гіди продаються на сайті."
 
-#: apps/telegram/menu.py:247
+#: apps/telegram/menu.py:250
 msgid "Choose a section to see what's included and pay right here."
 msgstr "Оберіть розділ: там описано, що входить, і можна оплатити просто тут."
 
-#: apps/telegram/menu.py:249
+#: apps/telegram/menu.py:252
 msgid "Nothing is on sale right now."
 msgstr "Зараз нічого не продається."
 
-#: apps/telegram/menu.py:266
+#: apps/telegram/menu.py:269
 msgid "Nothing is on sale in this section right now."
 msgstr "У цьому розділі зараз нічого немає."
 
-#: apps/telegram/menu.py:278
+#: apps/telegram/menu.py:281
 msgid "What's included:"
 msgstr "Що входить:"
 
-#: apps/telegram/menu.py:287
+#: apps/telegram/menu.py:290
 msgid "Back"
 msgstr "Назад"
 
-#: apps/telegram/menu.py:315
+#: apps/telegram/menu.py:318
 msgid "To pay right here, link this Telegram to your account on the site: sign in, open your account and press the Telegram button. Or pay on the site."
 msgstr "Щоб оплатити просто тут, прив'яжіть цей Telegram до акаунта на сайті: увійдіть, відкрийте особистий кабінет і натисніть кнопку Telegram. Або оплатіть на сайті."
 
-#: apps/telegram/menu.py:319 apps/telegram/menu.py:320
+#: apps/telegram/menu.py:322 apps/telegram/menu.py:323
 msgid "Pay on the site"
 msgstr "Оплатити на сайті"
 
-#: apps/telegram/menu.py:380
+#: apps/telegram/menu.py:383
 #, python-format
 msgid "Site: %(url)s"
 msgstr "Сайт: %(url)s"
 
-#: apps/telegram/menu.py:385
+#: apps/telegram/menu.py:388
 msgid "Open the site"
 msgstr "Відкрити сайт"
 
@@ -393,16 +438,20 @@ msgstr "Ви в каналі."
 msgid "You haven't joined the channel yet."
 msgstr "Ви ще не вступили в канал."
 
-#: apps/telegram/menu.py:360
+#: apps/telegram/menu.py:248
+msgid "Digital products (style tests and guides) are coming soon."
+msgstr "Цифрові продукти (тести стилю та гайди) скоро з'являться."
+
+#: apps/telegram/menu.py:363
 msgid "The payment page is ready. Pay by card on the secure monobank page; after paying you come back here."
 msgstr "Сторінка оплати готова. Оплатіть карткою на захищеній сторінці monobank, після оплати ви повернетеся сюди."
 
-#: apps/telegram/menu.py:384 apps/telegram/orders.py:82
+#: apps/telegram/menu.py:387 apps/telegram/orders.py:82
 #, python-format
 msgid "Email: %(email)s"
 msgstr "Email: %(email)s"
 
-#: apps/telegram/menu.py:398
+#: apps/telegram/menu.py:401
 msgid "You're already in the channel."
 msgstr "Ви вже в каналі."
 
@@ -410,21 +459,21 @@ msgstr "Ви вже в каналі."
 msgid "Open my account"
 msgstr "Відкрити мій акаунт"
 
-#: apps/telegram/menu.py:331
+#: apps/telegram/menu.py:334
 msgid "By pressing the button below you confirm this."
 msgstr "Натискаючи кнопку нижче, ви це підтверджуєте."
 
-#: apps/telegram/menu.py:363
+#: apps/telegram/menu.py:366
 #, python-format
 msgid "Pay %(price)s"
 msgstr "Оплатити %(price)s"
 
-#: apps/telegram/menu.py:328
+#: apps/telegram/menu.py:331
 #, python-format
 msgid "Write to the stylist: @%(stylist)s"
 msgstr "Напишіть стилісту: @%(stylist)s"
 
-#: apps/telegram/menu.py:332
+#: apps/telegram/menu.py:335
 #, python-format
 msgid "I accept, pay %(price)s"
 msgstr "Приймаю, оплатити %(price)s"

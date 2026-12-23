@@ -26,6 +26,13 @@ class LookbookQuerySet(models.QuerySet):
     def locked(self):
         return self.exclude(tier=Lookbook.Tier.FREE)
 
+    def for_types(self, types):
+        """Looks marked as suiting at least one of these style types."""
+        suits = models.Q(pk__in=[])
+        for style_type in types:
+            suits |= models.Q(style_types__contains=style_type)
+        return self.filter(suits)
+
     def with_counts(self):
         # annotate() switches off Meta.ordering, so the order is set explicitly
         return self.annotate(items_count=models.Count("items")).order_by("-published_at", "-created_at")
@@ -67,6 +74,10 @@ class Lookbook(models.Model):
         "who sees it", max_length=10, choices=Tier.choices, default=Tier.FREE,
         help_text="Free looks are open on the site with every link. Smart looks show up blurred, "
                   "as a teaser of the closed Telegram channel.",
+    )
+    style_types = models.CharField(
+        "suits the types", max_length=60, blank=True,  # "romantic,classic"
+        help_text="Shown to people whose style test came out as one of these types.",
     )
     status = models.CharField("status", max_length=10, choices=Status.choices, default=Status.DRAFT, db_index=True)
     rejection_reason = models.TextField("rejection reason", blank=True)

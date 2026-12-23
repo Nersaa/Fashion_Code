@@ -33,8 +33,10 @@ def export_data(user) -> dict:
     """Everything the site keeps about this person, as plain data (`manage.py export_account <email>`)."""
     from apps.billing.models import Order, Payment, Subscription
     from apps.lookbooks.models import ItemClick
+    from apps.quiz.models import Attempt, Question
     from apps.telegram.models import TelegramMember
 
+    questions = {str(q.pk): q for q in Question.objects.prefetch_related("options")}
     orders = Order.objects.filter(user=user).select_related("product").order_by("created_at")
     subs = Subscription.objects.filter(user=user).select_related("product").order_by("created_at")
     order_ids = [o.order_id for o in orders] + [s.order_id for s in subs]
@@ -90,6 +92,19 @@ def export_data(user) -> dict:
             "joined_channel": _iso(member.joined_at),
             "left_channel": _iso(member.removed_at),
         },
+        "style_tests": [
+            {
+                "answers": [
+                    {"question": questions[key].text,
+                     "answer": next((o.text for o in questions[key].options.all() if o.type == chosen), chosen)}
+                    for key, chosen in a.answers.items() if key in questions
+                ],
+                "result": a.get_result_display(),
+                "opened": _iso(a.created_at),
+                "finished": _iso(a.completed_at),
+            }
+            for a in Attempt.objects.filter(user=user)
+        ],
         "link_clicks": [
             {"piece": c.item.title, "look": c.item.lookbook.title, "when": _iso(c.created_at)} for c in clicks
         ],
@@ -103,6 +118,7 @@ def delete_account(user) -> None:
     from apps.billing.models import Order, Subscription
     from apps.billing.services import MonoError, MonoNotConfigured, cancel_subscription
     from apps.lookbooks.models import ItemClick
+    from apps.quiz.models import Attempt
     from apps.telegram.bot import TelegramError, channel_configured
     from apps.telegram.models import TelegramMember
     from apps.telegram.services import remove_member
@@ -125,6 +141,7 @@ def delete_account(user) -> None:
     with transaction.atomic():
         ItemClick.objects.filter(user=user).update(user=None)
         TelegramMember.objects.filter(user=user).delete()
+        Attempt.objects.filter(user=user).delete()
         Order.objects.filter(user=user).update(contact="", contact_method="")
         try:
             from django_otp.plugins.otp_totp.models import TOTPDevice

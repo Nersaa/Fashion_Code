@@ -155,8 +155,31 @@ PRODUCTS = [
             "Повний розбір архетипу: відео, гайд, рекомендації",
         ),
     ),
+    # The stylist's test STYLE DNA 2027 (apps/quiz). To sell it: set the price and untick "coming soon"
     dict(
-        slug="appearance-type", kind=K.DIGITAL, price=19, coming_soon=True, position=22,
+        slug="style-dna-test", kind=K.DIGITAL, price=19, coming_soon=True, position=22, opens_style_test=True,
+        name=tr("STYLE DNA 2027 test", "Тест STYLE DNA 2027", "Тест STYLE DNA 2027"),
+        tagline=tr(
+            "20 questions and your style type: visual code, what to try, looks that suit it",
+            "20 вопросов и ваш психотип: визуальный код, что попробовать, подходящие образы",
+            "20 запитань і ваш психотип: візуальний код, що спробувати, образи, які пасують",
+        ),
+        features=lines(
+            ("20 questions, 10–15 minutes, you can stop and come back",
+             "20 вопросов, 10–15 минут, можно прерваться и вернуться",
+             "20 запитань, 10–15 хвилин, можна перерватися і повернутися"),
+            ("One of 5 types, a mix of two or several at once",
+             "Один из 5 психотипов, сочетание двух или сразу несколько",
+             "Один із 5 психотипів, поєднання двох або одразу кілька"),
+            ("Your visual code: lines, fabrics, accessories",
+             "Ваш визуальный код: линии, ткани, аксессуары",
+             "Ваш візуальний код: лінії, тканини, аксесуари"),
+            ("The result stays in your account", "Результат остаётся в кабинете", "Результат залишається в кабінеті"),
+            ("One purchase is one test", "Одна покупка — одно прохождение", "Одна покупка — одне проходження"),
+        ),
+    ),
+    dict(
+        slug="appearance-type", kind=K.DIGITAL, price=19, coming_soon=True, position=23,
         name=tr("Appearance type test", "Тест на типаж внешности", "Тест на типаж зовнішності"),
         tagline=tr(
             "Your type, the cuts and colours that suit it",
@@ -165,7 +188,7 @@ PRODUCTS = [
         ),
     ),
     dict(
-        slug="smart-wardrobe", kind=K.DIGITAL, price=39, coming_soon=True, position=23,
+        slug="smart-wardrobe", kind=K.DIGITAL, price=39, coming_soon=True, position=24,
         name=tr("SMART WARDROBE", "SMART WARDROBE", "SMART WARDROBE"),
         tagline=tr(
             "A capsule wardrobe for your archetype and a shopping checklist",
@@ -174,7 +197,7 @@ PRODUCTS = [
         ),
     ),
     dict(
-        slug="seasonal-code", kind=K.DIGITAL, price=25, coming_soon=True, position=24,
+        slug="seasonal-code", kind=K.DIGITAL, price=25, coming_soon=True, position=25,
         name=tr("SEASONAL FASHION CODE", "SEASONAL FASHION CODE", "SEASONAL FASHION CODE"),
         tagline=tr(
             "A seasonal guide built on your results",
@@ -183,7 +206,7 @@ PRODUCTS = [
         ),
     ),
     dict(
-        slug="style-dna", kind=K.DIGITAL, price=59, coming_soon=True, position=25,
+        slug="style-dna", kind=K.DIGITAL, price=59, coming_soon=True, position=26,
         name=tr("STYLE DNA PASSPORT", "STYLE DNA PASSPORT", "STYLE DNA PASSPORT"),
         tagline=tr(
             "All your results in one personal style passport",
@@ -192,6 +215,19 @@ PRODUCTS = [
         ),
     ),
 ]
+
+# Which style types the demo looks suit: they show up under the test's result
+STYLE_TYPES = {
+    "wardrobe-basics": "natural,classic",
+    "office-not-boring": "dramatic,classic",
+    "weekend-in-the-city": "gamine,natural",
+    "winter-layers": "gamine,natural",
+    "date-night": "romantic,dramatic",
+    "summer-linen": "romantic,natural",
+    "ukrainian-brands-autumn": "romantic,classic",
+    "black-friday": "dramatic,gamine",
+    "luxury-edit-evening": "romantic,dramatic,classic",
+}
 
 SHOPS = {
     "Zara": "https://www.zara.com/",
@@ -541,11 +577,13 @@ class Command(BaseCommand):
 
     def _look(self, index, data, status):
         slug, tier, season, title, description, items = data
+        types = STYLE_TYPES.get(slug, "")
         if Lookbook.objects.filter(slug=slug).exists():
+            Lookbook.objects.filter(slug=slug, style_types="").update(style_types=types)
             self.stdout.write(f"= look {slug}")
             return
         lb = Lookbook(
-            slug=slug, tier=tier, season=season, status=status,
+            slug=slug, tier=tier, season=season, status=status, style_types=types,
             **_translated("title", title), **_translated("description", description),
         )
         lb.cover.save(f"{slug}.jpg", make_cover(index, f"Look {index + 1:02d}"), save=False)

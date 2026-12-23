@@ -364,6 +364,56 @@ p { margin: 0 0 14px; }
   .legal__list--indent, .legal__basis--indent { margin-left: 2.6em; }
 }
 
+/* --- Style test ------------------------------------------------------------- */
+.quiz { padding-top: clamp(32px, 5vw, 64px); }
+.quiz__top { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--mute); }
+.quiz__count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quiz__line { height: 2px; background: var(--line); margin: 12px 0 clamp(28px, 4vw, 44px); }
+.quiz__line span { display: block; height: 100%; background: var(--copper); transition: width .3s; }
+.quiz__title { font: 500 clamp(24px, 3.2vw, 34px)/1.25 var(--serif); margin: 0 0 24px; text-wrap: balance; }
+.quiz__title:focus { outline: none; }
+.quiz__options { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.quiz__option { width: 100%; min-height: 56px; padding: 14px 20px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.quiz__option:hover { border-color: var(--copper); }
+.quiz__option[aria-pressed="true"] { border-color: var(--copper); background: var(--tint); box-shadow: inset 3px 0 0 var(--copper); }
+.quiz__option:disabled { cursor: progress; }
+.quiz__nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; }
+
+.verdict { background: var(--espresso); color: var(--cream); padding: clamp(48px, 7vw, 88px) 0; }
+.verdict__grid { display: grid; gap: 40px; align-items: end; }
+@media (min-width: 900px) { .verdict__grid { grid-template-columns: 1.5fr 1fr; gap: 80px; } }
+.verdict__label { font: 400 15px/1.4 var(--sans); color: var(--sand); margin: 0 0 12px; }
+.verdict__name { font: 500 clamp(34px, 5.4vw, 64px)/1.08 var(--serif); margin: 0; overflow-wrap: break-word; }
+.verdict .slogan { margin: 14px 0 20px; }
+.verdict__text { color: var(--on-dark); font-size: 17px; max-width: 58ch; margin: 20px 0 0; }
+.verdict__note { max-width: 72ch; margin: clamp(40px, 5vw, 64px) 0 0; }
+.scores { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.scores li { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; color: var(--on-dark); }
+.scores li.is-close { color: var(--cream); font-weight: 600; }
+.scores__count { font-variant-numeric: tabular-nums; }
+.scores__bar { grid-column: 1 / -1; height: 3px; background: var(--line-dark); }
+.scores__bar span { display: block; height: 100%; background: var(--mute-2); }
+.scores .is-close .scores__bar span { background: var(--sand); }
+
+.wear { display: grid; gap: 28px; }
+@media (min-width: 800px) { .wear { grid-template-columns: 1fr 1fr; gap: 64px; } .wear--single { grid-template-columns: minmax(0, 68ch); } }
+.wear p { max-width: 58ch; }
+.wear p:last-child { margin-bottom: 0; }
+.wear__title { font: 600 15px/1.4 var(--sans); color: var(--copper); margin: 0 0 10px; }
+.wear .wear__formula { font: 500 clamp(19px, 2vw, 23px)/1.4 var(--serif); }
+.type-part { border-top: 1px solid var(--line); margin-top: clamp(40px, 5vw, 64px); padding-top: clamp(32px, 4vw, 48px); }
+.type-part__motto { font: italic 400 19px/1.4 var(--serif); color: var(--copper); }
+.type-part .lead { margin-bottom: 28px; }
+
+.channel-offer { margin: 0; align-items: flex-start; }
+.looks + .channel-offer { margin-top: clamp(36px, 5vw, 56px); }
+.channel-offer__text { color: var(--on-dark); font-size: 17px; max-width: 60ch; margin: 14px 0 24px; }
+.channel-offer__note { font-size: 14px; color: var(--mute-2); }
+
+.preview-bar { background: var(--tint); border-bottom: 1px solid var(--line); font-size: 14px; }
+.preview-bar__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding-top: 12px; padding-bottom: 12px; }
+.preview-bar p { margin: 0; }
+
 /* --- Footer ---------------------------------------------------------------- */
 .footer { background: var(--espresso); color: var(--on-dark); padding: 64px 0 28px; font-size: 15px; }
 .footer__grid { display: grid; gap: 36px; }

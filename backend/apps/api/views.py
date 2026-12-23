@@ -20,6 +20,7 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework.decorators import api_view, authentication_classes
 from rest_framework.response import Response
@@ -41,6 +42,8 @@ from apps.core import ratelimit
 from apps.core.frontend import current_language, frontend_url
 from apps.lookbooks.models import Lookbook
 from apps.pages.models import Profile, Screenshot
+from apps.quiz import scoring, services as quiz
+from apps.quiz.models import Result
 from apps.telegram.bot import TelegramError, bot_configured
 from apps.telegram.services import link_url, status_for
 
@@ -222,6 +225,10 @@ def checkout(request, slug):
         return _detail(
             _("Your subscription is already active. You can manage it in your account."), 409, code="already_subscribed"
         )
+    if item.opens_style_test and quiz.has_unfinished(request.user):
+        return _detail(
+            _("You already have a test waiting for you in your account. Take it first."), 409, code="test_waiting"
+        )
     if not item.is_purchasable:
         return _detail(_("Payments for this plan aren't available yet."), 409, code="not_purchasable")
     wait = ratelimit.wait_seconds((ratelimit.CHECKOUT_ACCOUNT, request.user.pk))
@@ -256,7 +263,11 @@ def payment_status(request):
     paid = (order and order.status == Order.Status.PAID) or (sub and sub.status == Subscription.Status.ACTIVE)
     return Response({
         "paid": bool(paid),
-        "product": {"name": order.product.name, "is_service": order.product.is_service} if order else None,
+        "product": {
+            "name": order.product.name,
+            "is_service": order.product.is_service,
+            "opens_style_test": order.product.opens_style_test,
+        } if order else None,
         "contact": order.contact_display if order else "",
         "has_access": has_premium_access(request.user),
         "access_until": access_until(request.user),
@@ -297,11 +308,142 @@ def account(request):
             }
             for order in orders
         ],
+        "style_tests": _style_tests(user),
         "can_cancel": any(sub.is_active and not sub.cancel_at_period_end for sub in subscriptions),
         # Staff accounts are removed by the owner in the admin, so nobody locks the admin by mistake
         "can_delete": not user.is_staff,
         "telegram": status_for(user),
     })
+
+
+# --- the style test ----------------------------------------------------------------
+
+def _style_tests(user):
+    """The account page's list: what is left to take and the results so far."""
+    total = len(quiz.questions())
+    names = {text.key: text.name for text in Result.objects.all()}
+    return [
+        {
+            "id": attempt.pk,
+            "name": attempt.order.product.name if attempt.order else "",
+            "done": attempt.is_done,
+            "result": names.get(attempt.result, ""),
+            "answered": min(len(attempt.answers), total),
+            "total": total,
+        }
+        for attempt in quiz.attempts_for(user).select_related("order__product")
+    ]
+
+
+def _result_text(text):
+    return {
+        "key": text.key, "name": text.name, "motto": text.motto,
+        "description": text.description, "code": text.code, "advice": text.advice,
+    }
+
+
+def _test_result(attempt, user):
+    texts = {text.key: text for text in Result.objects.all()}
+    close = scoring.close_types(attempt.scores)
+    looks = Lookbook.objects.published().for_types(close).with_counts()[:3]
+    plan = Product.objects.filter(is_active=True, kind=Product.Kind.SUBSCRIPTION).first()
+    return {
+        **_result_text(texts[attempt.result]),
+        "completed_at": attempt.completed_at,
+        "scores": [
+            {"name": texts[t].name, "count": attempt.scores.get(t, 0), "is_close": t in close}
+            for t in sorted(scoring.TYPES, key=lambda t: -attempt.scores.get(t, 0))
+        ],
+        "total": sum(attempt.scores.values()),
+        # Three or more types: the person reads the description of each
+        "parts": [_result_text(texts[t]) for t in close] if attempt.result == scoring.MULTI else [],
+        "looks": LookCardSerializer(looks, many=True).data,
+        # What comes next: the closed channel. Staff see the offer the way a buyer without a subscription does
+        "channel": {
+            "has_access": has_premium_access(user) and not user.is_staff,
+            "plan": ProductSerializer(plan).data if plan else None,
+            "telegram": status_for(user),
+        },
+    }
+
+
+@api_view(["GET"])
+def style_test(request):
+    """The test page: "none" (nothing bought), "open" (questions) or "done" (the result).
+    The result's texts and what each answer counts for stay here until the test is finished."""
+    if not request.user.is_authenticated:
+        return _sign_in_first()
+    asked = request.GET.get("id", "")
+    attempt = quiz.current_attempt(request.user, int(asked) if asked.isdecimal() and len(asked) < 10 else None)
+    if attempt is None:
+        product = Product.objects.filter(is_active=True, opens_style_test=True).first()
+        return Response({"state": "none", "product": ProductSerializer(product).data if product else None})
+    head = {"id": attempt.pk, "is_preview": attempt.order_id is None and request.user.is_staff}
+    if attempt.is_done:
+        return Response({**head, "state": "done", "result": _test_result(attempt, request.user)})
+    questions = []
+    for question in quiz.questions():
+        options = quiz.shuffled(attempt, question)
+        chosen = attempt.answers.get(str(question.pk))
+        questions.append({
+            "id": question.pk,
+            "section": question.get_section_display(),
+            "text": question.text,
+            "options": [{"id": option.pk, "text": option.text} for option in options],
+            "answer": next((option.pk for option in options if option.type == chosen), None),
+        })
+    return Response({**head, "state": "open", "questions": questions})
+
+
+TEST_ERRORS = {
+    "done": gettext_lazy("The result is already counted, the answers can't be changed."),
+    "unanswered": gettext_lazy("Answer every question first."),
+    "unknown_answer": gettext_lazy("Choose one of the answers."),
+}
+
+
+def _change_test(request, change):
+    """Finds the person's own attempt from the request and applies `change` to it."""
+    if not request.user.is_authenticated:
+        return _sign_in_first()
+    pk = request.data.get("id")
+    attempt = quiz.current_attempt(request.user, pk) if isinstance(pk, int) else None
+    if attempt is None:
+        return _detail(_("This test isn't open for you."), 404)
+    try:
+        return change(attempt)
+    except quiz.TestError as error:
+        return _detail(TEST_ERRORS[error.code], 409 if error.code == "done" else 400, code=error.code)
+
+
+@api_view(["POST"])
+def style_test_answer(request):
+    def change(attempt):
+        quiz.save_answer(attempt, request.data.get("question"), request.data.get("option"))
+        return Response({"saved": True})
+
+    return _change_test(request, change)
+
+
+@api_view(["POST"])
+def style_test_finish(request):
+    def change(attempt):
+        quiz.finish(attempt)
+        return Response({"done": True})
+
+    return _change_test(request, change)
+
+
+@api_view(["POST"])
+def style_test_restart(request):
+    """Only for a staff preview. A buyer's test is opened again by the stylist, in the admin."""
+    def change(attempt):
+        if attempt.order_id is not None or not request.user.is_staff:
+            return _detail(_("The stylist can open the test again for you."), 403)
+        quiz.reopen(attempt)
+        return Response({"restarted": True})
+
+    return _change_test(request, change)
 
 
 @api_view(["GET"])

@@ -15,6 +15,8 @@ from django.db.models import Count, Sum
 from django.urls import reverse
 from django.utils.html import format_html
 
+from apps.quiz.scoring import StyleType
+
 from .models import ItemClick, Lookbook, LookItem
 
 Status = Lookbook.Status
@@ -50,10 +52,21 @@ class LookbookAdminForm(forms.ModelForm):
         initial=True,
         help_text="Untick to save as a draft that is not visible on the site.",
     )
+    style_types = forms.MultipleChoiceField(
+        label="Suits the types", choices=StyleType.choices, required=False, widget=forms.CheckboxSelectMultiple,
+        help_text="The look is shown under the result to people whose style test came out as one of these types.",
+    )
 
     class Meta:
         model = Lookbook
         fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["style_types"] = [t for t in self.instance.style_types.split(",") if t]
+
+    def clean_style_types(self):
+        return ",".join(self.cleaned_data["style_types"])
 
 
 @admin.register(Lookbook)
@@ -99,7 +112,7 @@ class LookbookAdmin(admin.ModelAdmin):
     def get_fieldsets(self, request, obj=None):
         content = (None, {"fields": (
             ("title_en", "title_ru", "title_uk"),
-            "slug", "cover", ("tier", "season"),
+            "slug", "cover", ("tier", "season"), "style_types",
         )})
         description = ("Description", {
             "fields": ("description_en", "description_ru", "description_uk"),

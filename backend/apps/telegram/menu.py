@@ -216,7 +216,7 @@ SECTIONS = {
 
 
 def _on_sale():
-    """What the bot offers: digital products aren't sold yet, nor anything coming soon."""
+    """What the bot offers: digital products are sold on the site, where they open."""
     return Product.objects.filter(is_active=True, coming_soon=False).exclude(kind=Product.Kind.DIGITAL)
 
 
@@ -241,7 +241,10 @@ def show_plans(chat_id, member, lang):
         lines += [f"• {esc(p.name)}: {esc(price_text(p))}" for p in items]
         lines.append("")
         rows.append([_button(title(), _open_section(key, items))])
-    if Product.objects.filter(is_active=True, kind=Product.Kind.DIGITAL).exists():
+    digital = Product.objects.filter(is_active=True, kind=Product.Kind.DIGITAL)
+    if any(p.is_purchasable for p in digital):
+        lines += [esc(_("Style tests and guides are sold on the site.")), ""]
+    elif digital:
         lines += [esc(_("Digital products (style tests and guides) are coming soon.")), ""]
     if rows:
         lines.append(esc(_("Choose a section to see what's included and pay right here.")))

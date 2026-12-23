@@ -65,6 +65,18 @@ export default async function AccountPage() {
           </div>
         ) : null}
 
+        {account.style_tests.map((test) => (
+          <div className="patch" key={test.id}>
+            <p className="patch__title">{test.done ? t("testResult", { result: test.result }) : test.name || t("testPreview")}</p>
+            <p>{test.done ? test.name : t("testProgress", { answered: test.answered, total: test.total })}</p>
+            <div className="actions">
+              <Link className="btn btn--sm" href={{ pathname: "/style-test/", query: { id: test.id } }}>
+                {test.done ? t("testOpen") : test.answered ? t("testContinue") : t("testStart")}
+              </Link>
+            </div>
+          </div>
+        ))}
+
         {account.subscriptions.length ? (
           <>
             <h2 className="h3">{t("subscription")}</h2>

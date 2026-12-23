@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.lookbooks",
+    "apps.quiz",
     "apps.billing",
     "apps.pages",
     "apps.telegram",
