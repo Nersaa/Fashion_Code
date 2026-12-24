@@ -9,10 +9,11 @@ The bot's own menu: what a member can find out in Telegram without opening the s
 
 Paying from the bot: the card shows what is included and the terms. A member whose Telegram
 is linked to a site account presses "I accept, pay", and the bot gives a link to mono's
-payment page for that account, the same as the site does. mono sends the buyer back to
-/telegram/paid/ (views.py), which checks the payment and carries on in the chat. Telegram's
-own payments aren't used: digital goods there must be paid in Stars, and payments would
-split between two providers.
+payment page for that account, the same as the site does. Services first ask which Telegram the
+stylist should write to: this one or the last one given with one press, or another one typed into
+the chat. mono sends the buyer back to /telegram/paid/ (views.py), which checks the payment and
+carries on in the chat. Telegram's own payments aren't used: digital goods there must be paid in
+Stars, and payments would split between two providers.
 
 Screens open from the commands that `register_commands()` puts into Telegram's menu button
 and from inline buttons (callback_query); a button press redraws the message it belongs to.
@@ -20,14 +21,17 @@ and from inline buttons (callback_query); a button press redraws the message it 
 import contextvars
 import html
 import logging
+from functools import partial
 
 from django.conf import settings
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.utils import formats, timezone, translation
 from django.utils.translation import gettext as _
 
 from apps.billing.access import access_until, has_premium_access
-from apps.billing.forms import CONSENT_LINK, consent_markup
-from apps.billing.models import Order, Product, Subscription
+from apps.billing.forms import CONSENT_LINK, clean_contact, consent_label, consent_markup
+from apps.billing.models import ContactMethod, Order, Product, Subscription
 from apps.core.frontend import frontend_url
 from apps.core.i18n import LANGUAGE_CODES
 from apps.pages.models import Profile
@@ -39,6 +43,7 @@ log = logging.getLogger(__name__)
 
 COMMANDS = ("menu", "status", "plans", "site")
 SYMBOLS = {"EUR": "€", "USD": "$", "UAH": "₴", "PLN": "zł"}
+CONTACT_WAIT = 24 * 3600  # how long the bot waits for a typed contact, in seconds
 
 # The message whose button was pressed: screens redraw it instead of sending a new one
 _pressed = contextvars.ContextVar("pressed_message", default=None)
@@ -332,27 +337,128 @@ def show_product(chat_id, member, lang, slug):
     else:
         lines.append(_consent_html(product, lang))
         lines.append(esc(_("By pressing the button below you confirm this.")))
-        rows.append([_button(_("I accept, pay %(price)s") % {"price": price_text(product)}, f"pay:{product.slug}")])
+        accept = _("I accept, continue") if product.is_service \
+            else _("I accept, pay %(price)s") % {"price": price_text(product)}
+        rows.append([_button(accept, f"pay:{product.slug}")])
     rows += _back_rows(product)
     _send(chat_id, lines, rows)
 
 
-def start_payment(chat_id, member, lang, slug):
-    """The buyer accepted the terms on the card: mono's payment page for their site account."""
-    from apps.billing.forms import consent_label
-    from apps.billing.services import MonoError, MonoNotConfigured, create_checkout
-
+def _payable(chat_id, member, lang, slug):
+    """The plan this member can pay for now; otherwise shows its card, which says why not."""
     product = _on_sale().filter(slug=slug).first()
     if product is None or _why_not(product, member):
-        show_product(chat_id, member, lang, slug)  # the card says why
+        show_product(chat_id, member, lang, slug)
+        return None
+    return product
+
+
+def accept_terms(chat_id, member, lang, slug):
+    """The buyer accepted the terms on the card. For a service the bot asks for a contact before the payment."""
+    product = _payable(chat_id, member, lang, slug)
+    if product is None:
         return
-    # Bought in Telegram: the stylist writes to this Telegram (without a username the report links it by id)
-    contact = {"contact_method": "telegram", "contact": f"@{member.username}"} if product.is_service and member.username else {}
+    if product.is_service:
+        choose_contact(chat_id, member, lang, product)
+    else:
+        open_payment(chat_id, member, lang, product)
+
+
+def _ready_contacts(member) -> dict:
+    """What takes one press: this Telegram (if it has a username) and the last other one given."""
+    ready = {}
+    given = Order.objects.filter(user=member.user, contact_method=ContactMethod.TELEGRAM).exclude(contact="")
+    if member.username:
+        ready["mine"] = f"@{member.username}"
+        given = given.exclude(contact__iexact=ready["mine"])
+    last = given.order_by("-created_at").first()
+    if last:
+        ready["last"] = last.contact
+    return ready
+
+
+def _waiting_key(telegram_id) -> str:
+    """Cache key of the service (its slug) whose buyer the bot expects to type a contact."""
+    return f"telegram_contact:{telegram_id}"
+
+
+def choose_contact(chat_id, member, lang, product):
+    """Where should the stylist write? Only Telegram here, the buyer is already in it; the site offers WhatsApp too."""
+    ready = _ready_contacts(member)
+    if not ready:
+        ask_contact(chat_id, member, lang, product.slug)
+        return
+    cache.set(_waiting_key(member.telegram_id), product.slug, CONTACT_WAIT)  # typed right away is fine too
+    lines = [
+        f"<b>{esc(product.name)}</b>", esc(price_text(product)), "",
+        "<b>" + esc(_("How should the stylist reach you?")) + "</b>",
+        esc(_("After payment the stylist writes to you to arrange the details.")),
+    ]
+    rows = [[_button(f"Telegram {contact}", f"{key}:{product.slug}")] for key, contact in ready.items()]
+    rows.append([_button(_("Another Telegram"), f"another:{product.slug}")])
+    rows.append([_button("« " + _("Back"), f"product:{product.slug}"), *_menu_row()])
+    _send(chat_id, lines, rows)
+
+
+def use_contact(chat_id, member, lang, slug, key):
+    """One of the ready contacts was pressed."""
+    product = _payable(chat_id, member, lang, slug)
+    if product is None:
+        return
+    contact = _ready_contacts(member).get(key)
+    if contact:
+        open_payment(chat_id, member, lang, product, contact)
+    else:  # an old button: the username was removed since
+        choose_contact(chat_id, member, lang, product)
+
+
+def ask_contact(chat_id, member, lang, slug, error=None):
+    """Asks to type a Telegram; the next message in this chat is taken as the answer (handle_message)."""
+    product = _payable(chat_id, member, lang, slug)
+    if product is None:
+        return
+    cache.set(_waiting_key(member.telegram_id), slug, CONTACT_WAIT)
+    lines = [
+        *([esc(error), ""] if error else []),
+        "<b>" + esc(_("How should the stylist reach you?")) + "</b>",
+        # <code>: otherwise Telegram turns the example into a link to a stranger's profile
+        esc(_(
+            "Write your Telegram here: a username, like %(name)s, or a phone number with the country code, "
+            "like %(phone)s."
+        )) % {"name": "<code>@anna_style</code>", "phone": "<code>+380 67 123 45 67</code>"},
+    ]
+    back = "pay" if _ready_contacts(member) else "product"  # nothing to choose from: back to the card
+    _send(chat_id, lines, [[_button("« " + _("Back"), f"{back}:{slug}"), *_menu_row()]])
+
+
+def read_contact(chat_id, member, lang, slug, text):
+    """The contact the buyer typed, checked by the same rules as on the site."""
+    product = _payable(chat_id, member, lang, slug)
+    if product is None:
+        return
+    try:
+        contact = clean_contact(ContactMethod.TELEGRAM, text)
+    except ValidationError as exc:
+        error = {
+            # The site's texts for these two point at its own form
+            "phone_country": _("The number must start with + and the country code."),
+            "username": _("This doesn't look like a username or a phone number."),
+        }.get(exc.code, exc.message)
+        ask_contact(chat_id, member, lang, slug, error)
+        return
+    open_payment(chat_id, member, lang, product, contact)
+
+
+def open_payment(chat_id, member, lang, product, contact=""):
+    """mono's payment page for the member's site account. `contact`: the Telegram given for a service."""
+    from apps.billing.services import MonoError, MonoNotConfigured, create_checkout
+
     try:
         with translation.override(lang):  # the plan's name in the member's language
             url = create_checkout(
                 member.user, product, source="telegram", consent=consent_label(product),
-                result_url=settings.SITE_URL + "/telegram/paid/?order={order_id}", **contact,
+                result_url=settings.SITE_URL + "/telegram/paid/?order={order_id}",
+                contact_method=ContactMethod.TELEGRAM if contact else "", contact=contact,
             )
     except MonoNotConfigured:
         error = _("Payments aren't available yet. Please try again later.")
@@ -360,11 +466,15 @@ def start_payment(chat_id, member, lang, slug):
         log.exception("mono refused a payment page for %s", product)
         error = _("Couldn't open the payment page. Please try again later.")
     else:
-        lines = _card_lines(product) + ["", esc(_(
+        lines = _card_lines(product)
+        rows = [[{"text": _("Pay %(price)s") % {"price": price_text(product)}, "url": url}]]
+        if contact:
+            lines += ["", esc(_("The stylist will write to you: %(contact)s") % {"contact": f"Telegram {contact}"})]
+            rows.append([_button(_("Change the contact"), f"pay:{product.slug}")])
+        lines += ["", esc(_(
             "The payment page is ready. Pay by card on the secure monobank page; after paying you come back here."
         ))]
-        rows = [[{"text": _("Pay %(price)s") % {"price": price_text(product)}, "url": url}]] + _back_rows(product)
-        _send(chat_id, lines, rows)
+        _send(chat_id, lines, rows + _back_rows(product))
         return
     _send(chat_id, _card_lines(product) + ["", esc(error)], _back_rows(product))
 
@@ -408,22 +518,44 @@ SCREENS = {
     "linked": show_linked,
 }
 # Buttons that carry a value: "product:smart" opens the card of the plan with that slug
-ACTIONS = {"section": show_section, "product": show_product, "pay": start_payment}
+ACTIONS = {
+    "section": show_section, "product": show_product, "pay": accept_terms,
+    "mine": partial(use_contact, key="mine"), "last": partial(use_contact, key="last"), "another": ask_contact,
+}
 
 
 # --- entry points ------------------------------------------------------------------------
 
-def open_screen(name, chat_id, sender, value=None):
-    """Shows a screen to the person who asked, in the language of their site account or app."""
+def _show(screen, chat_id, sender, *args):
+    """Calls a screen for the person who asked, in the language of their site account or app."""
     from .services import _language
 
+    cache.delete(_waiting_key(sender["id"]))  # they moved on: the next message isn't a contact any more
     member = TelegramMember.objects.select_related("user").filter(telegram_id=sender["id"]).first()
+    username = sender.get("username") or ""
+    if member and member.username != username:  # changed since linking: the stylist needs the current one
+        member.username = username
+        member.save(update_fields=["username"])
     lang = _language(member, sender)
     with translation.override(lang):
-        if value is None:
-            SCREENS[name](chat_id, member, lang)
-        else:
-            ACTIONS[name](chat_id, member, lang, value)
+        screen(chat_id, member, lang, *args)
+
+
+def open_screen(name, chat_id, sender, value=None):
+    if value is None:
+        _show(SCREENS[name], chat_id, sender)
+    else:
+        _show(ACTIONS[name], chat_id, sender, value)
+
+
+def handle_message(message):
+    """A private message that isn't a command: the contact, if the bot has just asked for one."""
+    slug = cache.get(_waiting_key(message["from"]["id"]))
+    if not slug:
+        return
+    card = message.get("contact")  # sent as a contact card; Telegram may leave out the plus
+    text = "+" + card["phone_number"].lstrip("+") if card else message.get("text") or ""
+    _show(read_contact, message["chat"]["id"], message["from"], slug, text)
 
 
 def handle_callback(query):

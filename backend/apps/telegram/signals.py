@@ -61,11 +61,12 @@ def service_paid(sender, order, **kwargs):
         try:
             notify_paid(paid)
         except TelegramError:
-            # The order is in the admin and in the email to the owner either way
+            # The order is in the admin and in the email to the owner either way, with the contact if there is one
             log.exception("Could not tell the stylist about order #%s", order_id)
-            return
+            if not paid.contact:
+                return
         member = TelegramMember.objects.filter(user_id=paid.user_id, telegram_id__isnull=False).first()
         if member:
-            tell_buyer(member)
+            tell_buyer(member, paid)
 
     transaction.on_commit(send)

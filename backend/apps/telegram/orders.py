@@ -2,8 +2,9 @@
 The stylist hears about paid services in Telegram.
 
   1. A service is paid -> notify_paid(): the bot posts the order to TELEGRAM_ORDERS_CHAT_ID
-     (the stylist's own chat with the bot, or a private group with the bot in it). If the
-     buyer's Telegram is already linked to their site account, the post carries it.
+     (the stylist's own chat with the bot, or a private group with the bot in it) with the contact
+     the buyer gave before paying. If the buyer's Telegram is already linked to their site account,
+     the post carries it too.
   2. Otherwise the payment page offers "Contact the stylist in Telegram". It is the same
      /start link as for the channel; once the bot knows the buyer's Telegram, share_contact()
      posts it to the stylist.
@@ -40,13 +41,14 @@ def has_paid_service(user) -> bool:
     return paid_services(user).exists()
 
 
-def _handle(member) -> str:
-    """How the stylist finds the buyer in Telegram, as HTML."""
+def _handle(member, asked_to_write=True) -> str:
+    """How the stylist finds the buyer in Telegram, as HTML. `asked_to_write`: without a username
+    the bot asked them to write first (services.tell_buyer)."""
     if member.username:
         return f"@{html.escape(member.username)}"
     # No username: a mention still opens the profile from this chat
     return f'<a href="tg://user?id={member.telegram_id}">{html.escape(_("profile"))}</a> ' + html.escape(
-        _("(no username, they were asked to write first)") if settings.TELEGRAM_STYLIST_USERNAME
+        _("(no username, they were asked to write first)") if settings.TELEGRAM_STYLIST_USERNAME and asked_to_write
         else _("(no username)")
     )
 
@@ -81,7 +83,7 @@ def notify_paid(order):
             *([_contact_line(order)] if order.contact else []),
             html.escape(_("Email: %(email)s") % {"email": order.user.email}),
             html.escape(_("Telegram:")) + " " + (
-                _handle(member) if member else html.escape(
+                _handle(member, asked_to_write=not order.contact) if member else html.escape(
                     _("not linked yet. I'll send it here as soon as the client presses the button on the site.")
                 )
             ),

@@ -173,11 +173,17 @@ def cleanup() -> int:
     return removed
 
 
-def tell_buyer(member):
-    """Tells the buyer of a service that the stylist has their order and their Telegram."""
+def tell_buyer(member, order=None):
+    """Tells the buyer of a service where the stylist will write: to the contact given with the
+    `order` that was just paid, or else to this Telegram."""
     lang = _language(member)
     stylist = settings.TELEGRAM_STYLIST_USERNAME.lstrip("@")
     with translation.override(lang):
+        if order and order.contact:
+            _reply(member.telegram_id, _(
+                "Payment received, thank you! The stylist has your order and will write to you soon: %(contact)s"
+            ) % {"contact": order.contact_display})
+            return
         text = _("The stylist has your order and your Telegram and will write to you there soon.")
         button = None
         if stylist and not member.username:
@@ -196,6 +202,8 @@ def after_bot_payment(record) -> bool:
     Returns False if this payment was handled already."""
     if not cache.add(f"telegram_paid:{record.order_id}", 1, 7 * 24 * 3600):
         return False  # the return page was opened again
+    if record.product and not record.product.grants_access:
+        return True  # a service has nothing to do with the channel, even if the buyer is a subscriber
     member = TelegramMember.objects.select_related("user").filter(
         user_id=record.user_id, telegram_id__isnull=False
     ).first()
@@ -224,6 +232,8 @@ def handle_update(update: dict):
                 handle_start(message)
             elif private and command.lstrip("/") in menu.COMMANDS:
                 menu.open_screen(command.lstrip("/"), message["chat"]["id"], message["from"])
+            elif private:
+                menu.handle_message(message)
         elif "callback_query" in update:
             menu.handle_callback(update["callback_query"])
         elif "chat_join_request" in update:

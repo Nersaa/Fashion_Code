@@ -107,9 +107,9 @@ Each look has a tier:
 | Email sign-up, sign-in, password reset, account page | `backend/apps/accounts/`, `backend/apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `backend/apps/core/` |
 | Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
-| Buying a service asks where the stylist should write (Telegram or WhatsApp, a username or a phone number with its country); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx`, `frontend/src/lib/phone.ts` |
+| Buying a service asks where the stylist should write (Telegram or WhatsApp on the site, Telegram in the bot; a username or a phone number with its country); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx`, `frontend/src/lib/phone.ts`, `backend/apps/telegram/menu.py` |
 | Deleting an account: members do it themselves with their password: subscription and access end, the bot removes them from the channel, personal data is erased, payment records stay 3 years without the email. `manage.py delete_account <email>` does the same for a request by email; `manage.py export_account <email>` prints a copy of a person's data when they ask for one; `manage.py cleanup_data` (daily) applies the privacy policy's terms | `backend/apps/accounts/privacy.py`, `frontend/src/components/DeleteAccount.tsx` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, deleting accounts, the data cleanup, alerts, the job schedule, the style test (202) | `backend/apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, deleting accounts, the data cleanup, alerts, the job schedule, the style test (214) | `backend/apps/*/tests.py` |
 
 ## Design
 
@@ -303,7 +303,7 @@ subscription webhooks (the docs don't show it; the site only reads `subscription
 mono for the rest), which needs a public address.
 
 After a paid personal styling or one-off service the stylist gets a Telegram message with the
-buyer's Telegram ([Paid services in Telegram](#paid-services-in-telegram)), the owner gets an email
+contact the buyer gave ([Paid services in Telegram](#paid-services-in-telegram)), the owner gets an email
 (`ADMIN_EMAILS`), and the success page offers `BOOKING_URL` if it is set.
 
 ### Ending someone's subscription
@@ -379,6 +379,14 @@ which checks the payment with mono and sends them back to the bot. For the subsc
 sends the link to the channel at once; services are reported as below. A Telegram that isn't linked
 yet gets a link to the plan's page on the site.
 
+For personal styling and one-off services the bot first asks which Telegram the stylist should write
+to (WhatsApp is offered only on the site: in the bot the buyer is already in Telegram). This one (its
+current @username) and the last one given take one press; another one is typed into the chat: a
+username or a phone number with the country code. There is no payment page without a contact, and
+after paying the buyer hears where the stylist will write. While the bot waits for the answer, the
+question is kept in the cache, so on a server `CACHE_URL` must be one that all workers share (see
+Security).
+
 Any signed-in account can link its Telegram: without a purchase the account page shows
 **Connect Telegram**, and after the same one-time `/start` link the bot offers the plans to pay
 right there. The channel invite still needs active access.
@@ -389,8 +397,8 @@ payments would split between two providers.
 ### Paid services in Telegram
 
 1. A personal styling or one-off service is paid. The bot posts to `TELEGRAM_ORDERS_CHAT_ID`:
-   order number, service, amount, email, a link to the order in the admin and the buyer's Telegram
-   if their account is already linked.
+   order number, service, amount, the contact given before paying, email, a link to the order in the
+   admin and the buyer's Telegram if their account is already linked.
 2. Otherwise the success page (and the account) shows "Contact the stylist in Telegram". It is the
    same one-time `/start` link as for the channel. When the buyer opens it, the bot posts their
    @username to the stylist and tells the buyer the stylist will write to them. The username comes

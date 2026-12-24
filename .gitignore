@@ -8,6 +8,4 @@ private_media/
 staticfiles/
 .idea/
 .vscode/
-
-# Local tool settings, not part of the project
-.claude/
+.DS_Store

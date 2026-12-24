@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -9,6 +10,7 @@ from apps.billing.models import Order, Product, Subscription
 from apps.billing.monobank import MonoError
 from apps.billing.tests import FakeMono, charge
 
+from .bot import TelegramError
 from .models import CODE_LIFETIME, TelegramMember
 from .services import cleanup, handle_update
 
@@ -239,7 +241,7 @@ class ChannelAccessTests(TestCase):
         self.assertNotIn("sendMessage", [method for method, _ in self.tg.calls[sent:]])
 
     def test_unknown_buttons_are_ignored(self):
-        for data in ("section:nope", "pay:", "product", "nonsense:1"):
+        for data in ("section:nope", "pay:", "product", "another:", "nonsense:1"):
             self._press(data, telegram_id=999)
         self.assertEqual(self.tg.messages(), [])
 
@@ -282,17 +284,6 @@ class ChannelAccessTests(TestCase):
         self.assertEqual((body["amount"], body["interval"]), (900, "1m"))
         self.assertEqual(body["redirectUrl"], f"https://site.example.com/telegram/paid/?order={sub.order_id}")
         self.assertEqual(self.tg.calls[-1][0], "editMessageText")
-
-    def test_a_service_bought_in_the_bot_keeps_the_buyers_telegram(self):
-        Product.objects.create(name_en="Wardrobe audit", slug="audit", kind=Product.Kind.SERVICE, price=49)
-        member = self._linked(in_channel=False)
-        member.username = "buyer_tg"
-        member.save()
-        mono = FakeMono()
-        with override_settings(MONOBANK_TOKEN="test-token"), mock.patch("apps.billing.monobank.request", mono):
-            self._press("pay:audit")
-        order = Order.objects.get(user=self.user)
-        self.assertEqual((order.contact_method, order.contact), ("telegram", "@buyer_tg"))
 
     def test_paying_from_the_bot_when_mono_refuses(self):
         self._linked(in_channel=False)
@@ -641,6 +632,228 @@ class ServiceOrderTests(TestCase):
             "chat": {"id": -100555, "type": "supergroup"}, "text": "/chatid@lab_bot", "from": {"id": 1},
         }})
         self.assertIn("-100555", self._to(-100555)[0]["text"])
+
+
+@override_settings(
+    TELEGRAM_BOT_TOKEN="test-token", TELEGRAM_CHAT_ID=CHAT, TELEGRAM_BOT_USERNAME="lab_bot",
+    TELEGRAM_ORDERS_CHAT_ID=ORDERS, TELEGRAM_ORDERS_LANGUAGE="ru", TELEGRAM_STYLIST_USERNAME="anna_stylist",
+    MONOBANK_TOKEN="test-token", SITE_URL="https://site.example.com",
+)
+class ServiceInTheBotTests(TestCase):
+    """A service bought in the bot: before the payment it asks where the stylist should write."""
+
+    def setUp(self):
+        cache.clear()  # the question the bot is waiting for an answer to
+        self.tg = FakeTelegram()
+        for target in ("apps.telegram.bot.call", "apps.telegram.services.call", "apps.telegram.menu.call"):
+            patcher = mock.patch(target, self.tg)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.mono = FakeMono()
+        patcher = mock.patch("apps.billing.monobank.request", self.mono)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.service = Product.objects.create(
+            name_en="Wardrobe audit", slug="audit", kind=Product.Kind.SERVICE, price=49
+        )
+        self.user = User.objects.create_user("buyer@example.com", "pass-12345-x")
+        self.member = TelegramMember.objects.create(
+            user=self.user, telegram_id=TG_ID, username="buyer_tg", linked_at=timezone.now(), language="en"
+        )
+        self.sender = {"id": TG_ID, "username": "buyer_tg", "language_code": "ru"}
+
+    # --- helpers
+
+    def _press(self, action):
+        handle_update({"update_id": 30, "callback_query": {
+            "id": "cb1", "data": action, "from": self.sender,
+            "message": {"chat": {"id": TG_ID, "type": "private"}, "message_id": 5},
+        }})
+        return self.tg.messages()[-1]
+
+    def _write(self, text=None, **message):
+        """The buyer writes into the chat; returns the bot's answer (None = it said nothing)."""
+        before = len(self.tg.messages())
+        handle_update({"update_id": 31, "message": {
+            "chat": {"id": TG_ID, "type": "private"}, "from": self.sender, "text": text, **message,
+        }})
+        return self.tg.messages()[-1] if len(self.tg.messages()) > before else None
+
+    @staticmethod
+    def _buttons(message):
+        """{what the button does: its label}"""
+        rows = message["reply_markup"]["inline_keyboard"]
+        return {b.get("callback_data") or b["url"]: b["text"] for row in rows for b in row}
+
+    def _contacts(self):
+        return list(Order.objects.order_by("pk").values_list("contact_method", "contact"))
+
+    def _pay(self):
+        """Pays the last order and comes back to the bot from mono's page."""
+        order = Order.objects.latest("pk")
+        self.mono.invoices[order.payment_id] = {
+            "invoiceId": order.payment_id, "status": "success", "amount": 4900, "ccy": 978,
+        }
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.get(f"/telegram/paid/?order={order.order_id}")
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.PAID)
+
+    def _to(self, chat_id):
+        return [m["text"] for m in self.tg.messages() if str(m["chat_id"]) == str(chat_id)]
+
+    # --- the question
+
+    def test_no_payment_page_without_a_contact(self):
+        for kind in Product.SERVICE_KINDS:
+            with self.subTest(kind=kind):
+                Product.objects.filter(pk=self.service.pk).update(kind=kind)
+                self.assertEqual(self._buttons(self._press("product:audit"))["pay:audit"], "I accept, continue")
+                question = self._press("pay:audit")
+                self.assertIn("How should the stylist reach you?", question["text"])
+                self.assertEqual(self._buttons(question), {
+                    "mine:audit": "Telegram @buyer_tg", "another:audit": "Another Telegram",
+                    "product:audit": "« Back", "menu": "« Menu",
+                })
+        self.assertEqual((self._contacts(), self.mono.calls), ([], []))
+
+    def test_this_telegram_takes_one_press(self):
+        page = self._press("mine:audit")
+        order = Order.objects.get(user=self.user)
+        self.assertEqual((order.contact_method, order.contact), ("telegram", "@buyer_tg"))
+        self.assertIn("ask to start right after payment", order.consent)
+        self.assertIn("The stylist will write to you: Telegram @buyer_tg", page["text"])
+        buttons = self._buttons(page)
+        self.assertEqual(buttons[f"https://pay.mbnk.biz/{order.payment_id}"], "Pay 49 €")
+        self.assertEqual(buttons["pay:audit"], "Change the contact")  # the question again
+
+    def test_another_telegram_is_typed_into_the_chat(self):
+        cases = [
+            ("another:audit", "sister_tg", "@sister_tg"),
+            ("another:audit", "0048 512 345 678", "+48 512 345 678"),
+            ("pay:audit", " +380671234567 ", "+380671234567"),  # right under the question, without a button
+        ]
+        for question, text, contact in cases:
+            with self.subTest(question=question, text=text):
+                self._press(question)
+                page = self._write(text)
+                self.assertEqual(self._contacts()[-1], ("telegram", contact))
+                self.assertIn(f"The stylist will write to you: Telegram {contact}", page["text"])
+                self.assertTrue([url for url in self._buttons(page) if url.startswith("https://pay.mbnk.biz/")])
+                self.assertIsNone(self._write("thanks!"))  # answered: the chat isn't read any more
+        self.assertEqual(len(self._contacts()), len(cases))
+
+    def test_a_contact_card_is_read_too(self):
+        self._press("another:audit")
+        self._write(contact={"phone_number": "380671234567", "first_name": "Buyer"})
+        self.assertEqual(self._contacts(), [("telegram", "+380671234567")])
+
+    def test_a_mistake_is_explained_and_asked_again(self):
+        self._press("another:audit")
+        for text, error in [
+            ("067 123 45 67", "must start with +"),  # which country?
+            ("+380 67 123 45", "a digit is missing"),
+            ("call me", "doesn't look like"),
+            (None, "doesn't look like"),  # a photo or a sticker
+        ]:
+            with self.subTest(text=text):
+                answer = self._write(text)
+                self.assertIn(error, answer["text"])
+                self.assertIn("<code>@anna_style</code>", answer["text"])
+                self.assertNotIn("“Phone number”", answer["text"])  # that button is on the site
+        self.assertEqual(self._contacts(), [])
+        self._write("+380 67 123 45 67")
+        self.assertEqual(self._contacts(), [("telegram", "+380 67 123 45 67")])
+
+    def test_moving_on_stops_the_waiting(self):
+        for question in ("pay:audit", "another:audit"):
+            for leave in (lambda: self._press("product:audit"), lambda: self._write("/plans")):
+                self._press(question)
+                leave()
+                self.assertIsNone(self._write("+380 67 123 45 67"))
+        self.assertEqual(self._contacts(), [])
+
+    def test_the_last_telegram_is_offered(self):
+        for number, (method, contact) in enumerate([("telegram", "+380 671234567"), ("whatsapp", "+48 512345678")]):
+            Order.objects.create(
+                user=self.user, product=self.service, order_id=f"ord_{number}", contact_method=method, contact=contact
+            )
+        question = self._press("pay:audit")
+        self.assertEqual(self._buttons(question)["last:audit"], "Telegram +380 671234567")
+        self.assertNotIn("WhatsApp", str(question))  # given on the site: in the bot it's only Telegram
+        self._press("last:audit")
+        self.assertEqual(self._contacts()[-1], ("telegram", "+380 671234567"))
+        # Still offered after this Telegram was picked once, and this Telegram isn't offered twice
+        self._press("mine:audit")
+        buttons = self._buttons(self._press("pay:audit"))
+        self.assertEqual((buttons["mine:audit"], buttons["last:audit"]), ("Telegram @buyer_tg", "Telegram +380 671234567"))
+
+    def test_without_a_username_the_contact_is_typed_at_once(self):
+        del self.sender["username"]
+        for action in ("pay:audit", "mine:audit"):  # "mine" is an old button: the username was removed since
+            question = self._press(action)
+            self.assertIn("Write your Telegram here", question["text"])
+            self.assertEqual(self._buttons(question), {"product:audit": "« Back", "menu": "« Menu"})
+        self.assertEqual(self._contacts(), [])
+        self._write("+380 67 123 45 67")
+        self.assertEqual(self._contacts(), [("telegram", "+380 67 123 45 67")])
+
+    def test_the_username_is_the_current_one(self):
+        self.sender["username"] = "new_name"  # changed after the account was linked
+        self._press("mine:audit")
+        self.assertEqual(self._contacts(), [("telegram", "@new_name")])
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.username, "new_name")
+
+    def test_a_service_taken_off_sale_meanwhile(self):
+        self._press("another:audit")
+        Product.objects.filter(pk=self.service.pk).update(is_active=False)
+        self.assertIn("Nothing is on sale", self._write("+380 67 123 45 67")["text"])
+        self.assertIn("Nothing is on sale", self._press("mine:audit")["text"])
+        self.assertEqual(self._contacts(), [])
+
+    # --- after the payment
+
+    def test_a_subscriber_hears_about_the_service_not_the_channel(self):
+        smart = Product.objects.create(name_en="Smart", slug="smart", kind=Product.Kind.SUBSCRIPTION, price=9)
+        Subscription.objects.create(
+            user=self.user, product=smart, order_id="sub_1", status="active",
+            current_period_end=timezone.now() + timedelta(days=30),
+        )
+        self._press("another:audit")
+        self._write("+380 67 123 45 67")
+        self.tg.calls.clear()
+        self._pay()
+        [text] = self._to(TG_ID)
+        self.assertIn("Payment received", text)
+        self.assertIn("Telegram +380 67 123 45 67", text)
+        self.assertNotIn("channel", text)
+        self.assertNotIn("createChatInviteLink", self.tg.methods())
+        [report] = self._to(ORDERS)
+        self.assertIn('<a href="https://t.me/+380671234567">Telegram +380 67 123 45 67</a>', report)
+
+    def test_a_buyer_without_a_username_isnt_asked_to_write_first(self):
+        del self.sender["username"]
+        self._press("pay:audit")
+        self._write("+380 67 123 45 67")
+        self.tg.calls.clear()
+        self._pay()
+        self.assertNotIn("@anna_stylist", self._to(TG_ID)[0])
+        self.assertIn("(нет username)", self._to(ORDERS)[0])  # and the report doesn't say they were
+
+    def test_the_buyer_hears_even_if_the_report_fails(self):
+        self._press("mine:audit")
+
+        def orders_chat_is_gone(method, _timeout=15, **params):
+            if str(params.get("chat_id")) == ORDERS:
+                raise TelegramError(method, "chat not found")
+            return self.tg(method, **params)
+
+        self.tg.calls.clear()
+        with mock.patch("apps.telegram.bot.call", orders_chat_is_gone), self.assertLogs("apps.telegram.signals", "ERROR"):
+            self._pay()
+        self.assertIn("Telegram @buyer_tg", self._to(TG_ID)[0])
 
 
 @override_settings(
