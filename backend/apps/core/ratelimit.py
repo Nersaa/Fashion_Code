@@ -28,6 +28,7 @@ LOGIN_ADDRESS = Limit("login-address", 30, 15 * 60)  # wrong passwords from one 
 SIGNUP_ADDRESS = Limit("signup-address", 10, 60 * 60)
 RESET_ACCOUNT = Limit("reset-account", 3, 60 * 60)  # reset emails to one address
 RESET_ADDRESS = Limit("reset-address", 10, 60 * 60)
+CONFIRM_ACCOUNT = Limit("confirm-account", 5, 60 * 60)  # emails with a confirmation link, for one account
 CHECKOUT_ACCOUNT = Limit("checkout-account", 10, 10 * 60)  # payment pages opened by one member
 
 

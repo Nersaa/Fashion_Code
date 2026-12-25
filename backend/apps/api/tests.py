@@ -1,9 +1,13 @@
 import re
+from datetime import datetime, timedelta
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
+
+from apps.core import ratelimit
 
 User = get_user_model()
 
@@ -54,7 +58,9 @@ class SignUpAndSignInTests(TestCase):
     def test_sign_up_creates_the_account_and_signs_in(self):
         resp = post(self.client, "/api/auth/signup/", self.payload)
         self.assertEqual(resp.status_code, 201)
-        self.assertEqual(resp.json()["user"], {"email": "new@example.com", "is_staff": False})
+        self.assertEqual(resp.json()["user"], {
+            "email": "new@example.com", "email_confirmed": False, "is_staff": False,
+        })
         self.assertEqual(self.client.get("/api/site/").json()["user"]["email"], "new@example.com")
 
     def test_sign_up_errors_per_field(self):
@@ -79,6 +85,112 @@ class SignUpAndSignInTests(TestCase):
         self.assertEqual(self.client.get("/api/account/").json()["email"], "member@example.com")
         post(self.client, "/api/auth/logout/")
         self.assertEqual(self.client.get("/api/account/").status_code, 401)
+
+
+@override_settings(SITE_URL="https://site.example.com")
+class ConfirmEmailTests(TestCase):
+    """After sign-up a link comes to the address; a typo in it can be corrected until then."""
+
+    password = "pass-12345-x!"
+
+    def setUp(self):
+        cache.clear()  # rate limit counters
+        self._sign_up("new@example.com")
+        self.user = User.objects.get(email="new@example.com")
+
+    def _sign_up(self, email, client=None, **extra):
+        resp = post(client or self.client, "/api/auth/signup/", {
+            "email": email, "password1": self.password, "password2": self.password, "accept_terms": True,
+        }, **extra)
+        self.assertEqual(resp.status_code, 201, resp.content)
+
+    def _link(self, message=None):
+        body = (message or mail.outbox[-1]).body
+        found = re.search(r"https://site\.example\.com/(\w+)/accounts/confirm/([^/]+)/([^/]+)/", body)
+        self.assertIsNotNone(found, body)
+        lang, uid, token = found.groups()
+        return lang, {"uid": uid, "token": token}
+
+    def _confirmed(self):
+        return self.client.get("/api/site/").json()["user"]["email_confirmed"]
+
+    def test_the_link_confirms_in_any_browser(self):
+        [message] = mail.outbox
+        self.assertEqual(message.to, ["new@example.com"])
+        self.assertFalse(self._confirmed())
+        _, link = self._link()
+        phone = self.client_class()  # not signed in there
+        for _ in range(2):  # opened twice: still fine
+            self.assertEqual(post(phone, "/api/auth/confirm-email/", link).status_code, 200)
+        self.assertTrue(self._confirmed())
+        self.assertEqual(post(self.client, "/api/auth/confirm-email/send/").status_code, 409)  # nothing left to do
+
+    def test_the_email_is_in_the_visitors_language(self):
+        self._sign_up("second@example.com", self.client_class(), HTTP_X_LANGUAGE="uk")
+        self.assertEqual(self._link()[0], "uk")
+        self.assertIn("Вітаємо!", mail.outbox[-1].body)
+        self.assertNotIn("Confirm", mail.outbox[-1].subject)
+
+    def test_wrong_and_old_links(self):
+        _, link = self._link()
+        with mock.patch("apps.accounts.confirmation.tokens._now", return_value=datetime.now() + timedelta(days=4)):
+            old = post(self.client, "/api/auth/confirm-email/", link)
+        for resp in (
+            old, post(self.client, "/api/auth/confirm-email/", link | {"token": "x"}),
+            post(self.client, "/api/auth/confirm-email/", {"uid": "?", "token": link["token"]}),
+            post(self.client, "/api/auth/confirm-email/"),
+        ):
+            self.assertEqual((resp.status_code, resp.json()["code"]), (400, "invalid_link"))
+        self.assertFalse(self._confirmed())
+
+    def test_the_link_cant_set_a_password(self):
+        _, link = self._link()
+        self.assertFalse(self.client.get("/api/auth/password-reset/check/", link).json()["valid"])
+
+    def test_correcting_the_address(self):
+        _, old_link = self._link()
+        url = "/api/auth/confirm-email/send/"
+        wrong = post(self.client, url, {"email": "right@example.com", "password": "nope"})
+        self.assertEqual(wrong.json()["errors"]["password"], ["The password isn't right."])
+        User.objects.create_user("taken@example.com", self.password)
+        taken = post(self.client, url, {"email": "taken@example.com", "password": self.password})
+        self.assertIn("already registered", taken.json()["errors"]["email"][0])
+        self.assertIn("email", post(self.client, url, {"email": "nonsense", "password": self.password}).json()["errors"])
+        self.assertEqual(len(mail.outbox), 1)  # only the one after sign-up
+
+        done = post(self.client, url, {"email": " Right@Example.com", "password": self.password})
+        self.assertEqual(done.json(), {"email": "right@example.com"})
+        self.assertEqual(mail.outbox[-1].to, ["right@example.com"])
+        self.assertEqual(self.client.get("/api/site/").json()["user"]["email"], "right@example.com")  # still signed in
+        self.assertEqual(post(self.client, "/api/auth/confirm-email/", old_link).status_code, 400)
+        self.assertEqual(post(self.client, "/api/auth/confirm-email/", self._link()[1]).status_code, 200)
+
+        # A confirmed address isn't changed here
+        again = post(self.client, url, {"email": "other@example.com", "password": self.password})
+        self.assertEqual(again.status_code, 409)
+
+    def test_a_new_password_by_email_confirms_too(self):
+        post(self.client, "/api/auth/password-reset/", {"email": "new@example.com"})
+        uid, token = re.search(r"/accounts/reset/([^/]+)/([^/]+)/", mail.outbox[-1].body).groups()
+        new = {"new_password1": "new-pass-12345!", "new_password2": "new-pass-12345!"}
+        self.assertEqual(
+            post(self.client, "/api/auth/password-reset/confirm/", {"uid": uid, "token": token, **new}).status_code, 200
+        )
+        self.user.refresh_from_db()
+        self.assertIsNotNone(self.user.email_confirmed_at)
+
+    def test_sending_again_is_limited_and_needs_the_account(self):
+        url = "/api/auth/confirm-email/send/"
+        self.assertEqual(post(self.client_class(), url).status_code, 401)
+        answers = [post(self.client, url).status_code for _ in range(ratelimit.CONFIRM_ACCOUNT.attempts)]
+        self.assertEqual(answers, [200] * (ratelimit.CONFIRM_ACCOUNT.attempts - 1) + [429])  # sign-up sent one
+        self.assertEqual(len(mail.outbox), ratelimit.CONFIRM_ACCOUNT.attempts)
+
+    def test_a_broken_mail_server_doesnt_stop_sign_up(self):
+        with mock.patch("apps.accounts.confirmation.send_mail", side_effect=OSError("no route")), \
+                self.assertLogs("apps.accounts.confirmation", "ERROR"):
+            self._sign_up("second@example.com")
+            self.assertEqual(post(self.client, "/api/auth/confirm-email/send/").status_code, 503)
 
 
 @override_settings(SITE_URL="https://site.example.com")

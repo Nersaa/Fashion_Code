@@ -15,12 +15,15 @@ the chat. mono sends the buyer back to /telegram/paid/ (views.py), which checks 
 carries on in the chat. Telegram's own payments aren't used: digital goods there must be paid in
 Stars, and payments would split between two providers.
 
+Anything else a person writes gets a short hint with the same buttons: nobody reads that chat.
+
 Screens open from the commands that `register_commands()` puts into Telegram's menu button
 and from inline buttons (callback_query); a button press redraws the message it belongs to.
 """
 import contextvars
 import html
 import logging
+import math
 from functools import partial
 
 from django.conf import settings
@@ -32,6 +35,7 @@ from django.utils.translation import gettext as _
 from apps.billing.access import access_until, has_premium_access
 from apps.billing.forms import CONSENT_LINK, clean_contact, consent_label, consent_markup
 from apps.billing.models import ContactMethod, Order, Product, Subscription
+from apps.core import ratelimit
 from apps.core.frontend import frontend_url
 from apps.core.i18n import LANGUAGE_CODES
 from apps.pages.models import Profile
@@ -44,6 +48,9 @@ log = logging.getLogger(__name__)
 COMMANDS = ("menu", "status", "plans", "site")
 SYMBOLS = {"EUR": "€", "USD": "$", "UAH": "₴", "PLN": "zł"}
 CONTACT_WAIT = 24 * 3600  # how long the bot waits for a typed contact, in seconds
+HINT_PAUSE = 5  # seconds: several messages in a row (or an album) get one hint
+# What a person can send; the rest of a message's kinds are Telegram's own notes ("pinned a message")
+WRITTEN = ("text", "photo", "video", "video_note", "voice", "audio", "document", "animation", "sticker", "contact", "location")
 
 # The message whose button was pressed: screens redraw it instead of sending a new one
 _pressed = contextvars.ContextVar("pressed_message", default=None)
@@ -123,6 +130,17 @@ def price_text(product) -> str:
 
 # --- screens ---------------------------------------------------------------------------
 
+def _menu_rows(member):
+    rows = [
+        [_button(_("My subscription"), "status"), _button(_("Plans and services"), "plans")],
+        [_button(_("Site and contacts"), "site")],
+    ]
+    user = member.user if member and member.is_linked else None
+    if user and has_premium_access(user) and channel_configured() and not member.in_channel:
+        rows.insert(0, [_button(_("Get the link to the channel"), "invite")])
+    return rows
+
+
 def show_menu(chat_id, member, lang):
     user = member.user if member and member.is_linked else None
     if user:
@@ -132,13 +150,16 @@ def show_menu(chat_id, member, lang):
             "Hi! I'm the bot of %(name)s. Here you can see the plans and services, pay for them and find "
             "the site. After you subscribe, I let you into the closed channel."
         ) % {"name": esc(settings.SITE_NAME)}]
-    rows = [
-        [_button(_("My subscription"), "status"), _button(_("Plans and services"), "plans")],
-        [_button(_("Site and contacts"), "site")],
-    ]
-    if user and has_premium_access(user) and channel_configured() and not member.in_channel:
-        rows.insert(0, [_button(_("Get the link to the channel"), "invite")])
-    _send(chat_id, lines, rows)
+    _send(chat_id, lines, _menu_rows(member))
+
+
+def show_hint(chat_id, member, lang):
+    """The answer to a message the bot can't read: what it can do, and whom to ask the rest."""
+    lines = [esc(_("I'm a bot and can't read messages. Use the buttons below for prices, your subscription and the site."))]
+    stylist = settings.TELEGRAM_STYLIST_USERNAME.lstrip("@")
+    if stylist:
+        lines.append(esc(_("Write to the stylist: @%(stylist)s") % {"stylist": stylist}))
+    _send(chat_id, lines, _menu_rows(member))
 
 
 def show_linked(chat_id, member, lang):
@@ -453,6 +474,13 @@ def open_payment(chat_id, member, lang, product, contact=""):
     """mono's payment page for the member's site account. `contact`: the Telegram given for a service."""
     from apps.billing.services import MonoError, MonoNotConfigured, create_checkout
 
+    limit = (ratelimit.CHECKOUT_ACCOUNT, member.user_id)  # one count with the site's checkout
+    wait = ratelimit.wait_seconds(limit)
+    if wait:
+        error = _("Too many attempts. Please try again in %(minutes)s min.") % {"minutes": math.ceil(wait / 60)}
+        _send(chat_id, _card_lines(product) + ["", esc(error)], _back_rows(product))
+        return
+    ratelimit.hit(*limit)
     try:
         with translation.override(lang):  # the plan's name in the member's language
             url = create_checkout(
@@ -550,12 +578,15 @@ def open_screen(name, chat_id, sender, value=None):
 
 def handle_message(message):
     """A private message that isn't a command: the contact, if the bot has just asked for one."""
-    slug = cache.get(_waiting_key(message["from"]["id"]))
+    sender = message["from"]
+    slug = cache.get(_waiting_key(sender["id"]))
     if not slug:
+        if any(kind in message for kind in WRITTEN) and cache.add(f"telegram_hint:{sender['id']}", 1, HINT_PAUSE):
+            _show(show_hint, message["chat"]["id"], sender)
         return
     card = message.get("contact")  # sent as a contact card; Telegram may leave out the plus
     text = "+" + card["phone_number"].lstrip("+") if card else message.get("text") or ""
-    _show(read_contact, message["chat"]["id"], message["from"], slug, text)
+    _show(read_contact, message["chat"]["id"], sender, slug, text)
 
 
 def handle_callback(query):

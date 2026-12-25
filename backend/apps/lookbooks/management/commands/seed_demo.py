@@ -624,14 +624,15 @@ class Command(BaseCommand):
         if not password:
             raise CommandError("Set DEMO_PASSWORD in .env to create the test users.")
         User = get_user_model()
+        confirmed = {"email_confirmed_at": timezone.now()}  # no mailbox behind these addresses
 
-        editor, created = User.objects.get_or_create(email="editor@demo.local", defaults={"is_staff": True})
+        editor, created = User.objects.get_or_create(email="editor@demo.local", defaults={"is_staff": True, **confirmed})
         if created:
             editor.set_password(password)
             editor.save()
         editor.groups.add(Group.objects.get(name=EDITOR_GROUP))
 
-        member, created = User.objects.get_or_create(email="member@demo.local")
+        member, created = User.objects.get_or_create(email="member@demo.local", defaults=confirmed)
         if created:
             member.set_password(password)
             member.save()

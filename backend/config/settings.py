@@ -2,6 +2,7 @@
 Project settings. Everything that differs between a laptop and a server comes from backend/.env
 (see backend/.env.example). BASE_DIR is backend/, the Django half of the repository.
 """
+import socket
 from pathlib import Path
 
 import environ
@@ -25,9 +26,23 @@ SITE_URL = env("SITE_URL", default="http://localhost:3000").rstrip("/")
 # The browser reaches Django through the Next.js server (same origin), so form posts carry
 # the site's Origin. It has to be trusted for CSRF checks, in the admin as well.
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[]) or [SITE_URL]
+
+
+def home_address():
+    """This computer's address in the home network, e.g. 192.168.1.3; None without a network."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("10.255.255.255", 1))  # only picks the network card, nothing is sent
+        except OSError:
+            return None
+        return probe.getsockname()[0]
+
+
 if DEBUG and "//localhost:" in SITE_URL:
-    # Locally the site also opens as 127.0.0.1
-    CSRF_TRUSTED_ORIGINS.append(SITE_URL.replace("//localhost:", "//127.0.0.1:"))
+    # Locally the site also opens as 127.0.0.1 and, from a phone on the same Wi-Fi, by this computer's address
+    CSRF_TRUSTED_ORIGINS += [
+        SITE_URL.replace("//localhost:", f"//{address}:") for address in ("127.0.0.1", home_address()) if address
+    ]
 BOOKING_URL = env("BOOKING_URL", default="")  # Cal.com / Calendly link for consultations
 
 # Publish the editor's lookbooks without moderation (by default the owner approves them)
@@ -194,7 +209,8 @@ ADMINS = env.list("ADMIN_EMAILS", default=[])
 # --- Server security ----------------------------------------------------------
 # Rate limits keep their counters here. Locally the memory of one process is enough; on a server
 # use a cache all workers share: dbcache://django_cache (then `manage.py createcachetable`) or redis://…
-CACHES = {"default": env.cache_url("CACHE_URL", default="locmemcache://")}
+# (an empty CACHE_URL= line means the default too).
+CACHES = {"default": env.cache_url_config(env("CACHE_URL", default="") or "locmemcache://")}
 # The header nginx puts the visitor's address into (X-Real-IP). Empty: the address is unknown and
 # only the per-account limits apply. Never set it without a proxy that overwrites the header.
 CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="")

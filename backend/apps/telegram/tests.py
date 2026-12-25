@@ -3,12 +3,14 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import OperationalError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.billing.models import Order, Product, Subscription
 from apps.billing.monobank import MonoError
 from apps.billing.tests import FakeMono, charge
+from apps.core import ratelimit
 
 from .bot import TelegramError
 from .models import CODE_LIFETIME, TelegramMember
@@ -47,6 +49,7 @@ class FakeTelegram:
 )
 class ChannelAccessTests(TestCase):
     def setUp(self):
+        cache.clear()  # rate limits and the pause between hints
         self.tg = FakeTelegram()
         for target in ("apps.telegram.bot.call", "apps.telegram.services.call", "apps.telegram.menu.call"):
             patcher = mock.patch(target, self.tg)
@@ -239,6 +242,31 @@ class ChannelAccessTests(TestCase):
         self.assertEqual(len(edits), 1)
         self.assertEqual(edits[0]["message_id"], 77)
         self.assertNotIn("sendMessage", [method for method, _ in self.tg.calls[sent:]])
+
+    def _write(self, telegram_id=999, **message):
+        """Something that isn't a command; returns how many messages the bot answered with."""
+        before = len(self.tg.messages())
+        handle_update({"update_id": 22, "message": {
+            "chat": {"id": telegram_id, "type": "private"}, "from": {"id": telegram_id, "language_code": "en"}, **message,
+        }})
+        return len(self.tg.messages()) - before
+
+    def test_a_message_gets_a_hint_with_the_menu(self):
+        self.assertEqual(self._write(text="How much is it?"), 1)
+        self.assertIn("I'm a bot", self.tg.messages()[-1]["text"])
+        self.assertNotIn("stylist", self.tg.messages()[-1]["text"])
+        self.assertEqual(self._actions(self.tg.messages()[-1]), ["status", "plans", "site"])
+        self.assertEqual(self._write(text="Hello?"), 0)  # several in a row get one answer
+        with override_settings(TELEGRAM_STYLIST_USERNAME="@anna_style"):
+            self.assertEqual(self._write(telegram_id=998, sticker={"file_id": "x"}), 1)
+        self.assertIn("Write to the stylist: @anna_style", self.tg.messages()[-1]["text"])
+        self.assertEqual(self._write(telegram_id=997, pinned_message={"message_id": 1}), 0)  # Telegram's own note
+
+    def test_groups_get_no_hint(self):
+        handle_update({"update_id": 23, "message": {
+            "chat": {"id": -100, "type": "group"}, "from": {"id": 999}, "text": "How much is it?",
+        }})
+        self.assertEqual(self.tg.messages(), [])
 
     def test_unknown_buttons_are_ignored(self):
         for data in ("section:nope", "pay:", "product", "another:", "nonsense:1"):
@@ -506,6 +534,17 @@ class ChannelAccessTests(TestCase):
         self.assertEqual(ok.status_code, 200)
         self.assertIn("approveChatJoinRequest", self.tg.methods())
 
+    def test_a_bug_doesnt_make_telegram_repeat_the_update(self):
+        cases = [(RuntimeError("bug"), 200), (OperationalError("the database is restarting"), 503)]
+        for error, status in cases:
+            with self.subTest(error=error), mock.patch("apps.telegram.views.handle_update", side_effect=error), \
+                    self.assertLogs("apps.telegram.views", "ERROR"):
+                answer = self.client.post(
+                    "/telegram/webhook/", {"update_id": 6}, content_type="application/json",
+                    HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN="hook-secret",
+                )
+                self.assertEqual(answer.status_code, status)
+
 
 ORDERS = "-1009876543210"
 
@@ -741,7 +780,7 @@ class ServiceInTheBotTests(TestCase):
                 self.assertEqual(self._contacts()[-1], ("telegram", contact))
                 self.assertIn(f"The stylist will write to you: Telegram {contact}", page["text"])
                 self.assertTrue([url for url in self._buttons(page) if url.startswith("https://pay.mbnk.biz/")])
-                self.assertIsNone(self._write("thanks!"))  # answered: the chat isn't read any more
+                self._write("another_name")  # answered: the chat isn't read any more
         self.assertEqual(len(self._contacts()), len(cases))
 
     def test_a_contact_card_is_read_too(self):
@@ -771,7 +810,7 @@ class ServiceInTheBotTests(TestCase):
             for leave in (lambda: self._press("product:audit"), lambda: self._write("/plans")):
                 self._press(question)
                 leave()
-                self.assertIsNone(self._write("+380 67 123 45 67"))
+                self._write("+380 67 123 45 67")
         self.assertEqual(self._contacts(), [])
 
     def test_the_last_telegram_is_offered(self):
@@ -798,6 +837,15 @@ class ServiceInTheBotTests(TestCase):
         self.assertEqual(self._contacts(), [])
         self._write("+380 67 123 45 67")
         self.assertEqual(self._contacts(), [("telegram", "+380 67 123 45 67")])
+
+    def test_payment_pages_are_limited_together_with_the_site(self):
+        for _ in range(ratelimit.CHECKOUT_ACCOUNT.attempts - 1):
+            self._press("mine:audit")
+        ratelimit.hit(ratelimit.CHECKOUT_ACCOUNT, self.user.pk)  # one more, opened on the site
+        answer = self._press("mine:audit")
+        self.assertIn("Too many attempts. Please try again in 10 min.", answer["text"])
+        self.assertEqual([b for b in self._buttons(answer) if b.startswith("https://pay.")], [])
+        self.assertEqual(Order.objects.count(), ratelimit.CHECKOUT_ACCOUNT.attempts - 1)
 
     def test_the_username_is_the_current_one(self):
         self.sender["username"] = "new_name"  # changed after the account was linked

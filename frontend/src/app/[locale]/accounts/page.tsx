@@ -3,10 +3,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { CancelSubscription } from "@/components/BillingForms";
 import { DeleteAccount } from "@/components/DeleteAccount";
+import { EmailNotice } from "@/components/EmailNotice";
 import { SignOutButton } from "@/components/SignOutButton";
 import { TelegramAccess } from "@/components/TelegramAccess";
 import { Link, redirect } from "@/i18n/navigation";
-import { apiGetSignedIn } from "@/lib/api";
+import { apiGetSignedIn, getSite } from "@/lib/api";
 import { longDate, money } from "@/lib/format";
 import type { Account } from "@/lib/types";
 
@@ -16,8 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AccountPage() {
-  const [account, t, locale] = await Promise.all([
+  const [account, site, t, locale] = await Promise.all([
     apiGetSignedIn<Account>("account/"),
+    getSite(),
     getTranslations("account"),
     getLocale(),
   ]);
@@ -34,6 +36,7 @@ export default async function AccountPage() {
           <p className="muted">{account.email}</p>
           <SignOutButton label={t("signOut")} className="btn btn--line btn--sm" />
         </div>
+        {site.user && !site.user.email_confirmed ? <EmailNotice email={account.email} /> : null}
 
         <div className="patch status">
           {account.has_access ? (

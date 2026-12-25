@@ -12,7 +12,9 @@ import { PasswordHelp } from "./PasswordHelp";
 type State = { busy: boolean; errors: FieldErrors; detail?: string };
 const IDLE: State = { busy: false, errors: {} };
 
-/** Runs a form submit against the API and keeps busy/error state. */
+/** Runs a form submit against the API and keeps busy/error state.
+ * The forms also have method="post": if the page's scripts did not load, the browser sends the form
+ * by itself, and without it the password would end up in the address bar. */
 function useSubmit() {
   const common = useTranslations("common");
   const locale = useLocale();
@@ -42,6 +44,7 @@ export function LoginForm({ next }: { next: string | null }) {
   const { state, submit, locale } = useSubmit();
   return (
     <form
+      method="post"
       className="form"
       noValidate
       onSubmit={async (event) => {
@@ -71,6 +74,7 @@ export function SignupForm({ next }: { next: string | null }) {
   const { state, submit, locale } = useSubmit();
   return (
     <form
+      method="post"
       className="form"
       noValidate
       onSubmit={async (event) => {
@@ -126,6 +130,7 @@ export function ResetRequestForm() {
   const { state, submit } = useSubmit();
   return (
     <form
+      method="post"
       className="form"
       noValidate
       onSubmit={async (event) => {
@@ -154,6 +159,7 @@ export function NewPasswordForm({ uid, token }: { uid: string; token: string }) 
     <>
       <h1 className="h1">{t("newPasswordTitle")}</h1>
       <form
+        method="post"
         className="form"
         noValidate
         onSubmit={async (event) => {

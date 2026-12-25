@@ -211,6 +211,20 @@
     "toAccount": "Go to my account",
     "signOutToSwitch": "Sign out"
   },
+  "emailCheck": {
+    "title": "Confirm your email",
+    "text": "Receipts and the link for a new password come to {email}. Open our email and follow the link to confirm the address.",
+    "again": "Send the email again",
+    "change": "Correct the address",
+    "sent": "The email is on its way to {email}. Check the spam folder too.",
+    "newEmail": "The right email",
+    "save": "Save and send the email",
+    "cancel": "Cancel",
+    "checking": "Checking the link…",
+    "doneTitle": "Email confirmed",
+    "doneText": "Receipts and links for a new password will come to this address.",
+    "expiredText": "Open your account and send the email again."
+  },
   "account": {
     "title": "Account",
     "openUntil": "Access is open until {date}",
@@ -269,7 +283,7 @@
     "thanks": "Thank you! We've received your payment for “{product}”.",
     "pickTimeLead": "Pick a convenient time for the session:",
     "pickTime": "Pick a time",
-    "willWrite": "We'll write to {email} within a day to arrange a time.",
+    "willWrite": "We'll write to {email} within two working days to arrange a time.",
     "openUntil": "Access is open until {date}.",
     "open": "Access is open.",
     "receipt": "The receipt will arrive at {email}.",
@@ -278,7 +292,7 @@
     "refresh": "Refresh",
     "goToAccount": "Go to account",
     "channelTitle": "The closed channel",
-    "willWriteTo": "The stylist will write to you within a day to arrange a time: {contact}.",
+    "willWriteTo": "The stylist will write to you within two working days to arrange a time: {contact}.",
     "testText": "Your test is open. It takes 10–15 minutes, the answers are saved, and you can always find it in your account.",
     "testButton": "Take the test"
   },

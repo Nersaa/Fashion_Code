@@ -3,6 +3,7 @@ import logging
 import secrets
 
 from django.conf import settings
+from django.db import OperationalError
 from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -29,8 +30,14 @@ def telegram_webhook(request):
         update = json.loads(request.body)
     except ValueError:
         return HttpResponse(status=400)
-    handle_update(update)
-    # Always 200: otherwise Telegram keeps resending the same update
+    # Any answer but 200 makes Telegram send the same update again and hold back the next ones
+    try:
+        handle_update(update)
+    except OperationalError:  # the database is restarting: here a second try helps
+        log.exception("The database didn't answer, Telegram will send update %s again", update.get("update_id"))
+        return HttpResponse(status=503)
+    except Exception:  # a bug: it goes to the log and the owner, a second try would only repeat it
+        log.exception("Could not handle update %s", update.get("update_id"))
     return HttpResponse(status=200)
 
 

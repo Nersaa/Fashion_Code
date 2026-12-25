@@ -131,6 +131,23 @@ class YourDataTests(TestCase):
         self.assertFalse(User.objects.filter(email="member@example.com").exists())
 
 
+class AdminTests(TestCase):
+    @override_settings(ADMIN_2FA=False)
+    def test_a_new_address_has_to_be_confirmed_again(self):
+        self.client.force_login(User.objects.create_superuser("owner@example.com", "pass-12345-x"))
+        user = User.objects.create_user("old@example.com", "pass-12345-x", email_confirmed_at=timezone.now())
+        page = f"/admin/accounts/user/{user.pk}/change/"
+        form = self.client.get(page).context["adminform"].form
+        data = {name: value for name, value in form.initial.items() if value not in (None, False)}
+        joined = timezone.localtime(user.date_joined)
+        data |= {"date_joined_0": joined.strftime("%Y-%m-%d"), "date_joined_1": joined.strftime("%H:%M:%S"), "is_active": "on"}
+        for email, confirmed in (("old@example.com", True), ("new@example.com", False)):
+            resp = self.client.post(page, data | {"email": email})
+            self.assertEqual(resp.status_code, 302, getattr(resp, "context", None) and resp.context["errors"])
+            user.refresh_from_db()
+            self.assertEqual((user.email, user.email_confirmed_at is not None), (email, confirmed))
+
+
 class CleanupTests(TestCase):
     """manage.py cleanup_data keeps data only as long as the privacy policy says."""
 

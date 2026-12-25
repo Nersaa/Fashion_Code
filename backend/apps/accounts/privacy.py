@@ -46,6 +46,7 @@ def export_data(user) -> dict:
         "exported_at": _iso(timezone.now()),
         "account": {
             "email": user.email,
+            "email_confirmed": _iso(user.email_confirmed_at),
             "joined": _iso(user.date_joined),
             "last_sign_in": _iso(user.last_login),
         },
@@ -150,6 +151,7 @@ def delete_account(user) -> None:
         except ImportError:  # pragma: no cover
             pass
         user.email = f"deleted-{user.pk}@deleted.invalid"
+        user.email_confirmed_at = None
         user.first_name = user.last_name = ""
         user.is_active = user.is_staff = user.is_superuser = False
         user.set_unusable_password()  # also ends every session of this account

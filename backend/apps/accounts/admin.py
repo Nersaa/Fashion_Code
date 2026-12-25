@@ -26,15 +26,15 @@ class UserAdmin(BaseUserAdmin):
     add_form = UserAddForm
     form = UserEditForm
     ordering = ("-date_joined",)
-    list_display = ("email", "membership", "telegram", "is_staff", "date_joined")
+    list_display = ("email", "email_ok", "membership", "telegram", "is_staff", "date_joined")
     list_select_related = ("telegram",)
-    readonly_fields = ("membership", "telegram")
+    readonly_fields = ("membership", "telegram", "email_confirmed_at")
     # Pick people, then an action: cancel their subscription without opening the mono cabinet
     actions = actions_for(lambda users: Subscription.objects.filter(user__in=users))
     list_filter = ("is_staff", "is_superuser", "is_active", "groups")
     search_fields = ("email", "first_name", "last_name")
     fieldsets = (
-        (None, {"fields": ("email", "password")}),
+        (None, {"fields": ("email", "email_confirmed_at", "password")}),
         ("Membership", {
             "fields": ("membership", "telegram"),
             "description": "To end a subscription, tick the person in the Users list and choose "
@@ -45,6 +45,16 @@ class UserAdmin(BaseUserAdmin):
         ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Dates", {"fields": ("last_login", "date_joined")}),
     )
+
+    @admin.display(description="Confirmed", boolean=True, ordering="email_confirmed_at")
+    def email_ok(self, user):
+        return user.email_confirmed_at is not None
+
+    def save_model(self, request, obj, form, change):
+        if change and "email" in form.changed_data:
+            obj.email_confirmed_at = None  # that was about the old address
+        super().save_model(request, obj, form, change)
+
     @admin.display(description="Subscription")
     def membership(self, user):
         sub = active_subscription(user)

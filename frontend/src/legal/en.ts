@@ -18,7 +18,7 @@ export const en: LegalTexts = {
   },
 
   terms: {
-    updated: "2026-12-23",
+    updated: "2026-12-25",
     title: "Public offer",
     lead: "The agreement for access to the closed Telegram channel, the stylist's services and the digital products of {brand}.",
     numbered: true,
@@ -43,7 +43,7 @@ export const en: LegalTexts = {
             "Provider — {seller}, tax number {taxId}, address: {address}. The Provider personally provides the stylist's services and publishes the materials.",
             "Client — a person aged 18 or over with full legal capacity who has accepted the offer.",
             "Site — the website of {brand}, where purchases are made and the personal account is.",
-            "Bot — the project's Telegram bot: it links a Telegram account to the account on the Site, gives a personal link to the Channel, takes payments and sends subscription reminders.",
+            "Bot — the project's Telegram bot: it links a Telegram account to the account on the Site, gives a personal link to the Channel and takes payments.",
             "Channel — the closed Telegram channel where the Provider publishes original materials for subscribers.",
             "Subscription — paid access to the Channel for a paid period, renewed automatically.",
             "Service — Personal (full wardrobe styling with shopping together) or a one-off service of the stylist described on the Site.",
@@ -90,7 +90,7 @@ export const en: LegalTexts = {
         id: "services",
         title: "Personal and one-off services",
         body: [
-          "After payment the Provider contacts the Client in Telegram or by email, usually within two working days, and agrees on the format, the date and what is needed from the Client: a questionnaire, photos, sizes.",
+          "After payment the Provider contacts the Client in Telegram, WhatsApp or by email, usually within two working days, and agrees on the format, the date and what is needed from the Client: a questionnaire, photos, sizes.",
           "If the Client doesn't get in touch or doesn't send what is needed for a long time, the service's dates move accordingly.",
           "Meetings and shopping together in person take place by arrangement. Travel and the purchases themselves aren't included in the price unless agreed otherwise.",
           "The Provider's recommendations are an expert opinion on style. The Client decides what to buy and wear.",
@@ -208,7 +208,7 @@ export const en: LegalTexts = {
   },
 
   privacy: {
-    updated: "2026-12-23",
+    updated: "2026-12-25",
     title: "Privacy policy",
     lead: "What data the {brand} site and Telegram bot collect, why, for how long, and what you can do about it.",
     summary: [
@@ -276,7 +276,7 @@ export const en: LegalTexts = {
             "Telegram: the closed channel and the bot;",
             "WhatsApp: if you chose it for the stylist to reach you;",
             "the hosting provider: the server running the site and the database, and the storage for encrypted backups;",
-            "the email service: service emails, such as password resets.",
+            "the email service: service emails, such as confirming your address, receipts and password resets.",
           ],
           "We disclose data to authorities only when the law or a court order requires it.",
         ],

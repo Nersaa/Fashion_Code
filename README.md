@@ -105,11 +105,13 @@ Each look has a tier:
 | plata by mono payment page, monthly subscription, signed and idempotent webhooks | `backend/apps/billing/monobank.py`, `services.py`, `views.py` |
 | Telegram bot: account linking, invites by join request, removal when access ends | `backend/apps/telegram/` |
 | Email sign-up, sign-in, password reset, account page | `backend/apps/accounts/`, `backend/apps/api/views.py`, `frontend/src/components/AuthForms.tsx` |
+| Confirming the email: after sign-up a link comes to the address. Nothing is locked until it is opened; the account and the checkout remind of it, and a typo in the address can be corrected there | `backend/apps/accounts/confirmation.py`, `frontend/src/components/EmailNotice.tsx` |
+| Links shared in messengers show a picture (an open look shows its own photo), the icon, `robots.txt`, `sitemap.xml` | `frontend/src/lib/share.ts`, `frontend/src/app/` (`[locale]/opengraph-image.png`, `icon.png`, `robots.ts`, `sitemap.ts`) |
 | Three languages: URLs and switcher (next-intl), site texts, translated content with fallback | `frontend/src/i18n/`, `frontend/messages/`, `backend/apps/core/` |
 | Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
 | Buying a service asks where the stylist should write (Telegram or WhatsApp on the site, Telegram in the bot; a username or a phone number with its country); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx`, `frontend/src/lib/phone.ts`, `backend/apps/telegram/menu.py` |
 | Deleting an account: members do it themselves with their password: subscription and access end, the bot removes them from the channel, personal data is erased, payment records stay 3 years without the email. `manage.py delete_account <email>` does the same for a request by email; `manage.py export_account <email>` prints a copy of a person's data when they ask for one; `manage.py cleanup_data` (daily) applies the privacy policy's terms | `backend/apps/accounts/privacy.py`, `frontend/src/components/DeleteAccount.tsx` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, deleting accounts, the data cleanup, alerts, the job schedule, the style test (214) | `backend/apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, confirming the email, deleting accounts, the data cleanup, alerts, the job schedule, the style test (227) | `backend/apps/*/tests.py` |
 
 ## Design
 
@@ -147,8 +149,10 @@ The brand name and slogan come from `backend/.env` (`SITE_NAME`, `SITE_SLOGAN`).
 ## Languages
 
 - Every public page exists in three versions: `/en/…`, `/ru/…`, `/uk/…`.
-  The root `/` sends visitors to their browser language (`frontend/src/proxy.ts`). The EN / RU / UA
-  switcher in the header keeps them on the same page and remembers the choice in a cookie.
+  The root `/` opens in Ukrainian on the first visit, whatever the browser's language is (a Ukrainian
+  seller's site has to), and in the visitor's last language after that (`frontend/src/proxy.ts`).
+  For an audience abroad, share links with `/en/`. The EN / RU / UA switcher in the header keeps
+  visitors on the same page and remembers the choice in a cookie.
 - The site asks the API in the page's language (`X-Language` header), so looks, plans, the profile,
   form errors and emails come back in that language.
 - The admin is always English (`backend/apps/core/middleware.py`), whatever language the visitor picked.
@@ -167,7 +171,7 @@ The URL slug is generated from the first filled title, with Cyrillic translitera
 `{count, plural, one {# piece} other {# pieces}}` and `<link>refund policy</link>`.
 A test checks that the three files have the same keys and placeholders.
 
-**Django texts** (form errors, API messages, the password reset email) are English strings in Python
+**Django texts** (form errors, API messages, emails, the bot) are English strings in Python
 (`gettext`) and in `backend/templates/registration/password_reset_email.html`.
 GNU gettext isn't needed (handy on Windows): the project has its own command.
 
@@ -208,9 +212,11 @@ npm run dev
 
 Site: http://localhost:3000, admin: http://localhost:3000/admin/
 
-Open the site at `localhost`, not `127.0.0.1`: Django accepts form posts only from the address in
-`SITE_URL` (`backend/.env`). The site finds Django at `http://127.0.0.1:8000`; set `DJANGO_URL` in the
-environment if it runs elsewhere.
+From a phone on the same Wi-Fi, open the "Network" address that `npm run dev` prints, e.g.
+http://192.168.1.3:3000. After switching to another network restart both servers: they learn the
+computer's address at the start. Links in emails and the way back from mono still lead to `SITE_URL`
+(`backend/.env`). The site finds Django at `http://127.0.0.1:8000`; set `DJANGO_URL` in the environment
+if it runs elsewhere.
 
 `seed_demo` creates the plans, services and products from the concept, 6 free and 3 locked looks,
 a draft stylist profile and sample screenshots. `seed_demo --reset --users` recreates the demo
@@ -322,7 +328,8 @@ mono charging and the person in the channel, so cancel first.
 
 ## Email
 
-Emails carry password reset links (the site: "Forgot your password?") and alerts to `ADMIN_EMAILS`.
+Emails carry confirmation links after sign-up, payment confirmations, password reset links (the site:
+"Forgot your password?") and alerts to `ADMIN_EMAILS`.
 They go out in the language the visitor used on the site. By default they are only printed to the
 console. To send them for real, set the SMTP block in `backend/.env` (see `.env.example`):
 
@@ -370,6 +377,8 @@ The admin shows who is linked and who is in the channel: **Telegram channel > Te
 
 The bot has a menu (Telegram's menu button and `/menu`): **My subscription** (until when, renewal,
 purchases, a new link to the channel), **Plans and services** and **Site and contacts**.
+Any other message gets a short answer with the same buttons, and the stylist's username if
+`TELEGRAM_STYLIST_USERNAME` is set: nobody reads that chat.
 
 Plans open by section (the channel, personal styling, one-off services). Each plan has a card with
 the price, what's included and the terms. A member whose Telegram is linked to a site account
@@ -425,7 +434,8 @@ the language of these posts (`ru` by default). `manage.py telegram_bot --check` 
   address known, 30 wrong passwords from one address lock it too.
 - **Other limits** (`backend/apps/core/ratelimit.py`): 10 sign-ups per address an hour, 3 reset emails per
   account and 10 per address an hour (over the limit the answer stays "sent", so nobody learns who has
-  an account), 10 payment pages per member in 10 minutes. The answer is 429 with `Retry-After`.
+  an account), 5 confirmation emails per account an hour, 10 payment pages per member in 10 minutes, on
+  the site and in the bot together. The answer is 429 with `Retry-After`.
 - **The visitor's address.** Requests reach Django through Next.js, so Django only trusts the header
   named in `CLIENT_IP_HEADER`, and only a proxy that overwrites it may set it: on the server Caddy
   sets `X-Real-IP` (`deploy/Caddyfile`, `CLIENT_IP_HEADER=X-Real-IP`). Without it only the
@@ -472,6 +482,7 @@ backend/                  Django: data, admin, API, payments, the bot
   templates/registration/ the password reset email
   locale/                 ru and uk translations of the Django texts
 docker-compose.yml        Postgres, Django, the bot and the site together, locally
+.github/workflows/        checks on every push: tests, translations, migrations, the site's build
 deploy/                   the server: Caddy (HTTPS), compose file, backups, setup script, guide
 ```
 

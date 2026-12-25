@@ -43,6 +43,7 @@ export function DeleteAccount() {
 
       {asking ? (
         <form
+          method="post"
           className="form danger-zone"
           noValidate
           onSubmit={async (event) => {

@@ -25,8 +25,8 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework.decorators import api_view, authentication_classes
 from rest_framework.response import Response
 
-from apps.accounts import privacy
-from apps.accounts.forms import SignupForm
+from apps.accounts import confirmation, privacy
+from apps.accounts.forms import EmailForm, SignupForm
 from apps.billing.access import access_until, has_premium_access
 from apps.billing.forms import CheckoutForm, consent_label, consent_markup
 from apps.billing.models import Order, Product, Subscription
@@ -67,7 +67,7 @@ PAGE_SIZE = 12
 def _user(user):
     if not user.is_authenticated:
         return None
-    data = {"email": user.email, "is_staff": user.is_staff}
+    data = {"email": user.email, "email_confirmed": user.email_confirmed_at is not None, "is_staff": user.is_staff}
     if user.is_staff:
         data["admin_url"] = reverse("admin:index")  # ADMIN_PATH: only staff learn where the admin is
     return data
@@ -119,6 +119,7 @@ def site(request):
     """What every page needs: brand, stylist profile, who is signed in."""
     return Response({
         "name": settings.SITE_NAME,
+        "url": settings.SITE_URL,
         "slogan": settings.SITE_SLOGAN,
         "profile": ProfileSerializer(Profile.load()).data,
         "user": _user(request.user),
@@ -572,6 +573,8 @@ def sign_up(request):
         return _errors(form)
     user = form.save()
     login(request._request, user, backend="apps.accounts.backends.LimitedModelBackend")
+    ratelimit.hit(ratelimit.CONFIRM_ACCOUNT, user.pk)
+    confirmation.send_confirmation(user)
     return Response({"user": _user(user)}, status=201)
 
 
@@ -600,12 +603,21 @@ def password_reset(request):
     return Response({"sent": True})
 
 
-def _reset_user(uidb64, token):
+def _user_by_link(uidb64, token, tokens):
+    """Whose link from an email this is; None = a wrong or outdated one."""
     try:
         user = User._default_manager.get(pk=urlsafe_base64_decode(uidb64).decode())
     except (TypeError, ValueError, OverflowError, User.DoesNotExist, ValidationError):
         return None
-    return user if default_token_generator.check_token(user, token) else None
+    return user if tokens.check_token(user, token) else None
+
+
+def _reset_user(uidb64, token):
+    return _user_by_link(uidb64, token, default_token_generator)
+
+
+def _bad_link():
+    return _detail(_("This link was already used or has expired. Request a new one."), 400, code="invalid_link")
 
 
 @api_view(["GET"])
@@ -617,7 +629,7 @@ def password_reset_check(request):
 def password_reset_confirm(request):
     user = _reset_user(str(request.data.get("uid", "")), str(request.data.get("token", "")))
     if user is None:
-        return _detail(_("This link was already used or has expired. Request a new one."), 400, code="invalid_link")
+        return _bad_link()
     form = SetPasswordForm(user, data={
         "new_password1": request.data.get("new_password1", ""),
         "new_password2": request.data.get("new_password2", ""),
@@ -625,4 +637,47 @@ def password_reset_confirm(request):
     if not form.is_valid():
         return _errors(form)
     form.save()
+    confirmation.mark_confirmed(user)  # the link came to that mailbox
     return Response({"saved": True})
+
+
+@api_view(["POST"])
+def confirm_email(request):
+    """The link from the email after sign-up. Works in any browser, signed in or not."""
+    user = _user_by_link(str(request.data.get("uid", "")), str(request.data.get("token", "")), confirmation.tokens)
+    if user is None:
+        return _bad_link()
+    confirmation.mark_confirmed(user)
+    return Response({"confirmed": True})
+
+
+@api_view(["POST"])
+def confirm_email_send(request):
+    """Sends the confirmation link again. With `email` it first corrects the address (a typo at
+    sign-up), which takes the password: whoever has the address can set a new one."""
+    user = request.user
+    if not user.is_authenticated:
+        return _sign_in_first()
+    if user.email_confirmed_at is not None:
+        return _detail(_("This email is already confirmed."), 409, code="already_confirmed")
+    limits = [(ratelimit.CONFIRM_ACCOUNT, user.pk)]
+    new_email = str(request.data.get("email", "")).strip().lower()
+    change = bool(new_email) and new_email != user.email
+    if change:
+        limits.append((ratelimit.LOGIN_ACCOUNT, user.email))
+    wait = ratelimit.wait_seconds(*limits)
+    if wait:
+        return _too_many(wait)
+    if change:
+        if not user.check_password(str(request.data.get("password", ""))):
+            ratelimit.hit(ratelimit.LOGIN_ACCOUNT, user.email)
+            return Response({"errors": {"password": [_("The password isn't right.")]}}, status=400)
+        form = EmailForm({"email": new_email})
+        if not form.is_valid():
+            return _errors(form)
+        user.email = form.cleaned_data["email"]
+        user.save(update_fields=["email"])
+    ratelimit.hit(ratelimit.CONFIRM_ACCOUNT, user.pk)
+    if not confirmation.send_confirmation(user):
+        return _detail(_("Couldn't send the email. Please try again in a few minutes."), 503, code="email_error")
+    return Response({"email": user.email})

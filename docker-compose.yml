@@ -44,12 +44,16 @@ services:
     env_file: ./backend/.env
     environment:
       DATABASE_URL: postgres://style:style@db:5432/style
+      # The same counters as the site: the limit on payment pages is shared
+      CACHE_URL: dbcache://django_cache
       SITE_URL: http://localhost:3000
     profiles: ["telegram"]
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+      web:  # creates the tables
+        condition: service_started
 
   frontend:
     build:

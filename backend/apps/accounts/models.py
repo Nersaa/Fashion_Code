@@ -31,6 +31,8 @@ class User(AbstractUser):
 
     username = None
     email = models.EmailField("email", unique=True)
+    # The owner of the mailbox opened a link we sent there (confirmation.py)
+    email_confirmed_at = models.DateTimeField("email confirmed", null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

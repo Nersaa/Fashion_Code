@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { CheckoutForm } from "@/components/BillingForms";
+import { EmailNotice } from "@/components/EmailNotice";
 import { Price } from "@/components/Price";
 import { getPathname, Link } from "@/i18n/navigation";
 import { apiGet, getSite } from "@/lib/api";
@@ -52,13 +53,16 @@ export default async function CheckoutPage({ params }: PageProps<"/[locale]/bill
             <p>{t("soonText")}</p>
           </div>
         ) : site.user ? (
-          <CheckoutForm
-            slug={product.slug}
-            consentLabel={consent_label}
-            countries={needs_contact ? phoneCountries(locale) : undefined}
-            contact={contact}
-            loginUrl={getPathname({ href: withNext("/accounts/login/"), locale })}
-          />
+          <>
+            {site.user.email_confirmed ? null : <EmailNotice email={site.user.email} />}
+            <CheckoutForm
+              slug={product.slug}
+              consentLabel={consent_label}
+              countries={needs_contact ? phoneCountries(locale) : undefined}
+              contact={contact}
+              loginUrl={getPathname({ href: withNext("/accounts/login/"), locale })}
+            />
+          </>
         ) : (
           <div className="patch">
             <p>{t("signInFirst")}</p>

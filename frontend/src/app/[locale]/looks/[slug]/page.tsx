@@ -5,17 +5,24 @@ import Image from "next/image";
 import { IconLock } from "@/components/IconLock";
 import { LookGrid } from "@/components/LookCard";
 import { Link } from "@/i18n/navigation";
-import { apiGet } from "@/lib/api";
+import type { Locale } from "@/i18n/routing";
+import { apiGet, getSite } from "@/lib/api";
 import { money } from "@/lib/format";
+import { sharePreview } from "@/lib/share";
 import type { LookPage } from "@/lib/types";
 
 const getLook = (slug: string) => apiGet<LookPage>(`looks/${encodeURIComponent(slug)}/`);
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/looks/[slug]">): Promise<Metadata> {
-  const { slug } = await params;
-  const { look } = await getLook(slug);
+  const { slug, locale } = await params;
+  const [{ look }, site] = await Promise.all([getLook(slug), getSite()]);
   const text = look.description || look.title;
-  return { title: look.title, description: text.length > 160 ? `${text.slice(0, 159)}…` : text };
+  return {
+    title: look.title,
+    description: text.length > 160 ? `${text.slice(0, 159)}…` : text,
+    // A shared open look shows its photo; the cover of a locked one stays blurred on the site
+    ...(look.cover && !look.is_locked ? { openGraph: sharePreview(site, locale as Locale, look.cover) } : {}),
+  };
 }
 
 export default async function LookDetailPage({ params }: PageProps<"/[locale]/looks/[slug]">) {

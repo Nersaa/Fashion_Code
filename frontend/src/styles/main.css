@@ -33,7 +33,7 @@ html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-t
 body { margin: 0; background: var(--cream); color: var(--espresso); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 img { display: block; max-width: 100%; }
 a { color: inherit; }
-p { margin: 0 0 14px; }
+p { margin: 0 0 14px; overflow-wrap: break-word; }
 :focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; border-radius: 4px; }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: 16px; top: 16px; z-index: 100; background: var(--card); padding: 10px 14px; border-radius: 8px; }
@@ -124,7 +124,7 @@ p { margin: 0 0 14px; }
 .link--light { color: var(--cream); }
 .link--light:hover { color: var(--sand); }
 .account-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
-.account-head p { margin: 0; }
+.account-head p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .linklike { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .back { display: inline-flex; gap: 6px; margin-bottom: 22px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--mute); }
 .back:hover { color: var(--copper); }

@@ -34,6 +34,7 @@ export function CheckoutForm({ slug, consentLabel, loginUrl, countries, contact 
 
   return (
     <form
+      method="post"
       className="form"
       noValidate
       onSubmit={async (event) => {

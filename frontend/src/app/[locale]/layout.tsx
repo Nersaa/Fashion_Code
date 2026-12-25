@@ -11,6 +11,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { routing } from "@/i18n/routing";
 import { getSite } from "@/lib/api";
+import { sharePreview } from "@/lib/share";
 
 // Fonts are served from this site, visitors' browsers never contact Google
 const lora = Lora({
@@ -28,6 +29,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   return {
     title: { default: site.name, template: `%s | ${site.name}` },
     description: t("description"),
+    metadataBase: new URL(site.url),
+    openGraph: sharePreview(site, locale),
+    twitter: { card: "summary_large_image" },
   };
 }
 
