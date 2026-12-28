@@ -31,6 +31,9 @@ export type Site = {
 
 export type Screenshot = { id: number; kind: string; image: string | null; caption: string };
 
+/** A client's words */
+export type Quote = { id: number; text: string; author: string };
+
 export type Product = {
   slug: string;
   kind: "subscription" | "pass" | "personal" | "service" | "digital";
@@ -91,6 +94,7 @@ export type Home = {
   locked_looks: LookCard[];
   posts: Screenshot[];
   reviews: Screenshot[];
+  quotes: Quote[];
   offer: Offer;
 };
 

@@ -1,6 +1,6 @@
-# Style & Identity Lab: a stylist's site and club
+# FASHION CODE: a stylist's site and club
 
-*Discover your identity through fashion.*
+*The art of making an impression.*
 
 A site for one stylist. It is the shop window of the project: who the stylist is, free looks
 with a link to every piece, what the closed club offers, the plans, one-off services and digital
@@ -49,13 +49,20 @@ and removes them when the subscription ends ([Telegram channel](#telegram-channe
 
 | Kind (admin: Billing > Plans > Type) | Examples | On the site |
 |---|---|---|
-| Subscription, opens the Telegram channel | Smart, 9 € a month | plan card |
-| Personal styling | Personal: test, wardrobe review, call, capsule, shopping, chat support | dark card |
-| One-off service | piece check, event outfit, wardrobe review from photos, online consultation, season capsule, gift certificate | services table |
-| Digital product | STYLE DNA 2027 test, free style test, ARCHETYPE CODE, appearance type test, SMART WARDROBE, SEASONAL FASHION CODE, STYLE DNA PASSPORT | products table |
+| Subscription, opens the Telegram channel | Smart, 15 € a month | plan card |
+| Personal styling | IMAGE STRATEGY | dark card |
+| One-off service | VISUAL DNA, WARDROBE AUDIT, PERSONAL SHOPPING, SPECIAL OCCASION | services table |
+| Digital product | STYLE DNA 2027 test, style archetypes test (coming soon) | products table |
 
 `price_from` shows a price as "from 15 €", `coming_soon` shows "Coming soon" instead of a buy button.
-**Demo prices are placeholders**: the concept doesn't fix prices yet; set them in the admin.
+
+The names, texts and prices are in `backend/apps/pages/content.py`, together with the stylist's
+"About me". They reach a database in two ways:
+
+- `seed_demo` fills an empty one (with demo looks);
+- `load_content` updates an existing one: it lists the changes, `load_content --apply` writes them.
+  Plans that are no longer sold are hidden, not deleted. Edits made to these plans and texts in the
+  admin are overwritten; photos, looks, reviews, the seller's details and orders are not touched.
 
 ### The style test
 
@@ -111,7 +118,7 @@ Each look has a tier:
 | Legal pages: public offer, privacy policy, refund rules (texts in `frontend/src/legal/`), cookies; the seller's details come from **Pages > Stylist profile > Seller**; the consent ticked at checkout is kept with the order | `frontend/src/legal/`, `frontend/src/components/LegalDocument.tsx` |
 | Buying a service asks where the stylist should write (Telegram or WhatsApp on the site, Telegram in the bot; a username or a phone number with its country); it goes to the stylist's Telegram report, the admin and the buyer's confirmation email | `backend/apps/billing/forms.py`, `frontend/src/components/BillingForms.tsx`, `frontend/src/lib/phone.ts`, `backend/apps/telegram/menu.py` |
 | Deleting an account: members do it themselves with their password: subscription and access end, the bot removes them from the channel, personal data is erased, payment records stay 3 years without the email. `manage.py delete_account <email>` does the same for a request by email; `manage.py export_account <email>` prints a copy of a person's data when they ask for one; `manage.py cleanup_data` (daily) applies the privacy policy's terms | `backend/apps/accounts/privacy.py`, `frontend/src/components/DeleteAccount.tsx` |
-| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, confirming the email, deleting accounts, the data cleanup, alerts, the job schedule, the style test (227) | `backend/apps/*/tests.py` |
+| Tests: API, payments, webhooks, Telegram access, moderation, languages, profile, admin, the bot's menu, ending subscriptions, rate limits, two-step admin sign-in, confirming the email, deleting accounts, the data cleanup, alerts, the job schedule, the style test (236) | `backend/apps/*/tests.py` |
 
 ## Design
 
@@ -122,8 +129,9 @@ calm and editorial.
   copper `#8a5a44`, sand `#c9a98f`, muted `#6f665d` / `#9a8f84`, tint `#efe6dd`.
 - **Type:** Lora for headings and the italic slogan, Inter for text, both with Cyrillic. The font files
   are served by the site itself (`next/font`), so visitors' browsers never contact Google.
-- **Motifs:** a dark header with a two-line brand, an arch-topped portrait in the hero with a copper
-  rule under the slogan (the only animation), rounded bordered cards, a dark card for Personal,
+- **Motifs:** a dark header with the brand, an arch-topped portrait in the hero with a copper
+  rule under the slogan (the only animation), rounded bordered cards, a dark card for the main
+  personal service,
   outlined pill tags, numbered steps with one highlighted row, blurred cards for locked looks.
 
 Everything lives in `frontend/src/styles/main.css`; colors and fonts are tokens at the top of the file.
@@ -137,14 +145,22 @@ All in the admin, in up to three languages:
 
 - **Pages > Stylist profile:** name, hero photo (portrait 4:5), "About me" photo and text,
   what sets the stylist apart, Instagram, TikTok, Telegram, contact email. Until a photo is
-  uploaded the hero shows the S&I monogram.
+  uploaded the hero shows the FC monogram. `load_content` also takes
+  `hero.jpg` and `about.jpg` from `backend/media/profile/` if the profile has no photos.
+- **Pages > Reviews:** clients' words, shown as quotes. A review stays hidden until "visible" is ticked:
+  do it once the client has agreed.
 - **Pages > Screenshots:** posts from the closed groups and client reviews (phone screenshots).
+  `load_content` also takes reviews from `backend/media/screens/reviews/`, in the order of the file names.
   The demo ones are grey placeholders named `sample-…`; replace them with real ones.
 - **Lookbooks > Looks:** the looks and their pieces.
 - **Style test:** questions and result texts.
 - **Billing > Plans:** names, descriptions, prices, "coming soon".
 
-The brand name and slogan come from `backend/.env` (`SITE_NAME`, `SITE_SLOGAN`).
+The brand name comes from `backend/.env` (`SITE_NAME`), the slogan in three languages from
+`backend/apps/core/brand.py` (`SITE_SLOGAN` in `.env` replaces it). After changing them run
+`manage.py telegram_bot --set-profile` once: it writes the name and the description to the bot's
+profile in Telegram. The icon and the link picture are `frontend/src/app/icon.png`, `apple-icon.png`,
+`favicon.ico` and `[locale]/opengraph-image.png`.
 
 ## Languages
 
@@ -218,8 +234,8 @@ computer's address at the start. Links in emails and the way back from mono stil
 (`backend/.env`). The site finds Django at `http://127.0.0.1:8000`; set `DJANGO_URL` in the environment
 if it runs elsewhere.
 
-`seed_demo` creates the plans, services and products from the concept, 6 free and 3 locked looks,
-a draft stylist profile and sample screenshots. `seed_demo --reset --users` recreates the demo
+`seed_demo` creates the plans, services and products, 3 free and 3 locked looks,
+the stylist profile and sample screenshots. `seed_demo --reset --users` recreates the demo
 content from scratch (the profile is kept).
 Test users from `seed_demo --users` (password = `DEMO_PASSWORD` from `backend/.env`):
 - `editor@demo.local`: editor, can create looks but not publish them;

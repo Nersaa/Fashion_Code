@@ -1,4 +1,4 @@
-# Style & Identity Lab: the site
+# FASHION CODE: the site
 
 The public site, built with Next.js 16 and TypeScript. The data, the admin and payments are in the
 Django project one level up; see the main [README](../README.md) for the whole picture.

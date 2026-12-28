@@ -36,6 +36,7 @@ from apps.billing.access import access_until, has_premium_access
 from apps.billing.forms import CONSENT_LINK, clean_contact, consent_label, consent_markup
 from apps.billing.models import ContactMethod, Order, Product, Subscription
 from apps.core import ratelimit
+from apps.core.brand import slogan
 from apps.core.frontend import frontend_url
 from apps.core.i18n import LANGUAGE_CODES
 from apps.pages.models import Profile
@@ -269,9 +270,9 @@ def show_plans(chat_id, member, lang):
         rows.append([_button(title(), _open_section(key, items))])
     digital = Product.objects.filter(is_active=True, kind=Product.Kind.DIGITAL)
     if any(p.is_purchasable for p in digital):
-        lines += [esc(_("Style tests and guides are sold on the site.")), ""]
+        lines += [esc(_("Style tests are sold on the site.")), ""]
     elif digital:
-        lines += [esc(_("Digital products (style tests and guides) are coming soon.")), ""]
+        lines += [esc(_("Style tests are coming soon.")), ""]
     if rows:
         lines.append(esc(_("Choose a section to see what's included and pay right here.")))
     else:
@@ -517,7 +518,9 @@ def _bot_link():
 def show_site(chat_id, member, lang):
     profile = Profile.load()
     site = frontend_url(lang=lang)
-    lines = [f"<b>{esc(settings.SITE_NAME)}</b>", f"<i>{esc(settings.SITE_SLOGAN)}</i>", ""]
+    lines = [f"<b>{esc(settings.SITE_NAME)}</b>", f"<i>{esc(slogan())}</i>", ""]
+    if profile.name:
+        lines += [esc(_("%(name)s, stylist and image maker") % {"name": profile.name}), ""]
     lines.append(esc(_("Site: %(url)s") % {"url": site}))
     links = [("Instagram", profile.instagram_url), ("TikTok", profile.tiktok_url), ("Telegram", profile.telegram_url)]
     lines += [f"{name}: {esc(url)}" for name, url in links if url]
@@ -625,3 +628,19 @@ def register_commands():
         # The default list (no language) is the site's default language
         code = None if lang == settings.LANGUAGE_CODE else lang
         call("setMyCommands", commands=commands, language_code=code)
+
+
+def register_profile():
+    """The bot's name and texts in Telegram itself: the name in the chat list, the text above
+    the Start button and the one in the bot's profile, in each language of the site."""
+    for lang in LANGUAGE_CODES:
+        with translation.override(lang):
+            about = _("Personal styling, looks with a link to every piece and a closed Telegram channel.")
+            description = "\n\n".join([
+                f"{settings.SITE_NAME}. {slogan()}", about,
+                _("Here you can see the plans and services, pay for them and get into the channel. Press Start."),
+            ])
+        code = None if lang == settings.LANGUAGE_CODE else lang
+        call("setMyName", name=settings.SITE_NAME, language_code=code)
+        call("setMyDescription", description=description, language_code=code)
+        call("setMyShortDescription", short_description=about, language_code=code)

@@ -18,12 +18,13 @@ EDITOR_PERMISSIONS = {
     "pages": {
         "profile": ["add", "change", "view"],  # add: the first save on a fresh install
         "screenshot": ["add", "change", "delete", "view"],
+        "review": ["add", "change", "delete", "view"],
     },
 }
 
 
 class Command(BaseCommand):
-    help = 'Creates the "Editor" group: looks, the style test, profile and screenshots (but no right to publish).'
+    help = 'Creates the "Editor" group: looks, the style test, profile, screenshots and reviews (but no right to publish).'
 
     def handle(self, *args, **options):
         group, _ = Group.objects.get_or_create(name=EDITOR_GROUP)

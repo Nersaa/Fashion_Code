@@ -17,13 +17,13 @@ export function longDate(value: string, locale: string): string {
   return `${part("day")} ${part("month")} ${part("year")}`;
 }
 
-/** "Style & Identity Lab" -> ["Style &", "Identity Lab"], the two-line lockup from the concept cover. */
+/** "FASHION CODE" stays one line; a name with an ampersand takes two: "Cut & Cloth" -> ["Cut &", "Cloth"]. */
 export function brandLines(name: string): string[] {
   const at = name.indexOf(" & ");
   return at === -1 ? [name] : [`${name.slice(0, at)} &`, name.slice(at + 3)];
 }
 
-/** "Style & Identity Lab" -> "S&I". */
+/** "FASHION CODE" -> "FC", "Cut & Cloth" -> "C&C". */
 export function monogram(name: string): string {
   const lines = brandLines(name);
   if (lines.length === 2 && lines[0] && lines[1]) return `${lines[0][0]}&${lines[1][0]}`;

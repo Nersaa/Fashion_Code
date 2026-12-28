@@ -39,9 +39,10 @@ from apps.billing.services import (
     sync_status,
 )
 from apps.core import ratelimit
+from apps.core.brand import slogan
 from apps.core.frontend import current_language, frontend_url
 from apps.lookbooks.models import Lookbook
-from apps.pages.models import Profile, Screenshot
+from apps.pages.models import Profile, Review, Screenshot
 from apps.quiz import scoring, services as quiz
 from apps.quiz.models import Result
 from apps.telegram.bot import TelegramError, bot_configured
@@ -53,6 +54,7 @@ from .serializers import (
     LookItemSerializer,
     ProductSerializer,
     ProfileSerializer,
+    ReviewSerializer,
     ScreenshotSerializer,
 )
 
@@ -120,7 +122,7 @@ def site(request):
     return Response({
         "name": settings.SITE_NAME,
         "url": settings.SITE_URL,
-        "slogan": settings.SITE_SLOGAN,
+        "slogan": slogan(),
         "profile": ProfileSerializer(Profile.load()).data,
         "user": _user(request.user),
         "payments_enabled": payments_configured(),
@@ -132,10 +134,11 @@ def home(request):
     looks = Lookbook.objects.published().with_counts()
     screenshots = Screenshot.objects.filter(is_active=True)
     return Response({
-        "open_looks": LookCardSerializer(looks.free()[:6], many=True).data,
+        "open_looks": LookCardSerializer(looks.free()[:3], many=True).data,
         "locked_looks": LookCardSerializer(looks.locked()[:3], many=True).data,
         "posts": ScreenshotSerializer(screenshots.filter(kind=Screenshot.Kind.POST)[:6], many=True).data,
         "reviews": ScreenshotSerializer(screenshots.filter(kind=Screenshot.Kind.REVIEW)[:12], many=True).data,
+        "quotes": ReviewSerializer(Review.objects.filter(is_active=True)[:9], many=True).data,
         "offer": _offer(),
     })
 

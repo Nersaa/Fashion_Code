@@ -4,6 +4,7 @@ import Image from "next/image";
 
 import { LookGrid } from "@/components/LookCard";
 import { Plans } from "@/components/Plans";
+import { Quotes } from "@/components/Quotes";
 import { Services } from "@/components/Services";
 import { Shots } from "@/components/Shots";
 import { Link } from "@/i18n/navigation";
@@ -40,9 +41,7 @@ export default async function HomePage() {
               ))}
             </h1>
             <p className="slogan">{site.slogan}</p>
-            <p className="hero__intro">
-              {t("tagline")} {t("intro")}
-            </p>
+            <p className="hero__intro">{t("intro")}</p>
             <div className="actions">
               <a className="btn btn--sand" href="#tariffs">
                 {common("join")}
@@ -215,14 +214,15 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {home.reviews.length ? (
+      {home.quotes.length || home.reviews.length ? (
         <section className="section section--tint" id="reviews">
           <div className="wrap">
             <div className="section__head">
               <p className="eyebrow">{t("reviewsEyebrow")}</p>
               <h2 className="h2">{t("reviewsTitle")}</h2>
             </div>
-            <Shots shots={home.reviews} alt={t("reviewAlt")} />
+            {home.quotes.length ? <Quotes quotes={home.quotes} /> : null}
+            {home.reviews.length ? <Shots shots={home.reviews} alt={t("reviewAlt")} /> : null}
           </div>
         </section>
       ) : null}

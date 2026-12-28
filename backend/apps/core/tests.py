@@ -15,7 +15,7 @@ from django.utils import translation
 
 from apps.billing.models import Product
 from apps.lookbooks.models import Lookbook
-from apps.pages.models import Profile, Screenshot
+from apps.pages.models import Profile, Review, Screenshot
 
 from .frontend import frontend_path, frontend_url
 from .i18n import slugify_any
@@ -92,6 +92,22 @@ class ProfileTests(TestCase):
         self.assertEqual([s["image"] for s in home["posts"]], ["/media/screens/post.png"])
         self.assertEqual(home["posts"][0]["caption"], "Looks of the week")
         self.assertEqual([s["image"] for s in home["reviews"]], ["/media/screens/review.png"])
+
+    def test_quotes_on_home_only_with_consent(self):
+        Review.objects.create(text_en="Not agreed yet")  # hidden until the box is ticked
+        self.assertEqual(self.client.get("/api/home/").json()["quotes"], [])
+        Review.objects.create(text_ru="Спасибо за образ!", author_ru="Имя", is_active=True)
+        quotes = self.client.get("/api/home/", HTTP_X_LANGUAGE="uk").json()["quotes"]
+        self.assertEqual([(q["text"], q["author"]) for q in quotes], [("Спасибо за образ!", "Имя")])
+
+    @override_settings(SITE_SLOGAN="")
+    def test_slogan_comes_in_the_language_of_the_page(self):
+        slogans = [self.client.get("/api/site/", HTTP_X_LANGUAGE=code).json()["slogan"] for code in ("en", "ru", "uk")]
+        self.assertEqual(slogans, [
+            "The art of making an impression", "Искусство производить впечатление", "Мистецтво справляти враження",
+        ])
+        with override_settings(SITE_SLOGAN="My own"):
+            self.assertEqual(self.client.get("/api/site/", HTTP_X_LANGUAGE="ru").json()["slogan"], "My own")
 
 
 class FrontendLinkTests(SimpleTestCase):

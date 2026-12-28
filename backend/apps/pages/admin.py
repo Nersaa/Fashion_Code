@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.shortcuts import redirect
 from django.utils.html import format_html
 
-from .models import Profile, Screenshot
+from .models import Profile, Review, Screenshot
 
 
 @admin.register(Profile)
@@ -48,3 +48,16 @@ class ScreenshotAdmin(admin.ModelAdmin):
         if not obj.image:
             return ""
         return format_html('<img src="{}" alt="" style="height:64px;border-radius:6px">', obj.image.url)
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "text", "position", "is_active")
+    list_editable = ("position", "is_active")
+    list_filter = ("is_active",)
+    fieldsets = (
+        (None, {
+            "fields": ("text_en", "text_ru", "text_uk", ("author_en", "author_ru", "author_uk"), ("position", "is_active")),
+            "description": "Fill in any language: empty ones fall back to a filled one.",
+        }),
+    )

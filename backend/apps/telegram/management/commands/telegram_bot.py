@@ -7,12 +7,13 @@ The Telegram bot.
                                                    # (locally `runserver` already starts it)
     python manage.py telegram_bot --set-webhook    # on the server: Telegram posts to SITE_URL/telegram/webhook/
     python manage.py telegram_bot --delete-webhook # back to polling
+    python manage.py telegram_bot --set-profile    # after a change of the brand: the bot's name and texts in Telegram
 """
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.telegram.bot import TelegramError, bot_configured, call
-from apps.telegram.menu import register_commands
+from apps.telegram.menu import register_commands, register_profile
 from apps.telegram.polling import ALLOWED_UPDATES, poll
 
 RIGHTS = {
@@ -28,6 +29,7 @@ class Command(BaseCommand):
         parser.add_argument("--check", action="store_true", help="Check the token, the channel and the bot's rights.")
         parser.add_argument("--set-webhook", action="store_true", help="Receive updates at SITE_URL/telegram/webhook/.")
         parser.add_argument("--delete-webhook", action="store_true", help="Remove the webhook to use polling.")
+        parser.add_argument("--set-profile", action="store_true", help="Write the bot's name and description to Telegram.")
         parser.add_argument(
             "--cleanup-every", type=int, default=3600, metavar="SECONDS",
             help="While polling, remove members whose access ended this often (0 = never). Default: 3600.",
@@ -39,6 +41,10 @@ class Command(BaseCommand):
         try:
             if opts["check"]:
                 return self.check_setup()
+            if opts["set_profile"]:
+                register_profile()
+                self.stdout.write(self.style.SUCCESS(f"The bot is now called “{settings.SITE_NAME}”."))
+                return
             if opts["set_webhook"]:
                 return self.set_webhook()
             if opts["delete_webhook"]:

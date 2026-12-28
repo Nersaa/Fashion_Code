@@ -1,4 +1,4 @@
-/* Style & Identity Lab
+/* FASHION CODE
    The look follows the project concept: espresso and cream, Lora for headings, Inter for text,
    a copper accent, thin warm lines and rounded cards. One quiet motion: the copper rule in the hero. */
 
@@ -201,6 +201,17 @@ p { margin: 0 0 14px; overflow-wrap: break-word; }
 .shot { flex: 0 0 clamp(210px, 24vw, 260px); margin: 0; scroll-snap-align: start; }
 .shot img { width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
 .shot figcaption { margin-top: 10px; font-size: 14px; color: var(--mute); }
+
+/* On a wide screen four or five of them share the row, more scroll */
+@media (min-width: 1000px) { .shot { flex: 1 0 168px; max-width: 260px; } }
+
+/* Clients' words */
+.quotes { display: grid; gap: 14px; }
+@media (min-width: 720px) { .quotes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.quote-card { display: flex; flex-direction: column; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: clamp(22px, 3vw, 32px); }
+.quote-card blockquote { margin: 0 0 18px; font: italic 400 clamp(18px, 1.9vw, 21px)/1.5 var(--serif); overflow-wrap: break-word; }
+.quote-card figcaption { margin-top: auto; font-size: 14px; font-weight: 600; color: var(--copper); }
+.quotes + .shots { margin-top: 32px; }
 
 .journey { display: grid; gap: 20px 64px; margin-top: clamp(56px, 7vw, 88px); }
 @media (min-width: 900px) { .journey { grid-template-columns: 1fr 1.9fr; } }

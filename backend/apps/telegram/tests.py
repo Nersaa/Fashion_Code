@@ -165,10 +165,11 @@ class ChannelAccessTests(TestCase):
         self.assertEqual(TelegramMember.objects.get(telegram_id=TG_ID).user, self.user)
         self.assertIsNone(TelegramMember.objects.get(user=other).telegram_id)
 
+    @override_settings(SITE_NAME="Brand & Co")
     def test_plain_start_from_a_stranger_shows_the_menu(self):
         self._start("/start", telegram_id=42, language="en")
         message = self.tg.messages()[-1]
-        self.assertIn("Style & Identity Lab".replace("&", "&amp;"), message["text"])
+        self.assertIn("Brand &amp; Co", message["text"])
         actions = [b["callback_data"] for row in message["reply_markup"]["inline_keyboard"] for b in row]
         self.assertEqual(actions, ["status", "plans", "site"])
         self.assertFalse(TelegramMember.objects.exists())
@@ -372,6 +373,21 @@ class ChannelAccessTests(TestCase):
             message = self._command("/site", telegram_id=999)
         self.assertIn("http://localhost:3000/ru/", message["text"])
         self.assertTrue(all(b.get("url", "https://").startswith("https://") for b in self._buttons(message)))
+
+    @override_settings(SITE_NAME="FASHION CODE", SITE_SLOGAN="")
+    def test_profile_is_written_in_every_language(self):
+        from .menu import register_profile
+
+        register_profile()
+        calls = {(method, params["language_code"]): params for method, params in self.tg.calls}
+        self.assertEqual(
+            set(calls), {(m, c) for m in ("setMyName", "setMyDescription", "setMyShortDescription") for c in (None, "ru", "uk")}
+        )
+        self.assertEqual(calls["setMyName", "uk"]["name"], "FASHION CODE")
+        self.assertIn("Искусство производить впечатление", calls["setMyDescription", "ru"]["description"])
+        for params in calls.values():  # Telegram's limits
+            self.assertLessEqual(len(params.get("description", "")), 512)
+            self.assertLessEqual(len(params.get("short_description", "")), 120)
 
     def test_commands_are_registered_in_every_language(self):
         from .menu import register_commands

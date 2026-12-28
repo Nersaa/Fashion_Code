@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from apps.billing.models import Product
 from apps.lookbooks.models import Lookbook, LookItem
-from apps.pages.models import Profile, Screenshot
+from apps.pages.models import Profile, Review, Screenshot
 
 
 class MediaField(serializers.Field):
@@ -42,6 +42,15 @@ class ScreenshotSerializer(serializers.ModelSerializer):
     class Meta:
         model = Screenshot
         fields = ["id", "kind", "image", "caption"]
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    text = serializers.CharField(read_only=True)
+    author = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = Review
+        fields = ["id", "text", "author"]
 
 
 class ProductSerializer(serializers.ModelSerializer):

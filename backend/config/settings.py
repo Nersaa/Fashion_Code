@@ -16,8 +16,8 @@ SECRET_KEY = env("SECRET_KEY", default="dev-insecure-change-me")
 DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 # --- Brand and external links -----------------------------------------------
-SITE_NAME = env("SITE_NAME", default="Style & Identity Lab")
-SITE_SLOGAN = env("SITE_SLOGAN", default="Discover your identity through fashion.")
+SITE_NAME = env("SITE_NAME", default="FASHION CODE")
+SITE_SLOGAN = env("SITE_SLOGAN", default="")  # empty: the translated one from apps/core/brand.py
 # The stylist's name, photos, "About me" and social links are edited in the admin (Pages > Stylist profile).
 # Address of the public site (the Next.js app): links in emails and the payment page's
 # "back to the shop" link lead there.

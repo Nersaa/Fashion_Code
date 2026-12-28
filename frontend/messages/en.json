@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Not just about fashion. About you. Looks with a link to every piece, a closed Telegram channel and personal work with a stylist."
+    "description": "The art of making an impression. Personal styling, looks with a link to every piece and a closed Telegram channel."
   },
   "nav": {
     "skip": "Skip to content",
@@ -46,9 +46,8 @@
     "pieces": "{count, plural, one {# piece} other {# pieces}}"
   },
   "home": {
-    "stylist": "{name}, stylist",
-    "tagline": "Not just about fashion. About you.",
-    "intro": "Looks with a link to every piece, a closed Telegram channel and personal work with a stylist.",
+    "stylist": "{name}, stylist and image maker",
+    "intro": "Personal styling, looks with a link to every piece and a closed Telegram channel.",
     "aboutEyebrow": "About me",
     "aboutHi": "Hi, I'm {name}",
     "aboutFallback": "About the stylist",
@@ -85,7 +84,7 @@
     },
     "plansEyebrow": "Plans",
     "plansTitle": "From a subscription to personal work",
-    "plansLead": "One subscription opens the closed channel. Personal styling and one-off services are bought separately.",
+    "plansLead": "One subscription opens the closed channel. The image strategy and one-off services are bought separately.",
     "servicesEyebrow": "Without a subscription",
     "servicesTitle": "What you can buy without a subscription",
     "servicesLead": "One-off services bring a stylist's help exactly where you need it.",
@@ -119,7 +118,7 @@
     "oneOff": "One-off",
     "noSubscription": "No subscription",
     "payOnce": "Pay once",
-    "oneOffText": "Targeted help: a second opinion on a piece before you buy it, an outfit for an event, a wardrobe review from photos.",
+    "oneOffText": "Help exactly where you need it: your style code, a wardrobe review, shopping or a look for an event.",
     "seeServices": "See services",
     "empty": "Plans are coming very soon.",
     "channelBadge": "Closed Telegram channel"
@@ -130,9 +129,9 @@
     "whatYouGet": "What you get",
     "price": "Price",
     "comingSoon": "Coming soon",
-    "digitalTitle": "Digital products",
-    "digitalLead": "Built on the stylist's own method: recorded once, then put together into a personal result from your answers.",
-    "product": "Product",
+    "digitalTitle": "Style tests",
+    "digitalLead": "Built on the stylist's own method: you answer the questions and get a personal result.",
+    "product": "Test",
     "whatsInside": "What's inside",
     "takeTest": "Take the test",
     "buy": "Buy"
